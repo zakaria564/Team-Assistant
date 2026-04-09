@@ -4,7 +4,7 @@ import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/form";
 import { Input } from "@/components/ui/input";
 import { CardContent } from "@/components/ui/card";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { db, auth } from "@/lib/firebase";
 import { collection, addDoc, doc, updateDoc, getDocs, query, where } from "firebase/firestore";
 import { useRouter } from "next/navigation";
-import { Textarea } from "../ui/textarea";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { format, parse } from "date-fns";
@@ -250,48 +250,45 @@ export function AddPlayerForm({ player }: { player?: any }) {
     
     stopCamera();
 
-    try {
-        const constraints = { 
-            video: { 
-                facingMode: { ideal: facingMode },
-                width: { ideal: 640 },
-                height: { ideal: 480 }
-            },
-            audio: false 
-        };
-        
-        const stream = await navigator.mediaDevices.getUserMedia(constraints);
-        
-        if (videoRef.current) {
-            videoRef.current.srcObject = stream;
-            videoRef.current.setAttribute("playsinline", "true");
-            videoRef.current.setAttribute("autoplay", "true");
-            videoRef.current.setAttribute("muted", "true");
-            
-            try {
-                await videoRef.current.play();
-                setHasCameraPermission(true);
-            } catch (playError) {
-                console.error("Erreur de lecture vidéo:", playError);
-                setHasCameraPermission(false);
-            }
-        }
-    } catch (e) { 
-        console.error("Erreur d'accès caméra (tentative 1):", e);
+    const tryConstraints = async (constraints: MediaStreamConstraints) => {
         try {
-            const fallbackStream = await navigator.mediaDevices.getUserMedia({ 
-                video: { facingMode: facingMode } 
-            });
+            const stream = await navigator.mediaDevices.getUserMedia(constraints);
             if (videoRef.current) {
-                videoRef.current.srcObject = fallbackStream;
+                videoRef.current.srcObject = stream;
+                videoRef.current.setAttribute("playsinline", "true");
+                videoRef.current.setAttribute("autoplay", "true");
+                videoRef.current.setAttribute("muted", "true");
                 await videoRef.current.play();
                 setHasCameraPermission(true);
+                return true;
             }
-        } catch (fallbackError) {
-            console.error("Erreur d'accès caméra (tentative 2):", fallbackError);
-            setHasCameraPermission(false); 
+        } catch (e) {
+            console.error("Tentative caméra échouée:", constraints, e);
+            return false;
         }
+        return false;
+    };
+
+    // Tentative 1: HD Idéal
+    let success = await tryConstraints({ 
+        video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false 
+    });
+
+    // Tentative 2: Standard Idéal
+    if (!success) {
+        success = await tryConstraints({ 
+            video: { facingMode: { ideal: facingMode } },
+            audio: false 
+        });
     }
+
+    // Tentative 3: Basique (Dernier recours pour Redmi/Xiaomi)
+    if (!success) {
+        success = await tryConstraints({ video: true, audio: false });
+    }
+
+    if (!success) setHasCameraPermission(false);
   }, [facingMode, stopCamera]);
 
   useEffect(() => { 
@@ -327,7 +324,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
     }
   };
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!user) return;
     setLoading(true);
     try {
@@ -344,7 +341,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
         console.error(e);
         toast({ variant: "destructive", title: "Erreur lors de l'enregistrement" }); 
     } finally { setLoading(false); }
-  }
+  };
 
   return (
     <CardContent className="pt-6">
@@ -393,8 +390,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
                             <Button 
                                 type="button" 
                                 onClick={startCamera} 
-                                variant="primary" 
-                                className="mt-2 font-black uppercase text-[10px] tracking-widest px-6"
+                                className="mt-2 font-black uppercase text-[10px] tracking-widest px-6 bg-primary text-white hover:bg-primary/90 h-9"
                             >
                                 Activer la caméra
                             </Button>

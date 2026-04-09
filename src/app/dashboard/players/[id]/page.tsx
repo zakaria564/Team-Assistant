@@ -6,12 +6,10 @@ import { doc, getDoc } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, ArrowLeft, Shield, Star, Shirt, ClipboardList, Phone, Mail, Fingerprint, Cake, Flag, Home, User, VenetianMask, FileText, ExternalLink, Eye, Download } from "lucide-react";
+import { Loader2, ArrowLeft, Shield, Star, Shirt, ClipboardList, Phone, Mail, Fingerprint, Cake, Flag, Home, User, VenetianMask, FileText, Download, Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useAuthState } from "react-firebase-hooks/auth";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 const DetailItem = ({ icon: Icon, label, value, href }: { icon: any, label: string, value?: string, href?: string }) => (
@@ -72,20 +70,20 @@ export default function PlayerDetailPage(props: PageProps) {
   if (loading || loadingUser) return <div className="flex justify-center items-center h-full py-20"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
   if (!player) return null;
 
-  const birthDate = player.birthDate || undefined;
-  const entryDate = player.entryDate || undefined;
   const playerInitial = player.name?.charAt(0)?.toUpperCase() || "P";
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto px-2 sm:px-0">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => router.back()}><ArrowLeft className="h-6 w-6" /></Button>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Fiche Joueur</h1>
         </div>
         <div className="flex gap-2">
-            <Button variant="outline" size="sm" className="flex-1 sm:flex-none" onClick={() => router.push(`/dashboard/players/${player.id}/details`)}>Exporter PDF</Button>
-            <Button size="sm" className="flex-1 sm:flex-none" onClick={() => router.push(`/dashboard/players/${player.id}/edit`)}>Modifier</Button>
+            <Button size="icon" variant="outline" className="h-9 w-9 bg-primary hover:bg-primary/90 text-white shadow-lg" onClick={() => router.push(`/dashboard/players/${player.id}/details`)} title="Exporter PDF">
+                <Download className="h-5 w-5" />
+            </Button>
+            <Button size="sm" onClick={() => router.push(`/dashboard/players/${player.id}/edit`)}>Modifier</Button>
         </div>
       </div>
 
@@ -128,61 +126,24 @@ export default function PlayerDetailPage(props: PageProps) {
               <DetailItem icon={Star} label="Poste Principal" value={player.position} />
               <DetailItem icon={Shirt} label="Numéro de Maillot" value={player.number ? `#${player.number}` : undefined} />
               <DetailItem icon={ClipboardList} label="Entraîneur Responsable" value={player.coachName} />
-              <DetailItem icon={Cake} label="Date d'entrée au club" value={entryDate} />
+              <DetailItem icon={Cake} label="Date d'entrée au club" value={player.entryDate} />
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="pb-3 border-b mb-4"><CardTitle className="text-lg flex items-center gap-2 text-primary"><User className="h-5 w-5" /> État Civil & Contact</CardTitle></CardHeader>
             <CardContent className="grid sm:grid-cols-2 gap-y-6 gap-x-4">
-              <DetailItem icon={Cake} label="Date de naissance" value={birthDate} />
+              <DetailItem icon={Cake} label="Date de naissance" value={player.birthDate} />
               <DetailItem icon={VenetianMask} label="Genre" value={player.gender} />
               <DetailItem icon={Flag} label="Nationalité" value={player.nationality} />
               <DetailItem icon={Fingerprint} label="N° CIN" value={player.cin} />
-              <DetailItem 
-                icon={Mail} 
-                label="Email" 
-                value={player.email} 
-                href={player.email ? `mailto:${player.email}` : undefined} 
-              />
-              <DetailItem 
-                icon={Phone} 
-                label="Téléphone" 
-                value={player.phone} 
-                href={player.phone ? `tel:${player.phone}` : undefined} 
-              />
+              <DetailItem icon={Mail} label="Email" value={player.email} href={player.email ? `mailto:${player.email}` : undefined} />
+              <DetailItem icon={Phone} label="Téléphone" value={player.phone} href={player.phone ? `tel:${player.phone}` : undefined} />
               <div className="sm:col-span-2">
-                <DetailItem 
-                    icon={Home} 
-                    label="Adresse Résidentielle" 
-                    value={player.address} 
-                    href={player.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(player.address)}` : undefined}
-                />
+                <DetailItem icon={Home} label="Adresse Résidentielle" value={player.address} />
               </div>
             </CardContent>
           </Card>
-
-          {player.tutorName && (
-            <Card>
-                <CardHeader className="pb-3 border-b mb-4"><CardTitle className="text-lg flex items-center gap-2 text-primary"><User className="h-5 w-5" /> Informations du Tuteur</CardTitle></CardHeader>
-                <CardContent className="grid sm:grid-cols-2 gap-y-6 gap-x-4">
-                    <DetailItem icon={User} label="Nom du parent / tuteur" value={player.tutorName} />
-                    <DetailItem icon={Fingerprint} label="CIN du tuteur" value={player.tutorCin} />
-                    <DetailItem 
-                        icon={Mail} 
-                        label="Email du tuteur" 
-                        value={player.tutorEmail} 
-                        href={player.tutorEmail ? `mailto:${player.tutorEmail}` : undefined} 
-                    />
-                    <DetailItem 
-                        icon={Phone} 
-                        label="Téléphone du tuteur" 
-                        value={player.tutorPhone} 
-                        href={player.tutorPhone ? `tel:${player.tutorPhone}` : undefined} 
-                    />
-                </CardContent>
-            </Card>
-          )}
 
           {player.documents && player.documents.length > 0 && (
             <Card>
@@ -197,9 +158,7 @@ export default function PlayerDetailPage(props: PageProps) {
                                     </div>
                                     <div className="min-w-0">
                                         <p className="text-xs font-bold text-slate-800 truncate">{doc.name}</p>
-                                        {doc.validityDate && (
-                                            <p className="text-[9px] text-muted-foreground uppercase font-black">Exp: {doc.validityDate}</p>
-                                        )}
+                                        {doc.validityDate && <p className="text-[9px] text-muted-foreground uppercase font-black">Exp: {doc.validityDate}</p>}
                                     </div>
                                 </div>
                                 <div className="flex gap-1">
@@ -210,18 +169,14 @@ export default function PlayerDetailPage(props: PageProps) {
                                             </Button>
                                         </DialogTrigger>
                                         <DialogContent className="max-w-3xl">
-                                            <DialogHeader>
-                                                <DialogTitle>{doc.name}</DialogTitle>
-                                            </DialogHeader>
+                                            <DialogHeader><DialogTitle>{doc.name}</DialogTitle></DialogHeader>
                                             <div className="mt-4 flex justify-center bg-slate-50 rounded-xl overflow-hidden border">
                                                 <img src={doc.url} alt={doc.name} className="max-w-full h-auto max-h-[75vh] object-contain" />
                                             </div>
                                         </DialogContent>
                                     </Dialog>
                                     <Button variant="ghost" size="icon" asChild className="h-8 w-8 hover:bg-white hover:shadow-sm" title="Télécharger">
-                                        <a href={doc.url} download={doc.name}>
-                                            <Download className="h-4 w-4" />
-                                        </a>
+                                        <a href={doc.url} download={doc.name}><Download className="h-4 w-4" /></a>
                                     </Button>
                                 </div>
                             </div>

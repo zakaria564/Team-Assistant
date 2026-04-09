@@ -6,11 +6,9 @@ import { doc, getDoc } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, ArrowLeft, Phone, Mail, Shield, Star, Fingerprint, User, Flag, Home, LogIn, LogOut, FileText, ExternalLink, Eye, Download } from "lucide-react";
+import { Loader2, ArrowLeft, Phone, Mail, Shield, Star, Fingerprint, User, Flag, Home, LogIn, LogOut, FileText, Eye, Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useAuthState } from "react-firebase-hooks/auth";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 const DetailItem = ({ icon: Icon, label, value, href }: { icon: any, label: string, value?: string, href?: string }) => (
@@ -67,14 +65,16 @@ export default function CoachDetailPage(props: PageProps) {
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto px-2 sm:px-0">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => router.back()}><ArrowLeft className="h-6 w-6" /></Button>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Fiche Entraîneur</h1>
         </div>
         <div className="flex gap-2">
-            <Button variant="outline" size="sm" className="flex-1 sm:flex-none" onClick={() => router.push(`/dashboard/coaches/${coach.id}/details`)}>Exporter PDF</Button>
-            <Button size="sm" className="flex-1 sm:flex-none" onClick={() => router.push(`/dashboard/coaches/${coach.id}/edit`)}>Modifier</Button>
+            <Button size="icon" variant="outline" className="h-9 w-9 bg-primary hover:bg-primary/90 text-white shadow-lg" onClick={() => router.push(`/dashboard/coaches/${coach.id}/details`)} title="Exporter PDF">
+                <Download className="h-5 w-5" />
+            </Button>
+            <Button size="sm" onClick={() => router.push(`/dashboard/coaches/${coach.id}/edit`)}>Modifier</Button>
         </div>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -123,12 +123,7 @@ export default function CoachDetailPage(props: PageProps) {
               <DetailItem icon={Mail} label="Email personnel" value={coach.email} href={coach.email ? `mailto:${coach.email}` : undefined} />
               <DetailItem icon={Phone} label="Téléphone mobile" value={coach.phone} href={coach.phone ? `tel:${coach.phone}` : undefined} />
               <div className="sm:col-span-2">
-                <DetailItem 
-                    icon={Home} 
-                    label="Adresse Résidentielle" 
-                    value={coach.address} 
-                    href={coach.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coach.address)}` : undefined}
-                />
+                <DetailItem icon={Home} label="Adresse Résidentielle" value={coach.address} />
               </div>
             </CardContent>
           </Card>
@@ -146,9 +141,7 @@ export default function CoachDetailPage(props: PageProps) {
                                     </div>
                                     <div className="min-w-0">
                                         <p className="text-xs font-bold text-slate-800 truncate">{doc.name}</p>
-                                        {doc.validityDate && (
-                                            <p className="text-[9px] text-muted-foreground uppercase font-black">Exp: {doc.validityDate}</p>
-                                        )}
+                                        {doc.validityDate && <p className="text-[9px] text-muted-foreground uppercase font-black">Exp: {doc.validityDate}</p>}
                                     </div>
                                 </div>
                                 <div className="flex gap-1">
@@ -159,18 +152,14 @@ export default function CoachDetailPage(props: PageProps) {
                                             </Button>
                                         </DialogTrigger>
                                         <DialogContent className="max-w-3xl">
-                                            <DialogHeader>
-                                                <DialogTitle>{doc.name}</DialogTitle>
-                                            </DialogHeader>
+                                            <DialogHeader><DialogTitle>{doc.name}</DialogTitle></DialogHeader>
                                             <div className="mt-4 flex justify-center bg-slate-50 rounded-xl overflow-hidden border">
                                                 <img src={doc.url} alt={doc.name} className="max-w-full h-auto max-h-[75vh] object-contain" />
                                             </div>
                                         </DialogContent>
                                     </Dialog>
                                     <Button variant="ghost" size="icon" asChild className="h-8 w-8 hover:bg-white hover:shadow-sm" title="Télécharger">
-                                        <a href={doc.url} download={doc.name}>
-                                            <Download className="h-4 w-4" />
-                                        </a>
+                                        <a href={doc.url} download={doc.name}><Download className="h-4 w-4" /></a>
                                     </Button>
                                 </div>
                             </div>
