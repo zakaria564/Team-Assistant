@@ -237,7 +237,6 @@ export function AddPlayerForm({ player }: { player?: any }) {
         const stream = videoRef.current.srcObject as MediaStream;
         stream.getTracks().forEach(track => {
             track.stop();
-            console.log("Track stopped:", track.label);
         });
         videoRef.current.srcObject = null;
     }
@@ -246,7 +245,6 @@ export function AddPlayerForm({ player }: { player?: any }) {
   const startCamera = useCallback(async () => {
     if (!navigator.mediaDevices?.getUserMedia) { 
         setHasCameraPermission(false); 
-        toast({ variant: "destructive", title: "Caméra non supportée", description: "Votre navigateur ne permet pas l'accès à la caméra." });
         return; 
     }
     
@@ -266,7 +264,6 @@ export function AddPlayerForm({ player }: { player?: any }) {
         
         if (videoRef.current) {
             videoRef.current.srcObject = stream;
-            // Forcer la lecture pour mobile (critique sur Android/Xiaomi)
             videoRef.current.setAttribute("playsinline", "true");
             videoRef.current.setAttribute("autoplay", "true");
             videoRef.current.setAttribute("muted", "true");
@@ -282,7 +279,6 @@ export function AddPlayerForm({ player }: { player?: any }) {
     } catch (e) { 
         console.error("Erreur d'accès caméra (tentative 1):", e);
         try {
-            // Tentative 2: Contraintes minimales sans résolution imposée
             const fallbackStream = await navigator.mediaDevices.getUserMedia({ 
                 video: { facingMode: facingMode } 
             });
@@ -294,10 +290,9 @@ export function AddPlayerForm({ player }: { player?: any }) {
         } catch (fallbackError) {
             console.error("Erreur d'accès caméra (tentative 2):", fallbackError);
             setHasCameraPermission(false); 
-            toast({ variant: "destructive", title: "Accès refusé", description: "Veuillez autoriser la caméra dans les réglages de votre navigateur." });
         }
     }
-  }, [facingMode, stopCamera, toast]);
+  }, [facingMode, stopCamera]);
 
   useEffect(() => { 
     if(!form.watch('photoUrl')) {
@@ -331,6 +326,25 @@ export function AddPlayerForm({ player }: { player?: any }) {
       }
     }
   };
+
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!user) return;
+    setLoading(true);
+    try {
+        const data = { 
+          ...values, 
+          userId: user.uid, 
+          professionalId: values.professionalId || `PL-${format(new Date(), "yyyyMM")}-${Math.random().toString(36).substring(2, 6).toUpperCase()}` 
+        };
+        if (isEditMode) await updateDoc(doc(db, "players", player.id), data);
+        else await addDoc(collection(db, "players"), { ...data, createdAt: new Date() });
+        toast({ title: "Enregistré avec succès !" }); 
+        router.push("/dashboard/players");
+    } catch (e) { 
+        console.error(e);
+        toast({ variant: "destructive", title: "Erreur lors de l'enregistrement" }); 
+    } finally { setLoading(false); }
+  }
 
   return (
     <CardContent className="pt-6">
@@ -391,7 +405,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
                   <div className="grid grid-cols-2 gap-3">
                       <Button type="button" variant="outline" onClick={takePicture} disabled={!hasCameraPermission || !!form.watch('photoUrl')} className="h-12 font-black uppercase tracking-widest text-[10px] bg-background border-slate-200" size="sm"><Camera className="mr-2 h-4 w-4 text-primary"/>Capturer</Button>
                       <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={!!form.watch('photoUrl')} className="h-12 font-black uppercase tracking-widest text-[10px] bg-background border-slate-200" size="sm"><Upload className="mr-2 h-4 w-4 text-primary"/>Importer</Button>
-                      <input type="file" autoFocus ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileUpload} />
+                      <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileUpload} />
                       {form.watch('photoUrl') && <Button type="button" variant="secondary" onClick={() => form.setValue('photoUrl', '')} className="h-12 col-span-2 font-black uppercase tracking-widest text-[10px]" size="sm"><RefreshCcw className="mr-2 h-4 w-4" />Nouvelle Capture</Button>}
                   </div>
               </div>
