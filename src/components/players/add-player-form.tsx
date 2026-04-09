@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm, useFieldArray } from "react-hook-form";
@@ -269,7 +270,6 @@ export function AddPlayerForm({ player }: { player?: any }) {
         return false;
     };
 
-    // Tentatives successives avec repli progressif
     let success = await tryConstraints({ 
         video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false 
