@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -48,7 +47,7 @@ export default function CoachDetailPage(props: PageProps) {
       setLoading(true);
       try {
         const snap = await getDoc(doc(db, "coaches", coachId));
-        if (snap.exists()) setCoach({ id: snap.id, ...snap.data() });
+        if (snap.exists()) setCoach({ id: snap.id, ...coachSnap.data() });
         else router.push('/dashboard/coaches');
       } catch (e) { 
         console.error(e); 

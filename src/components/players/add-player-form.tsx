@@ -269,6 +269,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
         return false;
     };
 
+    // Stratégie de repli multi-niveaux pour Redmi/Android
     let success = await tryConstraints({ 
         video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false 
@@ -362,7 +363,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
                                 </div>
                                 <div className="absolute top-4 left-4 bg-black/60 backdrop-blur-md px-2 py-1 rounded-md flex items-center gap-2 border border-white/10">
                                     <div className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
-                                    <span className="text-[7px] font-black text-white uppercase tracking-widest leading-none">{facingMode === 'user' ? 'Selfie' : 'Objectif Principal'}</span>
+                                    <span className="text-[7px] font-black text-white uppercase tracking-widest leading-none">{facingMode === 'user' ? 'Mode Selfie' : 'Objectif Face'}</span>
                                 </div>
                                 <Button 
                                     type="button" 
@@ -386,7 +387,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
                             </div>
                             <Button 
                                 type="button" 
-                                onClick={startCamera} 
+                                onClick={() => startCamera()} 
                                 className="mt-2 font-black uppercase text-[10px] tracking-widest px-6 bg-primary text-white hover:bg-primary/90 h-9"
                             >
                                 Activer la caméra
