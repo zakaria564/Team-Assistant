@@ -4,7 +4,7 @@ import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { CardContent } from "@/components/ui/card";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
@@ -269,13 +269,12 @@ export function AddPlayerForm({ player }: { player?: any }) {
         return false;
     };
 
-    // Tentative 1: HD Idéal
+    // Tentatives successives avec repli progressif
     let success = await tryConstraints({ 
         video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false 
     });
 
-    // Tentative 2: Standard Idéal
     if (!success) {
         success = await tryConstraints({ 
             video: { facingMode: { ideal: facingMode } },
@@ -283,7 +282,6 @@ export function AddPlayerForm({ player }: { player?: any }) {
         });
     }
 
-    // Tentative 3: Basique (Dernier recours pour Redmi/Xiaomi)
     if (!success) {
         success = await tryConstraints({ video: true, audio: false });
     }
@@ -385,7 +383,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
                             <Camera className="h-16 w-16 opacity-20" />
                             <div className="space-y-2">
                                 <p className="text-sm font-black uppercase tracking-widest text-white">Caméra inactive</p>
-                                <p className="text-[10px] text-slate-400 max-w-[200px]">Autorisez l'accès à la caméra dans votre navigateur pour prendre une photo.</p>
+                                <p className="text-[10px] text-slate-400 max-w-[200px]">Autorisez l'accès à la caméra pour prendre une photo professionnelle.</p>
                             </div>
                             <Button 
                                 type="button" 
