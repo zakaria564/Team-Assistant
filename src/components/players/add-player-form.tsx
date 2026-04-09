@@ -72,7 +72,7 @@ const nationalities = [
   "Dominicaine", "Dominiquaise", "Égyptienne", "Émiratie", "Équatorienne", "Érythréenne", "Espagnole", 
   "Estonienne", "Éthiopienne", "Fidjienne", "Finlandaise", "Française", "Gabonaise", "Gambienne", 
   "Géorgienne", "Ghanéenne", "Grecque", "Grenadienne", "Guatémaltèque", "Guinéenne", "Guinéenne équatoriale", 
-  "Guyanaise", "Haïtienne", "Hellénique", "Hondurienne", "Hongroise", "Indienne", "Ind Indonesia", "Irakienne", 
+  "Guyanaise", "Haïtienne", "Hellénique", "Hondurienne", "Hongroise", "Indienne", "Indonésienne", "Irakienne", 
   "Iranienne", "Irlandaise", "Islandaise", "Israélienne", "Italienne", "Ivoirienne", "Jamaïcaine", "Japonaise", 
   "Jordanienne", "Kazakhstanaise", "Kényane", "Kirghize", "Kiribatienne", "Koweïtienne", "Laotienne", 
   "Lésothienne", "Lettonne", "Libanaise", "Libérienne", "Libyenne", "Liechtensteinoise", "Lituanienne", 
@@ -232,68 +232,79 @@ export function AddPlayerForm({ player }: { player?: any }) {
     reader.readAsDataURL(file);
   };
 
-  const startCamera = useCallback(async () => {
-    if (!navigator.mediaDevices?.getUserMedia) { setHasCameraPermission(false); return; }
-    
-    // Fermeture propre du flux précédent avant d'en ouvrir un nouveau (crucial sur mobile)
+  const stopCamera = useCallback(() => {
     if (videoRef.current?.srcObject) {
         const stream = videoRef.current.srcObject as MediaStream;
-        stream.getTracks().forEach(track => track.stop());
+        stream.getTracks().forEach(track => {
+            track.stop();
+            console.log("Track stopped:", track.label);
+        });
         videoRef.current.srcObject = null;
     }
+  }, []);
+
+  const startCamera = useCallback(async () => {
+    if (!navigator.mediaDevices?.getUserMedia) { 
+        setHasCameraPermission(false); 
+        toast({ variant: "destructive", title: "Caméra non supportée", description: "Votre navigateur ne permet pas l'accès à la caméra." });
+        return; 
+    }
+    
+    stopCamera();
 
     try {
-        // Contraintes souples pour compatibilité maximale
         const constraints = { 
             video: { 
                 facingMode: { ideal: facingMode },
-                width: { ideal: 1280, min: 640 },
-                height: { ideal: 720, min: 480 }
+                width: { ideal: 640 },
+                height: { ideal: 480 }
             },
             audio: false 
         };
         
-        const s = await navigator.mediaDevices.getUserMedia(constraints);
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
         
         if (videoRef.current) {
-            videoRef.current.srcObject = s;
-            // Forcer la lecture pour certains navigateurs mobiles
+            videoRef.current.srcObject = stream;
+            // Forcer la lecture pour mobile (critique sur Android/Xiaomi)
+            videoRef.current.setAttribute("playsinline", "true");
+            videoRef.current.setAttribute("autoplay", "true");
+            videoRef.current.setAttribute("muted", "true");
+            
             try {
                 await videoRef.current.play();
+                setHasCameraPermission(true);
             } catch (playError) {
                 console.error("Erreur de lecture vidéo:", playError);
+                setHasCameraPermission(false);
             }
         }
-        setHasCameraPermission(true);
     } catch (e) { 
-        console.error("Erreur d'accès caméra:", e);
-        // Tentative de secours avec des contraintes minimales
+        console.error("Erreur d'accès caméra (tentative 1):", e);
         try {
+            // Tentative 2: Contraintes minimales sans résolution imposée
             const fallbackStream = await navigator.mediaDevices.getUserMedia({ 
                 video: { facingMode: facingMode } 
             });
             if (videoRef.current) {
                 videoRef.current.srcObject = fallbackStream;
                 await videoRef.current.play();
+                setHasCameraPermission(true);
             }
-            setHasCameraPermission(true);
         } catch (fallbackError) {
+            console.error("Erreur d'accès caméra (tentative 2):", fallbackError);
             setHasCameraPermission(false); 
+            toast({ variant: "destructive", title: "Accès refusé", description: "Veuillez autoriser la caméra dans les réglages de votre navigateur." });
         }
     }
-  }, [facingMode]);
+  }, [facingMode, stopCamera, toast]);
 
   useEffect(() => { 
     if(!form.watch('photoUrl')) {
         startCamera();
     }
-    return () => {
-        if (videoRef.current?.srcObject) {
-            const stream = videoRef.current.srcObject as MediaStream;
-            stream.getTracks().forEach(track => track.stop());
-        }
-    };
-  }, [form.watch('photoUrl'), startCamera]);
+    return () => stopCamera();
+  }, [form.watch('photoUrl'), startCamera, stopCamera]);
 
   const toggleCamera = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -316,27 +327,10 @@ export function AddPlayerForm({ player }: { player?: any }) {
           ctx.drawImage(videoRef.current, 0, 0); 
           const compressed = await compressImage(c.toDataURL('image/jpeg', 0.9));
           form.setValue('photoUrl', compressed); 
+          stopCamera();
       }
     }
   };
-
-  async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!user) return;
-    setLoading(true);
-    try {
-        const data = { 
-            ...values, 
-            userId: user.uid, 
-            professionalId: values.professionalId || `PL-${format(new Date(), "yyyyMM")}-${Math.random().toString(36).substring(2, 6).toUpperCase()}` 
-        };
-        if (isEditMode) await updateDoc(doc(db, "players", player.id), data);
-        else await addDoc(collection(db, "players"), { ...data, createdAt: new Date() });
-        toast({ title: "Enregistré avec succès !" }); router.push("/dashboard/players");
-    } catch (e) { 
-        console.error(e);
-        toast({ variant: "destructive", title: "Erreur lors de l'enregistrement" }); 
-    } finally { setLoading(false); }
-  }
 
   return (
     <CardContent className="pt-6">
@@ -345,7 +339,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
           <div className="space-y-8">
               <div className="space-y-4">
                   <div className="aspect-square bg-slate-900 rounded-2xl border-4 border-slate-800 flex items-center justify-center relative overflow-hidden shadow-2xl group">
-                       {!form.watch('photoUrl') && hasCameraPermission ? (
+                       {!form.watch('photoUrl') && hasCameraPermission === true ? (
                            <>
                                 <video 
                                     ref={videoRef} 
@@ -353,7 +347,6 @@ export function AddPlayerForm({ player }: { player?: any }) {
                                     autoPlay 
                                     muted 
                                     playsInline 
-                                    onLoadedMetadata={(e) => e.currentTarget.play()}
                                 />
                                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                                     <div className="w-[65%] aspect-[3/4] border-2 border-white/20 rounded-[100px] shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]"></div>
@@ -376,13 +369,29 @@ export function AddPlayerForm({ player }: { player?: any }) {
                            </>
                        )
                       : form.watch('photoUrl') ? <img src={form.watch('photoUrl')} className="w-full h-full object-contain p-2" />
-                      : <div className="flex flex-col items-center gap-2 text-muted-foreground"><Camera className="h-12 w-12 opacity-20" /><p className="text-xs font-bold uppercase">Caméra inactive</p></div>}
+                      : (
+                        <div className="flex flex-col items-center gap-4 text-muted-foreground p-6 text-center">
+                            <Camera className="h-16 w-16 opacity-20" />
+                            <div className="space-y-2">
+                                <p className="text-sm font-black uppercase tracking-widest text-white">Caméra inactive</p>
+                                <p className="text-[10px] text-slate-400 max-w-[200px]">Autorisez l'accès à la caméra dans votre navigateur pour prendre une photo.</p>
+                            </div>
+                            <Button 
+                                type="button" 
+                                onClick={startCamera} 
+                                variant="primary" 
+                                className="mt-2 font-black uppercase text-[10px] tracking-widest px-6"
+                            >
+                                Activer la caméra
+                            </Button>
+                        </div>
+                      )}
                   </div>
                   <canvas ref={canvasRef} className="hidden" />
                   <div className="grid grid-cols-2 gap-3">
                       <Button type="button" variant="outline" onClick={takePicture} disabled={!hasCameraPermission || !!form.watch('photoUrl')} className="h-12 font-black uppercase tracking-widest text-[10px] bg-background border-slate-200" size="sm"><Camera className="mr-2 h-4 w-4 text-primary"/>Capturer</Button>
                       <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={!!form.watch('photoUrl')} className="h-12 font-black uppercase tracking-widest text-[10px] bg-background border-slate-200" size="sm"><Upload className="mr-2 h-4 w-4 text-primary"/>Importer</Button>
-                      <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileUpload} />
+                      <input type="file" autoFocus ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileUpload} />
                       {form.watch('photoUrl') && <Button type="button" variant="secondary" onClick={() => form.setValue('photoUrl', '')} className="h-12 col-span-2 font-black uppercase tracking-widest text-[10px]" size="sm"><RefreshCcw className="mr-2 h-4 w-4" />Nouvelle Capture</Button>}
                   </div>
               </div>

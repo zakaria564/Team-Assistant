@@ -169,7 +169,6 @@ export function AddCoachForm({ coach }: { coach?: any }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
-  const [uploading, setUploading] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
   const isEditMode = !!coach;
@@ -199,39 +198,50 @@ export function AddCoachForm({ coach }: { coach?: any }) {
     reader.readAsDataURL(file);
   };
 
-  const startCamera = useCallback(async () => {
-    if (!navigator.mediaDevices?.getUserMedia) { setHasCameraPermission(false); return; }
-    
-    // Fermeture propre du flux précédent avant d'en ouvrir un nouveau
+  const stopCamera = useCallback(() => {
     if (videoRef.current?.srcObject) {
         const stream = videoRef.current.srcObject as MediaStream;
         stream.getTracks().forEach(track => track.stop());
         videoRef.current.srcObject = null;
     }
+  }, []);
+
+  const startCamera = useCallback(async () => {
+    if (!navigator.mediaDevices?.getUserMedia) { 
+        setHasCameraPermission(false); 
+        return; 
+    }
+    
+    stopCamera();
 
     try {
         const constraints = { 
             video: { 
                 facingMode: { ideal: facingMode },
-                width: { ideal: 1280, min: 640 },
-                height: { ideal: 720, min: 480 }
+                width: { ideal: 640 },
+                height: { ideal: 480 }
             },
             audio: false 
         };
         
-        const s = await navigator.mediaDevices.getUserMedia(constraints);
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
         
         if (videoRef.current) {
-            videoRef.current.srcObject = s;
+            videoRef.current.srcObject = stream;
+            videoRef.current.setAttribute("playsinline", "true");
+            videoRef.current.setAttribute("autoplay", "true");
+            videoRef.current.setAttribute("muted", "true");
+            
             try {
                 await videoRef.current.play();
+                setHasCameraPermission(true);
             } catch (playError) {
                 console.error("Erreur de lecture vidéo:", playError);
+                setHasCameraPermission(false);
             }
         }
-        setHasCameraPermission(true);
     } catch (e) { 
-        console.error("Erreur d'accès caméra:", e);
+        console.error("Erreur d'accès caméra (tentative 1):", e);
         try {
             const fallbackStream = await navigator.mediaDevices.getUserMedia({ 
                 video: { facingMode: facingMode } 
@@ -239,25 +249,21 @@ export function AddCoachForm({ coach }: { coach?: any }) {
             if (videoRef.current) {
                 videoRef.current.srcObject = fallbackStream;
                 await videoRef.current.play();
+                setHasCameraPermission(true);
             }
-            setHasCameraPermission(true);
         } catch (fallbackError) {
+            console.error("Erreur d'accès caméra (tentative 2):", fallbackError);
             setHasCameraPermission(false); 
         }
     }
-  }, [facingMode]);
+  }, [facingMode, stopCamera]);
 
   useEffect(() => { 
     if(!form.watch('photoUrl')) {
         startCamera();
     }
-    return () => {
-        if (videoRef.current?.srcObject) {
-            const stream = videoRef.current.srcObject as MediaStream;
-            stream.getTracks().forEach(track => track.stop());
-        }
-    };
-  }, [form.watch('photoUrl'), startCamera]);
+    return () => stopCamera();
+  }, [form.watch('photoUrl'), startCamera, stopCamera]);
 
   const toggleCamera = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -280,6 +286,7 @@ export function AddCoachForm({ coach }: { coach?: any }) {
         ctx.drawImage(videoRef.current, 0, 0);
         const compressed = await compressImage(c.toDataURL('image/jpeg', 0.9));
         form.setValue('photoUrl', compressed);
+        stopCamera();
       }
     }
   };
@@ -305,7 +312,7 @@ export function AddCoachForm({ coach }: { coach?: any }) {
           <div className="space-y-8">
               <div className="space-y-4">
                   <div className="aspect-square bg-slate-900 rounded-2xl border-4 border-slate-800 flex items-center justify-center relative overflow-hidden shadow-2xl group">
-                       {!form.watch('photoUrl') && hasCameraPermission ? (
+                       {!form.watch('photoUrl') && hasCameraPermission === true ? (
                            <>
                                 <video 
                                     ref={videoRef} 
@@ -313,7 +320,6 @@ export function AddCoachForm({ coach }: { coach?: any }) {
                                     autoPlay 
                                     muted 
                                     playsInline 
-                                    onLoadedMetadata={(e) => e.currentTarget.play()}
                                 />
                                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                                     <div className="w-[65%] aspect-[3/4] border-2 border-white/20 rounded-[100px] shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]"></div>
@@ -336,7 +342,23 @@ export function AddCoachForm({ coach }: { coach?: any }) {
                            </>
                        )
                       : form.watch('photoUrl') ? <img src={form.watch('photoUrl')} className="w-full h-full object-contain p-2" />
-                      : <div className="flex flex-col items-center gap-2 text-muted-foreground"><Camera className="h-12 w-12 opacity-20" /><p className="text-xs font-bold uppercase">Caméra inactive</p></div>}
+                      : (
+                        <div className="flex flex-col items-center gap-4 text-muted-foreground p-6 text-center">
+                            <Camera className="h-16 w-16 opacity-20" />
+                            <div className="space-y-2">
+                                <p className="text-sm font-black uppercase tracking-widest text-white">Caméra inactive</p>
+                                <p className="text-[10px] text-slate-400 max-w-[200px]">Autorisez l'accès à la caméra pour prendre une photo professionnelle.</p>
+                            </div>
+                            <Button 
+                                type="button" 
+                                onClick={startCamera} 
+                                variant="primary" 
+                                className="mt-2 font-black uppercase text-[10px] tracking-widest px-6"
+                            >
+                                Activer la caméra
+                            </Button>
+                        </div>
+                      )}
                   </div>
                   <canvas ref={canvasRef} className="hidden" />
                   <div className="grid grid-cols-2 gap-3">
