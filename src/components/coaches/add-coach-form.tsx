@@ -22,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const coachStatuses = ["Actif", "Inactif"] as const;
 
@@ -186,6 +187,42 @@ export function AddCoachForm({ coach }: { coach?: any }) {
 
   useEffect(() => { if (coach) form.reset(defaultValues); }, [coach, defaultValues, form]);
 
+  const stopCamera = useCallback(() => {
+    if (videoRef.current?.srcObject) {
+        const stream = videoRef.current.srcObject as MediaStream;
+        stream.getTracks().forEach(track => track.stop());
+        videoRef.current.srcObject = null;
+    }
+  }, []);
+
+  const getCamera = useCallback(async () => {
+    stopCamera();
+    try {
+      const constraints = {
+        video: { 
+          facingMode: { ideal: facingMode },
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        }
+      };
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      setHasCameraPermission(true);
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+    } catch (error) {
+      console.error('Error accessing camera:', error);
+      setHasCameraPermission(false);
+    }
+  }, [facingMode, stopCamera]);
+
+  useEffect(() => {
+    if (!form.watch('photoUrl')) {
+      getCamera();
+    }
+    return () => stopCamera();
+  }, [getCamera, stopCamera, form.watch('photoUrl')]);
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; if (!file) return;
     setLoading(true);
@@ -198,73 +235,8 @@ export function AddCoachForm({ coach }: { coach?: any }) {
     reader.readAsDataURL(file);
   };
 
-  const stopCamera = useCallback(() => {
-    if (videoRef.current?.srcObject) {
-        const stream = videoRef.current.srcObject as MediaStream;
-        stream.getTracks().forEach(track => {
-            track.stop();
-        });
-        videoRef.current.srcObject = null;
-    }
-  }, []);
-
-  const startCamera = useCallback(async () => {
-    if (!navigator.mediaDevices?.getUserMedia) { 
-        setHasCameraPermission(false); 
-        return; 
-    }
-    
-    stopCamera();
-
-    const tryConstraints = async (constraints: MediaStreamConstraints) => {
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia(constraints);
-            if (videoRef.current) {
-                videoRef.current.srcObject = stream;
-                videoRef.current.setAttribute("playsinline", "true");
-                videoRef.current.setAttribute("autoplay", "true");
-                videoRef.current.setAttribute("muted", "true");
-                await videoRef.current.play();
-                setHasCameraPermission(true);
-                return true;
-            }
-        } catch (e) {
-            console.error("Tentative caméra échouée:", constraints, e);
-            return false;
-        }
-        return false;
-    };
-
-    // Stratégie de repli multi-niveaux pour Redmi/Android
-    let success = await tryConstraints({ 
-        video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false 
-    });
-
-    if (!success) {
-        success = await tryConstraints({ 
-            video: { facingMode: { ideal: facingMode } },
-            audio: false 
-        });
-    }
-
-    if (!success) {
-        success = await tryConstraints({ video: true, audio: false });
-    }
-
-    if (!success) setHasCameraPermission(false);
-  }, [facingMode, stopCamera]);
-
-  useEffect(() => { 
-    if(!form.watch('photoUrl')) {
-        startCamera();
-    }
-    return () => stopCamera();
-  }, [form.watch('photoUrl'), startCamera, stopCamera]);
-
   const toggleCamera = (e: React.MouseEvent) => {
     e.preventDefault();
-    e.stopPropagation();
     setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
   };
 
@@ -274,12 +246,10 @@ export function AddCoachForm({ coach }: { coach?: any }) {
       if (ctx) {
         c.width = videoRef.current.videoWidth; 
         c.height = videoRef.current.videoHeight;
-        
         if (facingMode === 'user') {
             ctx.translate(c.width, 0);
             ctx.scale(-1, 1);
         }
-        
         ctx.drawImage(videoRef.current, 0, 0);
         const compressed = await compressImage(c.toDataURL('image/jpeg', 0.9));
         form.setValue('photoUrl', compressed);
@@ -309,7 +279,7 @@ export function AddCoachForm({ coach }: { coach?: any }) {
           <div className="space-y-8">
               <div className="space-y-4">
                   <div className="aspect-square bg-slate-900 rounded-2xl border-4 border-slate-800 flex items-center justify-center relative overflow-hidden shadow-2xl group">
-                       {!form.watch('photoUrl') && hasCameraPermission === true ? (
+                       {!form.watch('photoUrl') ? (
                            <>
                                 <video 
                                     ref={videoRef} 
@@ -320,11 +290,6 @@ export function AddCoachForm({ coach }: { coach?: any }) {
                                 />
                                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                                     <div className="w-[65%] aspect-[3/4] border-2 border-white/20 rounded-[100px] shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]"></div>
-                                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[67%] aspect-[3/4] border border-primary/40 rounded-[100px] animate-pulse"></div>
-                                </div>
-                                <div className="absolute top-4 left-4 bg-black/60 backdrop-blur-md px-2 py-1 rounded-md flex items-center gap-2 border border-white/10">
-                                    <div className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
-                                    <span className="text-[7px] font-black text-white uppercase tracking-widest leading-none">{facingMode === 'user' ? 'Mode Selfie' : 'Objectif Face'}</span>
                                 </div>
                                 <Button 
                                     type="button" 
@@ -332,33 +297,28 @@ export function AddCoachForm({ coach }: { coach?: any }) {
                                     size="icon" 
                                     onClick={toggleCamera}
                                     className="absolute bottom-4 right-4 h-12 w-12 rounded-full bg-white shadow-xl border-2 border-primary text-primary hover:bg-primary hover:text-white transition-all z-20"
-                                    title="Changer de caméra"
                                 >
                                     <RotateCw className="h-6 w-6" />
                                 </Button>
                            </>
                        )
-                      : form.watch('photoUrl') ? <img src={form.watch('photoUrl')} className="w-full h-full object-contain p-2" />
                       : (
-                        <div className="flex flex-col items-center gap-4 text-muted-foreground p-6 text-center">
-                            <Camera className="h-16 w-16 opacity-20" />
-                            <div className="space-y-2">
-                                <p className="text-sm font-black uppercase tracking-widest text-white">Caméra inactive</p>
-                                <p className="text-[10px] text-slate-400 max-w-[200px]">Autorisez l'accès à la caméra pour prendre une photo professionnelle.</p>
-                            </div>
-                            <Button 
-                                type="button" 
-                                onClick={() => startCamera()} 
-                                className="mt-2 font-black uppercase text-[10px] tracking-widest px-6 bg-primary text-white hover:bg-primary/90 h-9"
-                            >
-                                Activer la caméra
-                            </Button>
-                        </div>
+                        <img src={form.watch('photoUrl')} className="w-full h-full object-contain p-2" />
                       )}
                   </div>
                   <canvas ref={canvasRef} className="hidden" />
+                  
+                  {hasCameraPermission === false && (
+                    <Alert variant="destructive">
+                      <AlertTitle>Caméra bloquée</AlertTitle>
+                      <AlertDescription>
+                        L'accès à la caméra a été refusé. Veuillez l'autoriser dans les réglages.
+                      </AlertDescription>
+                    </Alert>
+                  )}
+
                   <div className="grid grid-cols-2 gap-3">
-                      <Button type="button" variant="outline" onClick={takePicture} disabled={!hasCameraPermission || !!form.watch('photoUrl')} className="h-12 font-black uppercase tracking-widest text-[10px] bg-background border-slate-200" size="sm"><Camera className="mr-2 h-4 w-4 text-primary"/>Capturer</Button>
+                      <Button type="button" variant="outline" onClick={takePicture} disabled={!!form.watch('photoUrl')} className="h-12 font-black uppercase tracking-widest text-[10px] bg-background border-slate-200" size="sm"><Camera className="mr-2 h-4 w-4 text-primary"/>Capturer</Button>
                       <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={!!form.watch('photoUrl')} className="h-12 font-black uppercase tracking-widest text-[10px] bg-background border-slate-200" size="sm"><Upload className="mr-2 h-4 w-4 text-primary"/>Importer</Button>
                       <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileUpload} />
                       {form.watch('photoUrl') && <Button type="button" variant="secondary" onClick={() => form.setValue('photoUrl', '')} className="h-12 col-span-2 font-black uppercase tracking-widest text-[10px]" size="sm"><RefreshCcw className="mr-2 h-4 w-4" />Nouvelle Capture</Button>}
