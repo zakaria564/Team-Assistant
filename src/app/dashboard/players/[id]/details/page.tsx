@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -189,6 +188,7 @@ export default function PlayerDetailsPdfPage(props: PageProps) {
                                 <div className="pt-2">
                                     <SectionTitle title="Responsable Légal" icon={VenetianMask} />
                                     <DetailItem icon={User} label="Nom du tuteur" value={player.tutorName} />
+                                    <DetailItem icon={Fingerprint} label="CIN du tuteur" value={player.tutorCin} />
                                     <DetailItem icon={Mail} label="Email du tuteur" value={player.tutorEmail} />
                                     <DetailItem icon={Phone} label="Contact d'urgence" value={player.tutorPhone} />
                                 </div>

@@ -187,7 +187,6 @@ export function AddPlayerForm({ player }: { player?: any }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
   const [coaches, setCoaches] = useState<any[]>([]);
   const { toast } = useToast();
@@ -240,13 +239,12 @@ export function AddPlayerForm({ player }: { player?: any }) {
         }
       };
       const stream = await navigator.mediaDevices.getUserMedia(constraints);
-      setHasCameraPermission(true);
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
+        videoRef.current.play().catch(console.error);
       }
     } catch (error) {
       console.error('Error accessing camera:', error);
-      setHasCameraPermission(false);
     }
   }, [facingMode, stopCamera]);
 
@@ -346,15 +344,6 @@ export function AddPlayerForm({ player }: { player?: any }) {
                       )}
                   </div>
                   <canvas ref={canvasRef} className="hidden" />
-                  
-                  {hasCameraPermission === false && (
-                    <Alert variant="destructive">
-                      <AlertTitle>Caméra bloquée</AlertTitle>
-                      <AlertDescription>
-                        L'accès à la caméra a été refusé. Veuillez l'autoriser dans les réglages de votre navigateur.
-                      </AlertDescription>
-                    </Alert>
-                  )}
 
                   <div className="grid grid-cols-2 gap-3">
                       <Button type="button" variant="outline" onClick={takePicture} disabled={!!form.watch('photoUrl')} className="h-12 font-black uppercase tracking-widest text-[10px] bg-background border-slate-200" size="sm"><Camera className="mr-2 h-4 w-4 text-primary"/>Capturer</Button>

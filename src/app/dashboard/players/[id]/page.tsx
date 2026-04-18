@@ -145,6 +145,22 @@ export default function PlayerDetailPage(props: PageProps) {
             </CardContent>
           </Card>
 
+          {player.tutorName && (
+            <Card>
+              <CardHeader className="pb-3 border-b mb-4">
+                <CardTitle className="text-lg flex items-center gap-2 text-primary">
+                  <VenetianMask className="h-5 w-5" /> Responsable Légal (Tuteur)
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid sm:grid-cols-2 gap-y-6 gap-x-4">
+                <DetailItem icon={User} label="Nom du tuteur" value={player.tutorName} />
+                <DetailItem icon={Fingerprint} label="N° CIN Tuteur" value={player.tutorCin} />
+                <DetailItem icon={Phone} label="Téléphone Tuteur" value={player.tutorPhone} href={player.tutorPhone ? `tel:${player.tutorPhone}` : undefined} />
+                <DetailItem icon={Mail} label="Email Tuteur" value={player.tutorEmail} href={player.tutorEmail ? `mailto:${player.tutorEmail}` : undefined} />
+              </CardContent>
+            </Card>
+          )}
+
           {player.documents && player.documents.length > 0 && (
             <Card>
                 <CardHeader className="pb-3 border-b mb-4"><CardTitle className="text-lg flex items-center gap-2 text-primary"><FileText className="h-5 w-5" /> Documents Numérisés</CardTitle></CardHeader>
