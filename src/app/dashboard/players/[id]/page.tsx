@@ -140,12 +140,17 @@ export default function PlayerDetailPage(props: PageProps) {
               <DetailItem icon={Mail} label="Email" value={player.email} href={player.email ? `mailto:${player.email}` : undefined} />
               <DetailItem icon={Phone} label="Téléphone" value={player.phone} href={player.phone ? `tel:${player.phone}` : undefined} />
               <div className="sm:col-span-2">
-                <DetailItem icon={Home} label="Adresse Résidentielle" value={player.address} />
+                <DetailItem 
+                  icon={Home} 
+                  label="Adresse Résidentielle" 
+                  value={player.address} 
+                  href={player.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(player.address)}` : undefined}
+                />
               </div>
             </CardContent>
           </Card>
 
-          {player.tutorName && (
+          {(player.tutorName || player.tutorPhone) && (
             <Card>
               <CardHeader className="pb-3 border-b mb-4">
                 <CardTitle className="text-lg flex items-center gap-2 text-primary">

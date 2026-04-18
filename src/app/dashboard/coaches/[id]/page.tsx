@@ -47,7 +47,7 @@ export default function CoachDetailPage(props: PageProps) {
       setLoading(true);
       try {
         const snap = await getDoc(doc(db, "coaches", coachId));
-        if (snap.exists()) setCoach({ id: snap.id, ...coachSnap.data() });
+        if (snap.exists()) setCoach({ id: snap.id, ...snap.data() });
         else router.push('/dashboard/coaches');
       } catch (e) { 
         console.error(e); 
@@ -123,7 +123,12 @@ export default function CoachDetailPage(props: PageProps) {
               <DetailItem icon={Mail} label="Email personnel" value={coach.email} href={coach.email ? `mailto:${coach.email}` : undefined} />
               <DetailItem icon={Phone} label="Téléphone mobile" value={coach.phone} href={coach.phone ? `tel:${coach.phone}` : undefined} />
               <div className="sm:col-span-2">
-                <DetailItem icon={Home} label="Adresse Résidentielle" value={coach.address} />
+                <DetailItem 
+                  icon={Home} 
+                  label="Adresse Résidentielle" 
+                  value={coach.address} 
+                  href={coach.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coach.address)}` : undefined}
+                />
               </div>
             </CardContent>
           </Card>

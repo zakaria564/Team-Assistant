@@ -8,7 +8,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { CardContent } from "@/components/ui/card";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
-import { Loader2, Camera, RefreshCcw, PlusCircle, Fingerprint, Upload, Calendar as CalendarIcon, FileText, Trash2, ShieldCheck, User, Eye, RotateCw } from "lucide-react";
+import { Loader2, Camera, RefreshCcw, PlusCircle, Fingerprint, Upload, Calendar as CalendarIcon, FileText, Trash2, ShieldCheck, User, Eye, RotateCw, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { db, auth } from "@/lib/firebase";
 import { collection, addDoc, doc, updateDoc, getDocs, query, where } from "firebase/firestore";
@@ -22,7 +22,6 @@ import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const playerStatuses = ["Actif", "Inactif", "Blessé", "Suspendu"] as const;
 
@@ -184,6 +183,7 @@ const DateField = ({ label, field }: { label: string, field: any }) => (
 export function AddPlayerForm({ player }: { player?: any }) {
   const [user] = useAuthState(auth);
   const [loading, setLoading] = useState(false);
+  const [cameraError, setCameraError] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -230,22 +230,29 @@ export function AddPlayerForm({ player }: { player?: any }) {
 
   const getCamera = useCallback(async () => {
     stopCamera();
-    try {
-      const constraints = {
-        video: { 
-          facingMode: { ideal: facingMode },
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
+    setCameraError(false);
+    
+    // Tenter plusieurs contraintes de résolution pour la compatibilité (Redmi/MIUI)
+    const configurations = [
+        { video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+        { video: { facingMode: { ideal: facingMode }, width: { ideal: 640 }, height: { ideal: 480 } } },
+        { video: { facingMode: { ideal: facingMode } } },
+        { video: true }
+    ];
+
+    for (const config of configurations) {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia(config);
+            if (videoRef.current) {
+                videoRef.current.srcObject = stream;
+                await videoRef.current.play();
+                return;
+            }
+        } catch (e) {
+            console.warn("Échec configuration caméra:", config, e);
         }
-      };
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.play().catch(console.error);
-      }
-    } catch (error) {
-      console.error('Error accessing camera:', error);
     }
+    setCameraError(true);
   }, [facingMode, stopCamera]);
 
   useEffect(() => {
@@ -273,6 +280,10 @@ export function AddPlayerForm({ player }: { player?: any }) {
   };
 
   const takePicture = async () => {
+    if (cameraError) {
+        getCamera();
+        return;
+    }
     if (videoRef.current && canvasRef.current) {
       const c = canvasRef.current; const ctx = c.getContext('2d');
       if (ctx) { 
@@ -325,6 +336,13 @@ export function AddPlayerForm({ player }: { player?: any }) {
                                     muted 
                                     playsInline 
                                 />
+                                {cameraError && (
+                                    <div className="absolute inset-0 bg-slate-900/90 flex flex-col items-center justify-center p-6 text-center">
+                                        <AlertTriangle className="h-12 w-12 text-yellow-500 mb-2" />
+                                        <p className="text-white text-xs font-bold uppercase mb-4">Caméra inactive ou bloquée</p>
+                                        <Button type="button" onClick={getCamera} className="h-9 font-black uppercase text-[10px] tracking-widest px-6 bg-primary text-white hover:bg-primary/90">Réessayer</Button>
+                                    </div>
+                                )}
                                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                                     <div className="w-[65%] aspect-[3/4] border-2 border-white/20 rounded-[100px] shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]"></div>
                                 </div>
@@ -346,7 +364,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
                   <canvas ref={canvasRef} className="hidden" />
 
                   <div className="grid grid-cols-2 gap-3">
-                      <Button type="button" variant="outline" onClick={takePicture} disabled={!!form.watch('photoUrl')} className="h-12 font-black uppercase tracking-widest text-[10px] bg-background border-slate-200" size="sm"><Camera className="mr-2 h-4 w-4 text-primary"/>Capturer</Button>
+                      <Button type="button" variant="outline" onClick={takePicture} disabled={!!form.watch('photoUrl') && !cameraError} className="h-12 font-black uppercase tracking-widest text-[10px] bg-background border-slate-200" size="sm"><Camera className="mr-2 h-4 w-4 text-primary"/>{cameraError ? "Activer" : "Capturer"}</Button>
                       <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={!!form.watch('photoUrl')} className="h-12 font-black uppercase tracking-widest text-[10px] bg-background border-slate-200" size="sm"><Upload className="mr-2 h-4 w-4 text-primary"/>Importer</Button>
                       <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileUpload} />
                       {form.watch('photoUrl') && <Button type="button" variant="secondary" onClick={() => form.setValue('photoUrl', '')} className="h-12 col-span-2 font-black uppercase tracking-widest text-[10px]" size="sm"><RefreshCcw className="mr-2 h-4 w-4" />Nouvelle Capture</Button>}
