@@ -1,17 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Menu, RefreshCw } from "lucide-react";
 import { SidebarNav } from "@/components/sidebar-nav";
 import { UserNav } from "@/components/user-nav";
 import { useState, useEffect } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthState } from "react-firebase-hooks/auth";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { 
+  Menu, 
+  Search, 
+  Bell, 
+  Plus, 
+  ChevronLeft, 
+  LayoutDashboard,
+  Shield
+} from "lucide-react";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { usePathname } from "next/navigation";
 
 export default function DashboardAppLayout({
   children,
@@ -19,139 +32,155 @@ export default function DashboardAppLayout({
   children: React.ReactNode;
 }) {
   const [user, loadingUser] = useAuthState(auth);
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [clubName, setClubName] = useState("Team Assistant");
-  const [displayTitle, setDisplayTitle] = useState("Team Assistant");
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [clubName, setClubName] = useState("Team Manager Pro");
   const [clubLogoUrl, setClubLogoUrl] = useState<string | null>(null);
-  const [loadingClubInfo, setLoadingClubInfo] = useState(true);
+  const pathname = usePathname();
 
   useEffect(() => {
-    if (loadingUser) return;
-    if (!user) {
-      setLoadingClubInfo(false);
-      setClubName("Team Assistant");
-      setDisplayTitle("Team Assistant");
-      setClubLogoUrl(null);
-      return;
-    }
-
-    setLoadingClubInfo(true);
-    const clubDocRef = doc(db, "clubs", user.uid);
-    const unsubscribe = onSnapshot(clubDocRef, (docSnap) => {
+    if (!user) return;
+    const unsubscribe = onSnapshot(doc(db, "clubs", user.uid), (docSnap) => {
       if (docSnap.exists()) {
         const data = docSnap.data();
-        setClubName(data.clubName || "Team Assistant");
-        setDisplayTitle(data.displayTitle || "Team Assistant");
+        setClubName(data.clubName || "Team Manager Pro");
         setClubLogoUrl(data.logoUrl || null);
-      } else {
-        setClubName("Team Assistant");
-        setDisplayTitle("Team Assistant");
-        setClubLogoUrl(null);
       }
-      setLoadingClubInfo(false);
-    }, (error) => {
-      console.error("Error fetching club info: ", error);
-      setClubName("Team Assistant");
-      setDisplayTitle("Team Assistant");
-      setClubLogoUrl(null);
-      setLoadingClubInfo(false);
     });
-
     return () => unsubscribe();
-  }, [user, loadingUser]);
-  
-  const clubInitial = clubName?.charAt(0)?.toUpperCase() || "T";
+  }, [user]);
 
-  const ClubBrand = () => (
-     <Link href="/dashboard" className="flex flex-col items-center gap-4 w-full py-4 px-2 group transition-all">
-        {loadingUser || loadingClubInfo ? (
-            <Skeleton className="h-24 w-24 rounded-full" />
-        ) : (
-            <div className="relative">
-                <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 via-emerald-400 to-red-600 rounded-full blur opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200"></div>
-                <Avatar className="h-24 w-24 shadow-2xl border-4 border-sidebar-accent relative bg-white">
-                    <AvatarImage src={clubLogoUrl || undefined} alt="Club Logo" className="object-contain p-1" />
-                    <AvatarFallback className="text-4xl font-black bg-sidebar-accent text-sidebar-foreground">{clubInitial}</AvatarFallback>
-                </Avatar>
-            </div>
-        )}
-
-        {loadingUser || loadingClubInfo ? (
-            <Skeleton className="h-10 w-40" />
-        ) : (
-            <div className="flex flex-col items-center space-y-1">
-                <span className="text-3xl font-black uppercase tracking-tighter bg-gradient-to-r from-blue-600 via-emerald-400 via-yellow-400 via-orange-500 to-red-600 bg-clip-text text-transparent drop-shadow-lg text-center px-2 leading-[0.9] transition-transform group-hover:scale-105 duration-300">
-                    {clubName}
-                </span>
-                <div className="h-1 w-12 bg-gradient-to-r from-blue-600 to-red-600 rounded-full opacity-50"></div>
-            </div>
-        )}
-    </Link>
-  )
+  const getPageTitle = () => {
+    const segments = pathname.split('/').filter(Boolean);
+    if (segments.length <= 1) return "Tableau de bord";
+    const last = segments[segments.length - 1];
+    const titles: Record<string, string> = {
+      players: "Gestion des Joueurs",
+      coaches: "Staff Technique",
+      events: "Calendrier & Matchs",
+      opponents: "Base Adversaires",
+      rankings: "Performance & Classements",
+      payments: "Trésorerie Joueurs",
+      salaries: "Gestion des Salaires",
+      reports: "Rapports d'Activité",
+      settings: "Configuration Club",
+      add: "Nouvel Enregistrement",
+      edit: "Modification",
+      details: "Fiche Officielle"
+    };
+    return titles[last] || last.charAt(0).toUpperCase() + last.slice(1);
+  };
 
   return (
-    <div className="grid h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr] overflow-hidden">
-      <div className="hidden border-r bg-sidebar text-sidebar-foreground md:block shadow-inner">
-        <div className="flex h-full max-h-screen flex-col gap-2">
-          <div className="flex flex-col items-center border-b border-sidebar-border/50 px-4 py-6 lg:px-6 bg-black/10">
-            <ClubBrand />
-          </div>
-          <div className="flex-1 py-6 overflow-y-auto custom-scrollbar">
-            <SidebarNav />
-          </div>
+    <div className="flex h-screen w-full bg-background overflow-hidden">
+      {/* Desktop Sidebar */}
+      <aside 
+        className={cn(
+          "hidden md:flex flex-col bg-sidebar border-r border-sidebar-border transition-all duration-300 ease-in-out z-30",
+          isSidebarCollapsed ? "w-[80px]" : "w-[280px]"
+        )}
+      >
+        <div className="p-6 flex items-center justify-between">
+          {!isSidebarCollapsed && (
+            <Link href="/dashboard" className="flex items-center gap-3">
+              <div className="h-10 w-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20">
+                <Shield className="h-6 w-6 text-sidebar-background fill-sidebar-background" />
+              </div>
+              <span className="font-black uppercase tracking-tighter text-sidebar-foreground text-xl leading-none">
+                Team<br/><span className="text-primary">Manager</span>
+              </span>
+            </Link>
+          )}
+          {isSidebarCollapsed && (
+             <div className="h-10 w-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20 mx-auto">
+                <Shield className="h-6 w-6 text-sidebar-background fill-sidebar-background" />
+             </div>
+          )}
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+            className="hidden lg:flex text-sidebar-foreground/50 hover:text-primary hover:bg-sidebar-accent"
+          >
+            <ChevronLeft className={cn("h-5 w-5 transition-transform", isSidebarCollapsed && "rotate-180")} />
+          </Button>
         </div>
-      </div>
-      <div className="flex flex-col overflow-hidden">
-        <header className="flex h-14 items-center justify-between border-b bg-card px-4 lg:h-[60px] lg:px-6 relative overflow-hidden shadow-sm shrink-0">
-          <div className="flex items-center z-10">
-            <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+
+        <div className="flex-1 overflow-y-auto scrollbar-premium py-4">
+          <SidebarNav isCollapsed={isSidebarCollapsed} />
+        </div>
+
+        <div className="p-4 border-t border-sidebar-border bg-black/10">
+            <div className={cn("flex items-center gap-4", isSidebarCollapsed && "justify-center")}>
+                <div className="h-10 w-10 rounded-full border-2 border-primary/20 overflow-hidden bg-sidebar-accent flex items-center justify-center shrink-0">
+                    {clubLogoUrl ? <img src={clubLogoUrl} className="h-full w-full object-contain p-1" /> : <Shield className="h-5 w-5 text-primary" />}
+                </div>
+                {!isSidebarCollapsed && (
+                    <div className="min-w-0">
+                        <p className="text-xs font-black text-sidebar-foreground truncate uppercase">{clubName}</p>
+                        <p className="text-[10px] text-primary font-bold uppercase tracking-widest">Premium Account</p>
+                    </div>
+                )}
+            </div>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <header className="h-16 border-b bg-card flex items-center justify-between px-4 md:px-8 shrink-0 z-20">
+          <div className="flex items-center gap-4">
+            <Sheet>
               <SheetTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="shrink-0 md:hidden border-sidebar-border/20"
-                >
+                <Button variant="ghost" size="icon" className="md:hidden">
                   <Menu className="h-5 w-5" />
-                  <span className="sr-only">Toggle navigation menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="flex flex-col p-0 w-full max-w-xs bg-sidebar text-sidebar-foreground border-r-0">
-                 <SheetHeader className="flex flex-col items-center border-b border-sidebar-border/50 px-4 py-6 bg-black/10">
-                    <ClubBrand />
-                     <SheetTitle className="sr-only">Navigation Principale</SheetTitle>
-                  </SheetHeader>
-                  <div className="flex-1 py-6 overflow-y-auto">
-                      <SidebarNav onLinkClick={() => setIsSheetOpen(false)} />
-                  </div>
+              <SheetContent side="left" className="p-0 w-[280px] bg-sidebar border-none">
+                 <div className="p-6">
+                    <Link href="/dashboard" className="flex items-center gap-3">
+                        <div className="h-10 w-10 bg-primary rounded-xl flex items-center justify-center">
+                            <Shield className="h-6 w-6 text-sidebar-background fill-sidebar-background" />
+                        </div>
+                        <span className="font-black uppercase tracking-tighter text-sidebar-foreground text-xl">Team Manager</span>
+                    </Link>
+                 </div>
+                 <SidebarNav onLinkClick={() => {}} />
               </SheetContent>
             </Sheet>
+            
+            <div className="hidden lg:flex items-center gap-2 text-sm font-bold text-muted-foreground">
+                <LayoutDashboard className="h-4 w-4" />
+                <span>/</span>
+                <span className="text-foreground">{getPageTitle()}</span>
+            </div>
           </div>
 
-          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-[50%] md:max-w-[65%] px-2 text-center pointer-events-none">
-            {loadingClubInfo ? (
-              <Skeleton className="h-8 w-48 mx-auto" />
-            ) : (
-              <h1 className="text-sm sm:text-lg md:text-2xl lg:text-3xl font-black uppercase tracking-tighter bg-gradient-to-r from-blue-600 via-emerald-400 via-yellow-400 via-orange-500 to-red-600 bg-clip-text text-transparent drop-shadow-sm leading-tight break-words line-clamp-1 md:line-clamp-none">
-                {displayTitle}
-              </h1>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 z-10">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => window.location.reload()}
-              title="Actualiser l'application"
-              className="h-9 w-9 text-muted-foreground hover:text-primary transition-colors hidden md:flex"
-            >
-              <RefreshCw className="h-5 w-5" />
-            </Button>
-            <UserNav />
+          <div className="flex items-center gap-2 md:gap-4">
+            <div className="hidden sm:flex relative w-64 lg:w-96">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input 
+                    placeholder="Recherche globale..." 
+                    className="pl-10 bg-muted/50 border-none focus-visible:ring-primary h-10 rounded-full"
+                />
+            </div>
+            
+            <div className="flex items-center gap-1 md:gap-3">
+                <Button variant="ghost" size="icon" className="relative rounded-full hover:bg-primary/10 hover:text-primary">
+                    <Bell className="h-5 w-5" />
+                    <span className="absolute top-2 right-2 h-2 w-2 bg-destructive rounded-full border-2 border-card"></span>
+                </Button>
+                <Button className="hidden sm:flex bg-primary hover:bg-primary/90 text-primary-foreground font-black uppercase tracking-widest text-[10px] h-10 rounded-full px-6">
+                    <Plus className="h-4 w-4 mr-2" /> Action Rapide
+                </Button>
+                <div className="h-8 w-px bg-border mx-2 hidden md:block"></div>
+                <UserNav />
+            </div>
           </div>
         </header>
-        <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-8 bg-background/50 overflow-y-auto overflow-x-hidden">
-          {children}
+
+        <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-muted/30 scrollbar-premium">
+            <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
+                {children}
+            </div>
         </main>
       </div>
     </div>

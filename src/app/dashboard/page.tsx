@@ -1,234 +1,296 @@
-
 "use client";
 
 import { KpiCard } from "@/components/kpi-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Users, Trophy, ArrowUpRight, Loader2, ClipboardList, AlertTriangle } from "lucide-react";
+import { 
+    Users, 
+    Trophy, 
+    ArrowUpRight, 
+    Loader2, 
+    ClipboardList, 
+    AlertTriangle, 
+    Calendar,
+    Target,
+    Banknote,
+    TrendingUp
+} from "lucide-react";
 import Link from 'next/link';
-import { useEffect, useState } from "react";
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { useEffect, useState, useMemo } from "react";
+import { collection, query, where, getDocs, onSnapshot } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { format, startOfDay, compareAsc } from "date-fns";
 import { fr } from "date-fns/locale";
 import { PlayersByCategoryChart } from "@/components/dashboard/players-by-category-chart";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useRouter } from "next/navigation";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { 
+    BarChart, 
+    Bar, 
+    XAxis, 
+    YAxis, 
+    CartesianGrid, 
+    Tooltip as ReTooltip, 
+    ResponsiveContainer,
+    Cell
+} from "recharts";
 
 interface Player {
     id: string;
     category: string;
-}
-
-interface ChartData {
-    name: string;
-    value: number;
-    fill: string;
+    gender: "Masculin" | "Féminin";
 }
 
 interface Event {
-  id: string;
-  type: string;
-  teamHome: string;
-  teamAway: string;
-  category: string;
-  date: Date;
+    id: string;
+    type: string;
+    teamHome: string;
+    teamAway: string;
+    category: string;
+    date: any;
+    status?: string;
 }
 
 export default function Dashboard() {
   const [user, loadingUser] = useAuthState(auth);
   const router = useRouter();
-  const [playerCount, setPlayerCount] = useState(0);
-  const [coachCount, setCoachCount] = useState(0);
-  const [loadingStats, setLoadingStats] = useState(true);
-  const [playersByCategory, setPlayersByCategory] = useState<ChartData[]>([]);
+  const [stats, setStats] = useState({
+      players: 0,
+      coaches: 0,
+      upcomingEvents: 0,
+      unpaidTotal: 0
+  });
+  const [loading, setLoading] = useState(true);
+  const [chartData, setChartData] = useState<any[]>([]);
+  const [genderData, setGenderData] = useState<any[]>([]);
   const [upcomingEvents, setUpcomingEvents] = useState<Event[]>([]);
-  const [loadingEvents, setLoadingEvents] = useState(true);
-  const [eventsError, setEventsError] = useState(false);
 
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      if (!user) {
-        if (!loadingUser) {
-          setLoadingStats(false);
-          setLoadingEvents(false);
-        }
-        return;
-      };
+    if (!user || loadingUser) return;
 
-      setLoadingStats(true);
+    setLoading(true);
+    
+    // Players and Categories listener
+    const unsubPlayers = onSnapshot(query(collection(db, "players"), where("userId", "==", user.uid)), (snap) => {
+        const playersData = snap.docs.map(d => d.data() as Player);
+        
+        // Count Gender
+        const male = playersData.filter(p => p.gender !== "Féminin").length;
+        const female = playersData.filter(p => p.gender === "Féminin").length;
+        setGenderData([
+            { name: 'Masculin', value: male, fill: '#101B2B' },
+            { name: 'Féminin', value: female, fill: '#B8F34A' }
+        ]);
 
-      try {
-        const playersQuery = query(collection(db, "players"), where("userId", "==", user.uid));
-        const playersSnapshot = await getDocs(playersQuery);
-        setPlayerCount(playersSnapshot.size);
-        
-        const coachesQuery = query(collection(db, "coaches"), where("userId", "==", user.uid));
-        const coachesSnapshot = await getDocs(coachesQuery);
-        setCoachCount(coachesSnapshot.size);
-        
-        const playersData = playersSnapshot.docs.map(doc => doc.data() as Player);
-        const categoryCounts = playersData.reduce((acc, player) => {
-            const category = player.category || "Sans catégorie";
-            acc[category] = (acc[category] || 0) + 1;
+        // Count Categories
+        const catMap = playersData.reduce((acc, p) => {
+            const cat = p.category || "Inconnue";
+            acc[cat] = (acc[cat] || 0) + 1;
             return acc;
         }, {} as Record<string, number>);
 
-        const colors = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d', '#ffc658'];
-        const chartData = Object.entries(categoryCounts).map(([category, total], index) => ({
-            name: category,
-            value: total,
-            fill: colors[index % colors.length]
-        }));
-        setPlayersByCategory(chartData);
+        const colors = ['#B8F34A', '#17263A', '#64748B', '#101B2B', '#EF4444', '#F59E0B'];
+        setChartData(Object.entries(catMap).map(([name, value], i) => ({
+            name, value, fill: colors[i % colors.length]
+        })));
 
-      } catch (error) {
-        console.error("Error fetching dashboard data: ", error);
-      } finally {
-        setLoadingStats(false);
-      }
-    };
-    
-    const fetchUpcomingEvents = async () => {
-        if (!user) {
-            if (!loadingUser) setLoadingEvents(false);
-            return;
-        }
-        setLoadingEvents(true);
-        setEventsError(false);
-        try {
-            const eventsQuery = query(collection(db, "events"), where("userId", "==", user.uid));
-            const querySnapshot = await getDocs(eventsQuery);
-            const today = startOfDay(new Date());
+        setStats(prev => ({ ...prev, players: snap.size }));
+    });
 
-            const eventsData = querySnapshot.docs.map(doc => ({ 
-                id: doc.id,
-                ...doc.data(),
-                date: doc.data().date.toDate() 
-            } as Event))
-            .filter(event => event.date >= today);
-            
-            eventsData.sort((a, b) => compareAsc(a.date, b.date));
-            setUpcomingEvents(eventsData.slice(0, 5));
-        } catch (error) {
-            console.error("Error fetching upcoming events: ", error);
-            setEventsError(true);
-        } finally {
-            setLoadingEvents(false);
-        }
-    };
+    // Coaches count
+    const unsubCoaches = onSnapshot(query(collection(db, "coaches"), where("userId", "==", user.uid)), (snap) => {
+        setStats(prev => ({ ...prev, coaches: snap.size }));
+    });
 
-    fetchDashboardData();
-    fetchUpcomingEvents();
+    // Events
+    const unsubEvents = onSnapshot(query(collection(db, "events"), where("userId", "==", user.uid)), (snap) => {
+        const now = new Date();
+        const events = snap.docs.map(d => ({ id: d.id, ...d.data() } as Event))
+            .filter(ev => {
+                const date = ev.date?.toDate ? ev.date.toDate() : new Date(ev.date);
+                return date >= startOfDay(now);
+            })
+            .sort((a, b) => {
+                const dA = a.date?.toDate ? a.date.toDate() : new Date(a.date);
+                const dB = b.date?.toDate ? b.date.toDate() : new Date(b.date);
+                return compareAsc(dA, dB);
+            });
+        
+        setUpcomingEvents(events.slice(0, 5));
+        setStats(prev => ({ ...prev, upcomingEvents: events.length }));
+    });
+
+    setLoading(false);
+    return () => { unsubPlayers(); unsubCoaches(); unsubEvents(); };
   }, [user, loadingUser]);
 
+  if (loading || loadingUser) return (
+    <div className="flex flex-col items-center justify-center min-h-[400px]">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        <p className="mt-4 text-xs font-black uppercase tracking-widest text-muted-foreground">Chargement de l'intelligence club...</p>
+    </div>
+  );
+
   return (
-    <div className="flex flex-1 flex-col gap-4">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-4">
-          <div>
-            <h1 className="text-3xl font-black uppercase tracking-tighter italic">Tableau de bord</h1>
-            <p className="text-muted-foreground font-medium">Suivez l'activité et les performances de votre club.</p>
+    <div className="space-y-8">
+      {/* Welcome Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1">
+            <h1 className="text-4xl font-black uppercase tracking-tighter italic leading-none">Command Center</h1>
+            <p className="text-muted-foreground font-medium text-sm flex items-center gap-2">
+                <Target className="h-4 w-4 text-primary" /> Analyse temps réel des actifs du club.
+            </p>
           </div>
-          <div className="flex gap-2 w-full md:w-auto">
-              <Button asChild variant="outline" className="flex-1 md:flex-none font-bold uppercase tracking-widest text-[10px]">
-                  <Link href="/dashboard/rankings">
-                      <Trophy className="mr-2 h-4 w-4" /> Classements
-                  </Link>
+          <div className="flex items-center gap-3">
+              <Button asChild variant="outline" className="rounded-full font-black uppercase tracking-widest text-[10px] h-11 border-2">
+                  <Link href="/dashboard/rankings"><Trophy className="mr-2 h-4 w-4" /> Live Rankings</Link>
               </Button>
-              <Button asChild className="flex-1 md:flex-none font-bold uppercase tracking-widest text-[10px]">
-                  <Link href="/dashboard/events/add">
-                      Ajouter Match
-                  </Link>
+              <Button asChild className="rounded-full font-black uppercase tracking-widest text-[10px] h-11 px-8 shadow-xl shadow-primary/20">
+                  <Link href="/dashboard/events/add"><Calendar className="mr-2 h-4 w-4" /> Programmer</Link>
               </Button>
           </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-         <div className="grid gap-4 md:col-span-1 lg:col-span-1">
-            <KpiCard 
-              title="Total Joueurs"
-              value={loadingStats ? "..." : playerCount.toString()}
-              icon={Users}
-              description="Joueurs actifs inscrits"
-              loading={loadingStats || loadingUser}
-            />
-             <KpiCard 
-              title="Total Entraîneurs"
-              value={loadingStats ? "..." : coachCount.toString()}
-              icon={ClipboardList}
-              description="Effectif technique"
-              loading={loadingStats || loadingUser}
-            />
-        </div>
-         <Card className="md:col-span-1 lg:col-span-2">
-           <CardHeader>
-            <CardTitle>Effectif par Catégorie</CardTitle>
-            <CardDescription>Distribution visuelle de vos joueurs.</CardDescription>
-           </CardHeader>
-           <CardContent>
-            {loadingStats || loadingUser ? (
-                <div className="flex items-center justify-center h-[300px]">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                </div>
-            ) : playersByCategory.length > 0 ? (
-                <PlayersByCategoryChart data={playersByCategory} />
-            ) : (
-                <div className="flex items-center justify-center h-[300px] text-muted-foreground">
-                    Aucune donnée disponible.
-                </div>
-            )}
-           </CardContent>
-         </Card>
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <KpiCard 
+            title="Total Joueurs" 
+            value={stats.players.toString()} 
+            icon={Users} 
+            description="Effectif sportif global" 
+            trend="+2% vs mois dernier"
+          />
+          <KpiCard 
+            title="Encadrement" 
+            value={stats.coaches.toString()} 
+            icon={ClipboardList} 
+            description="Staff technique actif" 
+          />
+          <KpiCard 
+            title="Prochains Matchs" 
+            value={stats.upcomingEvents.toString()} 
+            icon={Calendar} 
+            description="Rencontres programmées" 
+          />
+          <KpiCard 
+            title="Flux Trésorerie" 
+            value="N/A" 
+            icon={Banknote} 
+            description="Cotisations en attente" 
+            variant="highlight"
+          />
       </div>
 
-      <div className="grid gap-4 md:gap-8 lg:grid-cols-1">
-        <Card>
-          <CardHeader className="flex flex-col md:flex-row items-start md:items-center">
-            <div className="grid gap-2 flex-1">
-              <CardTitle>Calendrier Proche</CardTitle>
-              <CardDescription>Les prochains rendez-vous de vos équipes.</CardDescription>
-            </div>
-            <Button asChild size="sm" variant="ghost" className="ml-auto gap-1">
-              <Link href="/dashboard/events">Voir tout <ArrowUpRight className="h-4 w-4" /></Link>
-            </Button>
+      {/* Analytics Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <Card className="lg:col-span-2 shadow-xl border-none glass-card">
+              <CardHeader className="flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle className="text-lg font-black uppercase tracking-tight">Analyse des Catégories</CardTitle>
+                    <CardDescription>Répartition visuelle par groupes d'âge</CardDescription>
+                  </div>
+                  <PieChart className="h-5 w-5 text-primary" />
+              </CardHeader>
+              <CardContent className="pt-4">
+                  {chartData.length > 0 ? (
+                      <PlayersByCategoryChart data={chartData} />
+                  ) : (
+                      <div className="flex items-center justify-center h-[300px] border-2 border-dashed rounded-2xl italic text-muted-foreground text-xs uppercase font-black">Données insuffisantes</div>
+                  )}
+              </CardContent>
+          </Card>
+
+          <Card className="shadow-xl border-none glass-card">
+              <CardHeader>
+                  <CardTitle className="text-lg font-black uppercase tracking-tight">Equilibre des Genres</CardTitle>
+                  <CardDescription>Section Masculine / Féminine</CardDescription>
+              </CardHeader>
+              <CardContent className="pt-4 h-[300px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={genderData}>
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.1} />
+                          <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 10, fontWeight: 'bold', fill: '#64748B'}} />
+                          <YAxis hide />
+                          <ReTooltip cursor={{fill: 'transparent'}} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                          <Bar dataKey="value" radius={[8, 8, 0, 0]} barSize={40}>
+                              {genderData.map((entry, index) => (
+                                  <Cell key={`cell-${index}`} fill={entry.fill} />
+                              ))}
+                          </Bar>
+                      </BarChart>
+                  </ResponsiveContainer>
+              </CardContent>
+          </Card>
+      </div>
+
+      {/* Upcoming Events List */}
+      <Card className="shadow-xl border-none overflow-hidden glass-card">
+          <CardHeader className="bg-secondary/5 px-8 py-6 border-b">
+              <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                      <CardTitle className="text-xl font-black uppercase tracking-tighter">Calendrier Proche</CardTitle>
+                      <CardDescription>Les 5 prochaines échéances de vos équipes</CardDescription>
+                  </div>
+                  <Button asChild variant="ghost" className="rounded-full hover:bg-primary hover:text-primary-foreground font-black uppercase tracking-widest text-[9px]">
+                      <Link href="/dashboard/events">Full Calendar <ArrowUpRight className="ml-2 h-4 w-4" /></Link>
+                  </Button>
+              </div>
           </CardHeader>
-          <CardContent>
-            {loadingEvents ? (
-                 <div className="flex items-center justify-center h-[200px]"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
-            ) : eventsError ? (
-                <Alert variant="destructive"><AlertTriangle className="h-4 w-4" /><AlertTitle>Erreur</AlertTitle><AlertDescription>Impossible de charger les événements.</AlertDescription></Alert>
-            ) : upcomingEvents.length > 0 ? (
-                <Table>
-                <TableHeader>
-                    <TableRow>
-                    <TableHead>Match / Événement</TableHead>
-                    <TableHead className="hidden sm:table-cell">Date</TableHead>
-                    <TableHead className="hidden md:table-cell text-center">Heure</TableHead>
-                    <TableHead className="text-right">Groupe</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {upcomingEvents.map(event => (
-                        <TableRow key={event.id} onClick={() => router.push(`/dashboard/events/${event.id}`)} className="cursor-pointer">
-                            <TableCell>
-                                <div className="font-bold uppercase tracking-tight">{event.type}</div>
-                                <div className="text-xs text-muted-foreground">{event.teamHome} vs {event.teamAway}</div>
-                            </TableCell>
-                            <TableCell className="hidden sm:table-cell font-medium">{format(event.date, "dd MMMM yyyy", { locale: fr })}</TableCell>
-                             <TableCell className="hidden md:table-cell text-center font-mono">{format(event.date, "HH:mm")}</TableCell>
-                            <TableCell className="text-right font-black">{event.category}</TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-                </Table>
-            ) : (
-                <div className="flex items-center justify-center h-[200px] text-muted-foreground italic">Aucun événement planifié.</div>
-            )}
+          <CardContent className="p-0">
+              {upcomingEvents.length > 0 ? (
+                  <Table>
+                      <TableHeader className="bg-muted/30">
+                          <TableRow className="hover:bg-transparent">
+                              <TableHead className="px-8 font-black uppercase text-[10px] tracking-widest">Rencontre / Nature</TableHead>
+                              <TableHead className="font-black uppercase text-[10px] tracking-widest">Planification</TableHead>
+                              <TableHead className="font-black uppercase text-[10px] tracking-widest">Groupe Cible</TableHead>
+                              <TableHead className="text-right px-8 font-black uppercase text-[10px] tracking-widest">Action</TableHead>
+                          </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                          {upcomingEvents.map(event => (
+                              <TableRow key={event.id} className="group hover:bg-muted/20 transition-colors h-16">
+                                  <TableCell className="px-8 font-bold">
+                                      <div className="flex flex-col">
+                                          <span className="uppercase text-sm tracking-tighter">{event.type}</span>
+                                          <span className="text-[10px] text-muted-foreground font-black uppercase">{event.teamHome} vs {event.teamAway}</span>
+                                      </div>
+                                  </TableCell>
+                                  <TableCell>
+                                      <div className="flex items-center gap-3">
+                                          <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary font-black text-[10px] uppercase">
+                                              {format(event.date?.toDate ? event.date.toDate() : new Date(event.date), "dd")}
+                                          </div>
+                                          <div className="flex flex-col">
+                                              <span className="text-xs font-bold">{format(event.date?.toDate ? event.date.toDate() : new Date(event.date), "MMMM yyyy", { locale: fr })}</span>
+                                              <span className="text-[10px] font-black text-muted-foreground">{format(event.date?.toDate ? event.date.toDate() : new Date(event.date), "HH:mm")}</span>
+                                          </div>
+                                      </div>
+                                  </TableCell>
+                                  <TableCell>
+                                      <Badge variant="outline" className="rounded-md border-primary/20 text-primary font-black uppercase text-[9px] tracking-widest bg-primary/5">
+                                          {event.category}
+                                      </Badge>
+                                  </TableCell>
+                                  <TableCell className="text-right px-8">
+                                      <Button variant="ghost" size="icon" className="rounded-full group-hover:bg-primary group-hover:text-primary-foreground" onClick={() => router.push(`/dashboard/events/${event.id}`)}>
+                                          <ArrowUpRight className="h-4 w-4" />
+                                      </Button>
+                                  </TableCell>
+                              </TableRow>
+                          ))}
+                      </TableBody>
+                  </Table>
+              ) : (
+                  <div className="flex flex-col items-center justify-center py-20 gap-4">
+                      <Calendar className="h-12 w-12 text-muted-foreground opacity-20" />
+                      <p className="text-xs font-black uppercase tracking-widest text-muted-foreground italic">Aucun événement dans les 24 prochaines heures</p>
+                  </div>
+              )}
           </CardContent>
-        </Card>
-      </div>
+      </Card>
     </div>
   )
 }

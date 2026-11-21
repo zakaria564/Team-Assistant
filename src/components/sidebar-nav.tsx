@@ -1,9 +1,21 @@
-
 "use client";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, Users, FileText, Calendar, Settings, ClipboardList, CreditCard, Shield, Banknote, Trophy } from "lucide-react";
+import { 
+    LayoutDashboard, 
+    Users, 
+    Calendar, 
+    Settings, 
+    ClipboardList, 
+    CreditCard, 
+    Shield, 
+    Banknote, 
+    Trophy,
+    FileText,
+    PieChart
+} from "lucide-react";
 import { useState, useEffect } from "react";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
@@ -11,7 +23,12 @@ import { useAuthState } from "react-firebase-hooks/auth";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 
-export function SidebarNav({ onLinkClick }: { onLinkClick?: () => void }) {
+interface SidebarNavProps {
+  onLinkClick?: () => void;
+  isCollapsed?: boolean;
+}
+
+export function SidebarNav({ onLinkClick, isCollapsed }: SidebarNavProps) {
   const pathname = usePathname();
   const [user] = useAuthState(auth);
   const [pendingPaymentsCount, setPendingPaymentsCount] = useState(0);
@@ -19,108 +36,121 @@ export function SidebarNav({ onLinkClick }: { onLinkClick?: () => void }) {
 
   useEffect(() => {
     if (!user) return;
-
     const currentMonthName = format(new Date(), "MMMM", { locale: fr });
 
-    // Listen to players and payments to count pending or missing for current month
-    const unsubscribePlayers = onSnapshot(query(collection(db, "players"), where("userId", "==", user.uid)), (playersSnap) => {
-        const playerIds = playersSnap.docs.map(d => d.id);
-        
-        const unsubscribePayments = onSnapshot(query(collection(db, "payments"), where("userId", "==", user.uid)), (paymentsSnap) => {
-            const payments = paymentsSnap.docs.map(d => d.data());
-            
-            // Check who has a payment for current month that is FULLY PAID
-            const playersWithPaidCurrentMonth = new Set(
-                payments.filter(p => 
-                    p.description.toLowerCase().includes(currentMonthName.toLowerCase()) && 
-                    p.status === 'Payé'
-                ).map(p => p.playerId)
-            );
-            
-            let count = 0;
-            playerIds.forEach(id => {
-                if (!playersWithPaidCurrentMonth.has(id)) {
-                    count++;
-                }
-            });
-            setPendingPaymentsCount(count);
+    const unsubPlayers = onSnapshot(query(collection(db, "players"), where("userId", "==", user.uid)), (snap) => {
+        const playerIds = snap.docs.map(d => d.id);
+        const unsubPayments = onSnapshot(query(collection(db, "payments"), where("userId", "==", user.uid)), (paySnap) => {
+            const payments = paySnap.docs.map(d => d.data());
+            const paidIds = new Set(payments.filter(p => p.description?.toLowerCase().includes(currentMonthName.toLowerCase()) && p.status === 'Payé').map(p => p.playerId));
+            setPendingPaymentsCount(playerIds.filter(id => !paidIds.has(id)).length);
         });
-        return () => unsubscribePayments();
+        return () => unsubPayments();
     });
 
-    // Listen to coaches and salaries to count pending or missing for current month
-    const unsubscribeCoaches = onSnapshot(query(collection(db, "coaches"), where("userId", "==", user.uid)), (coachesSnap) => {
-        const coachIds = coachesSnap.docs.map(d => d.id);
-        
-        const unsubscribeSalaries = onSnapshot(query(collection(db, "salaries"), where("userId", "==", user.uid)), (salariesSnap) => {
-            const salaries = salariesSnap.docs.map(d => d.data());
-            
-            // Check who has a salary record for current month that is FULLY PAID
-            const coachesWithPaidCurrentMonth = new Set(
-                salaries.filter(s => 
-                    s.description.toLowerCase().includes(currentMonthName.toLowerCase()) && 
-                    s.status === 'Payé'
-                ).map(s => s.coachId)
-            );
-            
-            let count = 0;
-            coachIds.forEach(id => {
-                if (!coachesWithPaidCurrentMonth.has(id)) {
-                    count++;
-                }
-            });
-            setPendingSalariesCount(count);
+    const unsubCoaches = onSnapshot(query(collection(db, "coaches"), where("userId", "==", user.uid)), (snap) => {
+        const coachIds = snap.docs.map(d => d.id);
+        const unsubSalaries = onSnapshot(query(collection(db, "salaries"), where("userId", "==", user.uid)), (salSnap) => {
+            const salaries = salSnap.docs.map(d => d.data());
+            const paidIds = new Set(salaries.filter(s => s.description?.toLowerCase().includes(currentMonthName.toLowerCase()) && s.status === 'Payé').map(s => s.coachId));
+            setPendingSalariesCount(coachIds.filter(id => !paidIds.has(id)).length);
         });
-        return () => unsubscribeSalaries();
+        return () => unsubSalaries();
     });
 
-    return () => {
-        unsubscribePlayers();
-        unsubscribeCoaches();
-    };
+    return () => { unsubPlayers(); unsubCoaches(); };
   }, [user]);
 
-  const links = [
-    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/dashboard/players", label: "Joueurs", icon: Users },
-    { href: "/dashboard/coaches", label: "Entraîneurs", icon: ClipboardList },
-    { href: "/dashboard/events", label: "Événements", icon: Calendar },
-    { href: "/dashboard/opponents", label: "Adversaires", icon: Shield },
-    { href: "/dashboard/rankings", label: "Classements", icon: Trophy },
-    { 
-        href: "/dashboard/payments", 
-        label: "Paiements Joueurs", 
-        icon: CreditCard,
-        badge: pendingPaymentsCount > 0 ? pendingPaymentsCount : null 
+  const groups = [
+    {
+      title: "Gestion Club",
+      links: [
+        { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+        { href: "/dashboard/players", label: "Joueurs & Effectifs", icon: Users },
+        { href: "/dashboard/coaches", label: "Staff Technique", icon: ClipboardList },
+        { href: "/dashboard/events", label: "Calendrier", icon: Calendar },
+      ]
     },
-    { 
-        href: "/dashboard/salaries", 
-        label: "Salaires Coachs", 
-        icon: Banknote,
-        badge: pendingSalariesCount > 0 ? pendingSalariesCount : null 
+    {
+      title: "Performance",
+      links: [
+        { href: "/dashboard/rankings", label: "Classements", icon: Trophy },
+        { href: "/dashboard/opponents", label: "Base Adversaires", icon: Shield },
+      ]
     },
-    { href: "/dashboard/reports", label: "Rapports", icon: FileText },
-    { href: "/dashboard/settings", label: "Paramètres", icon: Settings },
+    {
+      title: "Finance & Admin",
+      links: [
+        { 
+            href: "/dashboard/payments", 
+            label: "Cotisations", 
+            icon: CreditCard,
+            badge: pendingPaymentsCount 
+        },
+        { 
+            href: "/dashboard/salaries", 
+            label: "Salaires", 
+            icon: Banknote,
+            badge: pendingSalariesCount 
+        },
+        { href: "/dashboard/reports", label: "Rapports", icon: FileText },
+      ]
+    },
+    {
+      title: "Système",
+      links: [
+        { href: "/dashboard/settings", label: "Configuration", icon: Settings },
+      ]
+    }
   ];
 
   return (
-    <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
-      {links.map(({ href, label, icon: Icon, badge }) => {
-        return (
-          <Link key={href} href={href} onClick={onLinkClick} className={cn(
-            "flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground transition-all hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative",
-            pathname === href || (pathname.startsWith(href) && href !== "/dashboard") ? "bg-sidebar-accent text-sidebar-accent-foreground font-bold shadow-sm" : ""
-          )}>
-            <Icon className="h-4 w-4" />
-            <span className="flex-1">{label}</span>
-            {badge && (
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[10px] font-black text-white shadow-sm animate-pulse">
-                    {badge}
-                </span>
-            )}
-          </Link>
-        );
-      })}
+    <nav className="space-y-6 px-4">
+      {groups.map((group, idx) => (
+        <div key={idx} className="space-y-2">
+          {!isCollapsed && (
+            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-sidebar-foreground/30 px-3">
+              {group.title}
+            </h4>
+          )}
+          <div className="space-y-1">
+            {group.links.map((link) => {
+              const isActive = pathname === link.href || (pathname.startsWith(link.href) && link.href !== "/dashboard");
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={onLinkClick}
+                  className={cn(
+                    "flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all group relative",
+                    isActive 
+                      ? "bg-primary text-sidebar-background font-black shadow-lg shadow-primary/20" 
+                      : "text-sidebar-foreground/60 hover:text-primary hover:bg-sidebar-accent"
+                  )}
+                >
+                  <link.icon className={cn("h-5 w-5 shrink-0", isActive ? "text-sidebar-background" : "text-primary/60 group-hover:text-primary")} />
+                  {!isCollapsed && (
+                    <span className="flex-1 text-sm truncate uppercase tracking-tighter">
+                        {link.label}
+                    </span>
+                  )}
+                  {!isCollapsed && link.badge !== undefined && link.badge > 0 && (
+                    <span className={cn(
+                        "h-5 min-w-[20px] px-1.5 flex items-center justify-center rounded-full text-[10px] font-black shadow-sm",
+                        isActive ? "bg-sidebar-background text-primary" : "bg-primary text-sidebar-background"
+                    )}>
+                        {link.badge}
+                    </span>
+                  )}
+                  {isCollapsed && link.badge !== undefined && link.badge > 0 && (
+                      <span className="absolute top-1 right-1 h-3 w-3 bg-primary rounded-full border-2 border-sidebar-background"></span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      ))}
     </nav>
   );
 }
