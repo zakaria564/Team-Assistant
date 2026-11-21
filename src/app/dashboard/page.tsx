@@ -14,7 +14,8 @@ import {
     Calendar,
     Target,
     Banknote,
-    TrendingUp
+    TrendingUp,
+    PieChart as PieChartIcon
 } from "lucide-react";
 import Link from 'next/link';
 import { useEffect, useState, useMemo } from "react";
@@ -191,7 +192,7 @@ export default function Dashboard() {
                     <CardTitle className="text-lg font-black uppercase tracking-tight">Analyse des Catégories</CardTitle>
                     <CardDescription>Répartition visuelle par groupes d'âge</CardDescription>
                   </div>
-                  <PieChart className="h-5 w-5 text-primary" />
+                  <PieChartIcon className="h-5 w-5 text-primary" />
               </CardHeader>
               <CardContent className="pt-4">
                   {chartData.length > 0 ? (
