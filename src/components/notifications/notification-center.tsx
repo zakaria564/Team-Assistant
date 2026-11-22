@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -48,9 +47,14 @@ export function NotificationCenter() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!user || !mounted) return;
 
     const q = query(
       collection(db, "notifications"),
@@ -65,7 +69,7 @@ export function NotificationCenter() {
     });
 
     return () => unsubscribe();
-  }, [user]);
+  }, [user, mounted]);
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
@@ -105,6 +109,10 @@ export function NotificationCenter() {
   const filteredNotifications = filter 
     ? notifications.filter(n => n.type === filter)
     : notifications;
+
+  if (!mounted) {
+    return <div className="h-10 w-10 rounded-full bg-muted/20" />;
+  }
 
   return (
     <DropdownMenu>

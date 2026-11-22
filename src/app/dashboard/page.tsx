@@ -65,9 +65,14 @@ export default function Dashboard() {
   const [chartData, setChartData] = useState<any[]>([]);
   const [genderData, setGenderData] = useState<any[]>([]);
   const [upcomingEvents, setUpcomingEvents] = useState<Event[]>([]);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    if (!user || loadingUser) return;
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!user || loadingUser || !mounted) return;
 
     setLoading(true);
     
@@ -123,9 +128,9 @@ export default function Dashboard() {
 
     setLoading(false);
     return () => { unsubPlayers(); unsubCoaches(); unsubEvents(); };
-  }, [user, loadingUser]);
+  }, [user, loadingUser, mounted]);
 
-  if (loading || loadingUser) return (
+  if (!mounted || loading || loadingUser) return (
     <div className="flex flex-col items-center justify-center min-h-[400px]">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
         <p className="mt-4 text-xs font-black uppercase tracking-widest text-muted-foreground">Chargement de l'intelligence club...</p>

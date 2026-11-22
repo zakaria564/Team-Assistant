@@ -30,6 +30,11 @@ export function UserNav() {
   const router = useRouter();
   const [userPhotoUrl, setUserPhotoUrl] = useState<string | null>(null);
   const [clubName, setClubName] = useState("Team Manager Pro");
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (loading || !user) return;
@@ -48,7 +53,8 @@ export function UserNav() {
     router.push("/");
   };
 
-  if (loading) return <Skeleton className="h-10 w-10 rounded-full" />;
+  // Prevent hydration mismatch by rendering skeleton until mounted
+  if (!mounted || loading) return <Skeleton className="h-10 w-10 rounded-full" />;
   if (!user) return null;
 
   const userInitial = user?.displayName?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase() || "A";

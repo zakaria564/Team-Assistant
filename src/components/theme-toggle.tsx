@@ -7,8 +7,10 @@ import { useEffect, useState } from "react";
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     const isDark = document.documentElement.classList.contains("dark");
     setTheme(isDark ? "dark" : "light");
   }, []);
@@ -24,6 +26,10 @@ export function ThemeToggle() {
       localStorage.setItem("theme", "light");
     }
   };
+
+  if (!mounted) {
+    return <div className="h-10 w-10 rounded-full bg-muted/20" />;
+  }
 
   return (
     <Button
