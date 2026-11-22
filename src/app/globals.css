@@ -5,8 +5,8 @@
 
 @layer base {
   :root {
-    /* Palette Mode Clair - Ultra Haute Visibilité */
-    --background: 216 33% 97%; /* #F4F6FA Gris Clair Structure */
+    /* Palette Mode Clair - Ultra Haute Visibilité (Redmi 12C Optimized) */
+    --background: 216 30% 95%; /* #EDF1F6 Gris de fond structuré */
     --foreground: 216 45% 11%; /* #101B2B Bleu Nuit */
     
     --card: 0 0% 100%; /* Blanc pur */
@@ -30,8 +30,8 @@
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 215 20% 75%; /* Bordure plus sombre #CBD5E1 */
-    --input: 215 20% 65%; /* Bordure input contrastée */
+    --border: 215 20% 65%; /* Bordure sombre #94A3B8 pour contraste max */
+    --input: 215 20% 65%; 
     --ring: 79 88% 62%;
     --radius: 0.75rem;
 
@@ -67,8 +67,8 @@
     --accent: 79 88% 62%;
     --accent-foreground: 216 45% 11%;
     
-    --border: 215 30% 24%;
-    --input: 215 30% 24%;
+    --border: 215 30% 35%;
+    --input: 215 30% 35%;
     --ring: 79 88% 62%;
 
     --sidebar-background: 221 43% 7%;
@@ -93,7 +93,7 @@
 
 @layer components {
   .glass-card {
-    @apply bg-card border border-border shadow-sm;
+    @apply bg-card border-2 border-border shadow-md;
   }
 
   .scrollbar-premium::-webkit-scrollbar {
