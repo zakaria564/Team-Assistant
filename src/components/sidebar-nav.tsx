@@ -13,8 +13,7 @@ import {
     Shield, 
     Banknote, 
     Trophy,
-    FileText,
-    PieChart
+    FileText
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
@@ -109,7 +108,7 @@ export function SidebarNav({ onLinkClick, isCollapsed }: SidebarNavProps) {
       {groups.map((group, idx) => (
         <div key={idx} className="space-y-2">
           {!isCollapsed && (
-            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-sidebar-foreground/30 px-3">
+            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-[#F3F5F8]/30 px-3">
               {group.title}
             </h4>
           )}
@@ -124,11 +123,11 @@ export function SidebarNav({ onLinkClick, isCollapsed }: SidebarNavProps) {
                   className={cn(
                     "flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all group relative",
                     isActive 
-                      ? "bg-primary text-white font-black shadow-lg shadow-primary/20" 
-                      : "text-sidebar-foreground/60 hover:text-primary hover:bg-sidebar-accent"
+                      ? "bg-[#B8F34A] text-[#101B2B] font-black shadow-lg shadow-[#B8F34A]/20" 
+                      : "text-[#F3F5F8]/60 hover:text-[#B8F34A] hover:bg-[#17263A]"
                   )}
                 >
-                  <link.icon className={cn("h-5 w-5 shrink-0 transition-colors", isActive ? "text-white" : "group-hover:text-primary")} />
+                  <link.icon className={cn("h-5 w-5 shrink-0 transition-colors", isActive ? "text-[#101B2B]" : "group-hover:text-[#B8F34A]")} />
                   {!isCollapsed && (
                     <span className="flex-1 text-sm truncate uppercase tracking-tighter">
                         {link.label}
@@ -137,13 +136,13 @@ export function SidebarNav({ onLinkClick, isCollapsed }: SidebarNavProps) {
                   {!isCollapsed && link.badge !== undefined && link.badge > 0 && (
                     <span className={cn(
                         "h-5 min-w-[20px] px-1.5 flex items-center justify-center rounded-full text-[10px] font-black shadow-sm",
-                        isActive ? "bg-white text-primary" : "bg-primary text-white"
+                        isActive ? "bg-[#101B2B] text-[#B8F34A]" : "bg-[#B8F34A] text-[#101B2B]"
                     )}>
                         {link.badge}
                     </span>
                   )}
                   {isCollapsed && link.badge !== undefined && link.badge > 0 && (
-                      <span className="absolute top-1 right-1 h-3 w-3 bg-primary rounded-full border-2 border-sidebar-background"></span>
+                      <span className="absolute top-1 right-1 h-3 w-3 bg-[#B8F34A] rounded-full border-2 border-[#101B2B]"></span>
                   )}
                 </Link>
               );

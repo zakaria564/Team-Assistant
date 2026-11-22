@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -72,35 +71,35 @@ export default function DashboardAppLayout({
   };
 
   return (
-    <div className="flex h-screen w-full bg-[#F3F6FA] overflow-hidden">
+    <div className="flex h-screen w-full bg-[#F3F5F8] overflow-hidden">
       {/* Desktop Sidebar */}
       <aside 
         className={cn(
-          "hidden md:flex flex-col bg-[#111C2E] border-r border-slate-800 transition-all duration-300 ease-in-out z-30",
+          "hidden md:flex flex-col bg-[#101B2B] border-r border-slate-800 transition-all duration-300 ease-in-out z-30",
           isSidebarCollapsed ? "w-[80px]" : "w-[280px]"
         )}
       >
         <div className="p-6 flex items-center justify-between">
           {!isSidebarCollapsed && (
             <Link href="/dashboard" className="flex items-center gap-3">
-              <div className="h-10 w-10 bg-emerald-500 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/20">
-                <Shield className="h-6 w-6 text-white fill-white" />
+              <div className="h-10 w-10 bg-[#B8F34A] rounded-xl flex items-center justify-center shadow-lg shadow-[#B8F34A]/20">
+                <Shield className="h-6 w-6 text-[#101B2B] fill-[#101B2B]" />
               </div>
               <span className="font-black uppercase tracking-tighter text-white text-xl leading-none">
-                Team<br/><span className="text-emerald-500">Manager</span>
+                Team<br/><span className="text-[#B8F34A]">Manager</span>
               </span>
             </Link>
           )}
           {isSidebarCollapsed && (
-             <div className="h-10 w-10 bg-emerald-500 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-500/20 mx-auto">
-                <Shield className="h-6 w-6 text-white fill-white" />
+             <div className="h-10 w-10 bg-[#B8F34A] rounded-xl flex items-center justify-center shadow-lg shadow-[#B8F34A]/20 mx-auto">
+                <Shield className="h-6 w-6 text-[#101B2B] fill-[#101B2B]" />
              </div>
           )}
           <Button 
             variant="ghost" 
             size="icon" 
             onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-            className="hidden lg:flex text-slate-400 hover:text-emerald-500 hover:bg-white/5"
+            className="hidden lg:flex text-slate-400 hover:text-[#B8F34A] hover:bg-white/5"
           >
             <ChevronLeft className={cn("h-5 w-5 transition-transform", isSidebarCollapsed && "rotate-180")} />
           </Button>
@@ -112,13 +111,13 @@ export default function DashboardAppLayout({
 
         <div className="p-4 border-t border-slate-800 bg-black/20">
             <div className={cn("flex items-center gap-4", isSidebarCollapsed && "justify-center")}>
-                <div className="h-10 w-10 rounded-full border-2 border-emerald-500/20 overflow-hidden bg-slate-800 flex items-center justify-center shrink-0">
-                    {clubLogoUrl ? <img src={clubLogoUrl} className="h-full w-full object-contain p-1" /> : <Shield className="h-5 w-5 text-emerald-500" />}
+                <div className="h-10 w-10 rounded-full border-2 border-[#B8F34A]/20 overflow-hidden bg-[#17263A] flex items-center justify-center shrink-0">
+                    {clubLogoUrl ? <img src={clubLogoUrl} className="h-full w-full object-contain p-1" alt="Logo" /> : <Shield className="h-5 w-5 text-[#B8F34A]" />}
                 </div>
                 {!isSidebarCollapsed && (
                     <div className="min-w-0">
                         <p className="text-xs font-black text-white truncate uppercase">{clubName}</p>
-                        <p className="text-[10px] text-emerald-500 font-bold uppercase tracking-widest">Compte Premium</p>
+                        <p className="text-[10px] text-[#B8F34A] font-bold uppercase tracking-widest">Compte Premium</p>
                     </div>
                 )}
             </div>
@@ -135,11 +134,11 @@ export default function DashboardAppLayout({
                   <Menu className="h-5 w-5 text-slate-600" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="p-0 w-[280px] bg-[#111C2E] border-none">
+              <SheetContent side="left" className="p-0 w-[280px] bg-[#101B2B] border-none">
                  <div className="p-6">
                     <Link href="/dashboard" className="flex items-center gap-3">
-                        <div className="h-10 w-10 bg-emerald-500 rounded-xl flex items-center justify-center">
-                            <Shield className="h-6 w-6 text-white fill-white" />
+                        <div className="h-10 w-10 bg-[#B8F34A] rounded-xl flex items-center justify-center">
+                            <Shield className="h-6 w-6 text-[#101B2B] fill-[#101B2B]" />
                         </div>
                         <span className="font-black uppercase tracking-tighter text-white text-xl">Team Manager</span>
                     </Link>
@@ -151,7 +150,7 @@ export default function DashboardAppLayout({
             <div className="hidden lg:flex items-center gap-2 text-sm font-bold text-slate-400">
                 <LayoutDashboard className="h-4 w-4" />
                 <span>/</span>
-                <span className="text-slate-900">{getPageTitle()}</span>
+                <span className="text-[#101B2B]">{getPageTitle()}</span>
             </div>
           </div>
 
@@ -160,13 +159,13 @@ export default function DashboardAppLayout({
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <Input 
                     placeholder="Recherche globale..." 
-                    className="pl-10 bg-slate-50 border-slate-200 focus-visible:ring-emerald-500 h-10 rounded-full text-slate-900 font-medium"
+                    className="pl-10 bg-slate-50 border-slate-200 focus-visible:ring-[#B8F34A] h-10 rounded-full text-slate-900 font-medium"
                 />
             </div>
             
             <div className="flex items-center gap-1 md:gap-3">
                 <NotificationCenter />
-                <Button className="hidden sm:flex bg-emerald-500 hover:bg-emerald-600 text-white font-black uppercase tracking-widest text-[10px] h-10 rounded-full px-6 shadow-md shadow-emerald-500/20">
+                <Button className="hidden sm:flex bg-[#B8F34A] hover:bg-[#B8F34A]/90 text-[#101B2B] font-black uppercase tracking-widest text-[10px] h-10 rounded-full px-6 shadow-md shadow-[#B8F34A]/20 border-none">
                     <Plus className="h-4 w-4 mr-2" /> Action Rapide
                 </Button>
                 <div className="h-8 w-px bg-slate-200 mx-2 hidden md:block"></div>
@@ -175,7 +174,7 @@ export default function DashboardAppLayout({
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-[#F3F6FA] scrollbar-premium">
+        <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-[#F3F5F8] scrollbar-premium">
             <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-300">
                 {children}
             </div>
