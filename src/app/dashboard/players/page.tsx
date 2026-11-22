@@ -204,7 +204,7 @@ export default function PlayersPage() {
                                             <DropdownMenuSeparator className="bg-slate-100" />
                                             <DropdownMenuItem 
                                                 className="text-red-600 focus:bg-red-50 cursor-pointer rounded-xl h-10 gap-3 font-black text-xs"
-                                                onSelect={() => setPlayerToDelete(player)}
+                                                onClick={() => setPlayerToDelete(player)}
                                             >
                                                 <Trash2 className="h-4 w-4" /> Supprimer
                                             </DropdownMenuItem>
@@ -309,7 +309,7 @@ export default function PlayersPage() {
                 </TabsContent>
             </Tabs>
 
-            <AlertDialog open={!!playerToDelete} onOpenChange={() => setPlayerToDelete(null)}>
+            <AlertDialog open={!!playerToDelete} onOpenChange={(isOpen) => !isOpen && setPlayerToDelete(null)}>
                 <AlertDialogContent className="rounded-[32px] border-none shadow-2xl p-8">
                     <AlertDialogHeader>
                         <AlertDialogTitle className="text-2xl font-black uppercase tracking-tighter italic text-red-600">Confirmation Critique</AlertDialogTitle>
