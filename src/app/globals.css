@@ -6,7 +6,7 @@
 @layer base {
   :root {
     /* Palette Mode Clair - Ultra Haute Visibilité */
-    --background: 216 25% 97%; /* #F3F5F8 Gris Clair Structure */
+    --background: 216 33% 97%; /* #F4F6FA Gris Clair Structure */
     --foreground: 216 45% 11%; /* #101B2B Bleu Nuit */
     
     --card: 0 0% 100%; /* Blanc pur */
@@ -30,8 +30,8 @@
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 215 20% 75%; /* Bordure sombre #CBD5E1 */
-    --input: 215 20% 70%; /* Bordure input plus sombre */
+    --border: 215 20% 75%; /* Bordure plus sombre #CBD5E1 */
+    --input: 215 20% 65%; /* Bordure input contrastée */
     --ring: 79 88% 62%;
     --radius: 0.75rem;
 

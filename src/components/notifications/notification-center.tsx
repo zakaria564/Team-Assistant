@@ -62,6 +62,7 @@ export function NotificationCenter() {
     setLoading(true);
     setError(null);
 
+    // Using query on collection for specific user
     const q = query(
       collection(db, "notifications"),
       where("userId", "==", user.uid),
