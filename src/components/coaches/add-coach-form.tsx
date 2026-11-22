@@ -164,7 +164,6 @@ const DateField = ({ label, field }: { label: string, field: any }) => (
 export function AddCoachForm({ coach }: { coach?: any }) {
   const [user] = useAuthState(auth);
   const [loading, setLoading] = useState(false);
-  const [cameraError, setCameraError] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -196,10 +195,8 @@ export function AddCoachForm({ coach }: { coach?: any }) {
 
   const getCamera = useCallback(async () => {
     stopCamera();
-    setCameraError(false);
     const configs = [
         { video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } } },
-        { video: { facingMode: { ideal: facingMode }, width: { ideal: 640 }, height: { ideal: 480 } } },
         { video: { facingMode: { ideal: facingMode } } },
         { video: true }
     ];
@@ -212,11 +209,8 @@ export function AddCoachForm({ coach }: { coach?: any }) {
                 await videoRef.current.play();
                 return;
             }
-        } catch (e) {
-            console.warn("Échec caméra:", config, e);
-        }
+        } catch (e) {}
     }
-    setCameraError(true);
   }, [facingMode, stopCamera]);
 
   useEffect(() => {
@@ -238,33 +232,6 @@ export function AddCoachForm({ coach }: { coach?: any }) {
     reader.readAsDataURL(file);
   };
 
-  const toggleCamera = (e: React.MouseEvent) => {
-    e.preventDefault();
-    setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
-  };
-
-  const takePicture = async () => {
-    if (cameraError) {
-        getCamera();
-        return;
-    }
-    if (videoRef.current && canvasRef.current) {
-      const c = canvasRef.current; const ctx = c.getContext('2d');
-      if (ctx) {
-        c.width = videoRef.current.videoWidth; 
-        c.height = videoRef.current.videoHeight;
-        if (facingMode === 'user') {
-            ctx.translate(c.width, 0);
-            ctx.scale(-1, 1);
-        }
-        ctx.drawImage(videoRef.current, 0, 0);
-        const compressed = await compressImage(c.toDataURL('image/jpeg', 0.9));
-        form.setValue('photoUrl', compressed);
-        stopCamera();
-      }
-    }
-  };
-
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!user) return;
     setLoading(true);
@@ -275,7 +242,7 @@ export function AddCoachForm({ coach }: { coach?: any }) {
         toast({ title: "Enregistré avec succès !" }); router.push("/dashboard/coaches");
     } catch (e) { 
         console.error(e);
-        toast({ variant: "destructive", title: "Erreur lors de l'enregistrement" }); 
+        toast({ variant: "destructive", title: "Erreur technique" }); 
     } finally { setLoading(false); }
   };
 
@@ -286,44 +253,54 @@ export function AddCoachForm({ coach }: { coach?: any }) {
           <div className="space-y-8">
               <div className="space-y-4">
                   <div className="aspect-square bg-slate-900 rounded-2xl border-4 border-slate-800 flex items-center justify-center relative overflow-hidden shadow-2xl group">
-                       {!form.watch('photoUrl') ? (
-                           <>
-                                <video 
-                                    ref={videoRef} 
-                                    className={cn("w-full h-full object-cover", facingMode === 'user' && "scale-x-[-1]")} 
-                                    autoPlay 
-                                    muted 
-                                    playsInline 
-                                />
-                                {cameraError && (
-                                    <div className="absolute inset-0 bg-slate-900/90 flex flex-col items-center justify-center p-6 text-center">
-                                        <AlertTriangle className="h-12 w-12 text-yellow-500 mb-2" />
-                                        <p className="text-white text-xs font-bold uppercase mb-4">Caméra inactive</p>
-                                        <Button type="button" onClick={getCamera} className="h-9 font-black uppercase text-[10px] tracking-widest px-6 bg-primary text-white hover:bg-primary/90">Réessayer</Button>
-                                    </div>
-                                )}
-                                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                                    <div className="w-[65%] aspect-[3/4] border-2 border-white/20 rounded-[100px] shadow-[0_0_0_9999px_rgba(0,0,0,0.5)]"></div>
-                                </div>
-                                <Button 
-                                    type="button" 
-                                    variant="secondary" 
-                                    size="icon" 
-                                    onClick={toggleCamera}
-                                    className="absolute bottom-4 right-4 h-12 w-12 rounded-full bg-white shadow-xl border-2 border-primary text-primary hover:bg-primary hover:text-white transition-all z-20"
-                                >
-                                    <RotateCw className="h-6 w-6" />
-                                </Button>
-                           </>
-                       )
-                      : (
-                        <img src={form.watch('photoUrl')} className="w-full h-full object-contain p-2" />
-                      )}
+                        <video 
+                            ref={videoRef} 
+                            className={cn(
+                                "w-full h-full object-cover", 
+                                facingMode === 'user' && "scale-x-[-1]",
+                                form.watch('photoUrl') && "hidden"
+                            )} 
+                            autoPlay 
+                            muted 
+                            playsInline 
+                        />
+                        {form.watch('photoUrl') && (
+                            <img src={form.watch('photoUrl')} className="w-full h-full object-contain p-2" />
+                        )}
+                        {!form.watch('photoUrl') && (
+                            <Button 
+                                type="button" 
+                                variant="secondary" 
+                                size="icon" 
+                                onClick={(e) => { e.preventDefault(); setFacingMode(prev => prev === 'user' ? 'environment' : 'user'); }}
+                                className="absolute bottom-4 right-4 h-12 w-12 rounded-full bg-white shadow-xl border-2 border-primary text-primary hover:bg-primary hover:text-white transition-all z-20"
+                            >
+                                <RotateCw className="h-6 w-6" />
+                            </Button>
+                        )}
                   </div>
                   <canvas ref={canvasRef} className="hidden" />
                   
                   <div className="grid grid-cols-2 gap-3">
-                      <Button type="button" variant="outline" onClick={takePicture} disabled={!!form.watch('photoUrl') && !cameraError} className="h-12 font-black uppercase tracking-widest text-[10px] bg-background border-slate-200" size="sm"><Camera className="mr-2 h-4 w-4 text-primary"/>{cameraError ? "Activer" : "Capturer"}</Button>
+                      <Button type="button" variant="outline" onClick={async () => {
+                           if (videoRef.current && canvasRef.current) {
+                                const c = canvasRef.current; const ctx = c.getContext('2d');
+                                if (ctx) {
+                                    c.width = videoRef.current.videoWidth; 
+                                    c.height = videoRef.current.videoHeight;
+                                    if (facingMode === 'user') {
+                                        ctx.translate(c.width, 0);
+                                        ctx.scale(-1, 1);
+                                    }
+                                    ctx.drawImage(videoRef.current, 0, 0);
+                                    const compressed = await compressImage(c.toDataURL('image/jpeg', 0.9));
+                                    form.setValue('photoUrl', compressed);
+                                    stopCamera();
+                                }
+                            } else {
+                                getCamera();
+                            }
+                      }} disabled={!!form.watch('photoUrl')} className="h-12 font-black uppercase tracking-widest text-[10px] bg-background border-slate-200" size="sm"><Camera className="mr-2 h-4 w-4 text-primary"/>Capturer</Button>
                       <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={!!form.watch('photoUrl')} className="h-12 font-black uppercase tracking-widest text-[10px] bg-background border-slate-200" size="sm"><Upload className="mr-2 h-4 w-4 text-primary"/>Importer</Button>
                       <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileUpload} />
                       {form.watch('photoUrl') && <Button type="button" variant="secondary" onClick={() => form.setValue('photoUrl', '')} className="h-12 col-span-2 font-black uppercase tracking-widest text-[10px]" size="sm"><RefreshCcw className="mr-2 h-4 w-4" />Nouvelle Capture</Button>}

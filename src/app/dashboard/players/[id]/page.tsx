@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -106,7 +105,7 @@ export default function PlayerDetailPage(props: PageProps) {
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
-            <h1 className="text-3xl font-black uppercase tracking-tighter italic italic">Fiche Joueur Pro</h1>
+            <h1 className="text-3xl font-black uppercase tracking-tighter italic">Fiche Joueur Pro</h1>
             <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Saison {player.season}</p>
           </div>
         </div>

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useForm, useFieldArray } from "react-hook-form";
@@ -174,7 +173,6 @@ const FormSectionTitle = ({ title, icon: Icon, color = "text-primary" }: { title
 export function AddPlayerForm({ player }: { player?: any }) {
   const [user] = useAuthState(auth);
   const [loading, setLoading] = useState(false);
-  const [cameraError, setCameraError] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -241,7 +239,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
   }, []);
 
   const getCamera = useCallback(async () => {
-    stopCamera(); setCameraError(false);
+    stopCamera();
     const configs = [
         { video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } } },
         { video: { facingMode: { ideal: facingMode } } },
@@ -257,10 +255,12 @@ export function AddPlayerForm({ player }: { player?: any }) {
             }
         } catch (e) {}
     }
-    setCameraError(true);
   }, [facingMode, stopCamera]);
 
-  useEffect(() => { if (!form.watch('photoUrl')) getCamera(); return () => stopCamera(); }, [getCamera, stopCamera, form.watch('photoUrl')]);
+  useEffect(() => { 
+    if (!form.watch('photoUrl')) getCamera(); 
+    return () => stopCamera(); 
+  }, [getCamera, stopCamera, form.watch('photoUrl')]);
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!user) return;
@@ -301,22 +301,31 @@ export function AddPlayerForm({ player }: { player?: any }) {
               <div className="lg:col-span-1 space-y-8">
                   <div className="space-y-4">
                       <div className="aspect-[3/4] bg-slate-900 rounded-3xl border-8 border-slate-800 flex items-center justify-center relative overflow-hidden shadow-2xl group">
-                           {!form.watch('photoUrl') ? (
-                               <>
-                                    <video ref={videoRef} className={cn("w-full h-full object-cover", facingMode === 'user' && "scale-x-[-1]")} autoPlay muted playsInline />
-                                    <Button type="button" variant="secondary" size="icon" onClick={(e) => { e.preventDefault(); setFacingMode(p => p === 'user' ? 'environment' : 'user'); }} className="absolute bottom-4 right-4 h-12 w-12 rounded-full bg-white shadow-xl border-2 border-primary text-primary hover:bg-primary hover:text-white transition-all z-20">
-                                        <RotateCw className="h-6 w-6" />
-                                    </Button>
-                                    {cameraError && (
-                                        <div className="absolute inset-0 bg-slate-900/80 flex flex-col items-center justify-center p-6 text-center">
-                                            <p className="text-white text-xs font-bold uppercase mb-4">Caméra inactive</p>
-                                            <Button type="button" onClick={getCamera} className="bg-primary text-white h-9 px-4 font-black uppercase text-[10px]">Activer</Button>
-                                        </div>
-                                    )}
-                               </>
-                           ) : (
-                            <img src={form.watch('photoUrl')} className="w-full h-full object-cover" />
-                           )}
+                            <video 
+                                ref={videoRef} 
+                                className={cn(
+                                    "w-full h-full object-cover", 
+                                    facingMode === 'user' && "scale-x-[-1]",
+                                    form.watch('photoUrl') && "hidden"
+                                )} 
+                                autoPlay 
+                                muted 
+                                playsInline 
+                            />
+                            {form.watch('photoUrl') && (
+                                <img src={form.watch('photoUrl')} className="w-full h-full object-cover" />
+                            )}
+                            {!form.watch('photoUrl') && (
+                                <Button 
+                                    type="button" 
+                                    variant="secondary" 
+                                    size="icon" 
+                                    onClick={(e) => { e.preventDefault(); setFacingMode(p => p === 'user' ? 'environment' : 'user'); }} 
+                                    className="absolute bottom-4 right-4 h-12 w-12 rounded-full bg-white shadow-xl border-2 border-primary text-primary hover:bg-primary hover:text-white transition-all z-20"
+                                >
+                                    <RotateCw className="h-6 w-6" />
+                                </Button>
+                            )}
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                           <Button type="button" variant="outline" onClick={async () => {
@@ -329,6 +338,8 @@ export function AddPlayerForm({ player }: { player?: any }) {
                                       form.setValue('photoUrl', await compressImage(c.toDataURL('image/jpeg', 0.9)));
                                       stopCamera();
                                   }
+                              } else {
+                                  getCamera();
                               }
                           }} disabled={!!form.watch('photoUrl')} className="h-12 font-black uppercase text-[10px] tracking-widest bg-white border-slate-200"><Camera className="mr-2 h-4 w-4 text-primary"/>Capturer</Button>
                           <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={!!form.watch('photoUrl')} className="h-12 font-black uppercase text-[10px] tracking-widest bg-white border-slate-200"><Upload className="mr-2 h-4 w-4 text-primary"/>Importer</Button>
@@ -352,7 +363,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
                             <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Nom de famille</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm uppercase font-bold" /></FormControl><FormMessage /></FormItem>
                           )} />
                           <FormField control={form.control} name="firstName" render={({ field }) => (
-                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Prénom</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm font-bold" /></FormControl><FormMessage /></FormMessage /></FormItem>
+                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Prénom</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm font-bold" /></FormControl><FormMessage /></FormItem>
                           )} />
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
@@ -411,8 +422,14 @@ export function AddPlayerForm({ player }: { player?: any }) {
                           <FormField control={form.control} name="tutorName" render={({ field }) => (
                             <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Nom & Prénom du tuteur</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm font-bold" /></FormControl></FormItem>
                           )} />
+                          <FormField control={form.control} name="tutorRelation" render={({ field }) => (
+                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Lien de parenté</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm font-bold" placeholder="Ex: Père, Mère..." /></FormControl></FormItem>
+                          )} />
                           <FormField control={form.control} name="tutorPhone" render={({ field }) => (
                             <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Téléphone de contact</FormLabel><FormControl><Input type="tel" {...field} className="h-11 shadow-sm font-mono font-bold" /></FormControl></FormItem>
+                          )} />
+                          <FormField control={form.control} name="tutorEmail" render={({ field }) => (
+                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Email Tuteur</FormLabel><FormControl><Input type="email" {...field} className="h-11 shadow-sm font-bold" /></FormControl><FormMessage /></FormItem>
                           )} />
                           <FormField control={form.control} name="tutorCin" render={({ field }) => (
                             <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">N° CIN Tuteur</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm font-bold" /></FormControl></FormItem>
