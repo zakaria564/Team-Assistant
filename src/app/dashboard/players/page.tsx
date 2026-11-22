@@ -280,7 +280,7 @@ export default function PlayersPage() {
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
                     <Input 
                         placeholder="Rechercher un membre par nom, licence..." 
-                        className="pl-12 h-14 bg-white shadow-xl border-2 border-slate-300 rounded-2xl focus-visible:ring-primary font-bold text-slate-900"
+                        className="pl-12 h-14 bg-white shadow-xl border-2 border-slate-400 rounded-2xl focus-visible:ring-primary font-bold text-slate-900"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
