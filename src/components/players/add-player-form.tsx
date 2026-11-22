@@ -128,7 +128,7 @@ const formatDateInput = (value: string) => {
 
 const DateField = ({ label, field, placeholder = "JJ/MM/AAAA" }: { label: string, field: any, placeholder?: string }) => (
     <FormItem className="flex flex-col">
-        <FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">{label}</FormLabel>
+        <FormLabel className="font-bold text-[10px] uppercase text-slate-900 tracking-widest">{label}</FormLabel>
         <div className="flex gap-2">
             <FormControl>
                 <Input 
@@ -136,12 +136,12 @@ const DateField = ({ label, field, placeholder = "JJ/MM/AAAA" }: { label: string
                     {...field} 
                     value={field.value || ""} 
                     onChange={(e) => field.onChange(formatDateInput(e.target.value))} 
-                    className="flex-1 bg-white border-slate-300 font-bold h-10 shadow-sm focus-visible:ring-primary" 
+                    className="flex-1 bg-white border-slate-300 text-slate-900 font-bold h-10 shadow-sm focus-visible:ring-emerald-500" 
                 />
             </FormControl>
             <Popover>
                 <PopoverTrigger asChild>
-                    <Button variant="outline" size="icon" className="shrink-0 h-10 w-10 shadow-sm bg-white border-slate-300 hover:text-primary">
+                    <Button variant="outline" size="icon" className="shrink-0 h-10 w-10 shadow-sm bg-white border-slate-300 hover:text-emerald-500">
                         <CalendarIcon className="h-4 w-4" />
                     </Button>
                 </PopoverTrigger>
@@ -159,12 +159,12 @@ const DateField = ({ label, field, placeholder = "JJ/MM/AAAA" }: { label: string
     </FormItem>
 );
 
-const FormSectionTitle = ({ title, icon: Icon, color = "text-primary" }: { title: string, icon: any, color?: string }) => (
-    <div className="flex items-center gap-3 border-b-2 border-slate-200 pb-4 mb-8">
+const FormSectionTitle = ({ title, icon: Icon, color = "text-emerald-600" }: { title: string, icon: any, color?: string }) => (
+    <div className="flex items-center gap-3 border-b border-slate-200 pb-4 mb-8">
         <div className={cn("p-2 rounded-xl bg-white border border-slate-200 shadow-sm", color)}>
             <Icon className="h-5 w-5" />
         </div>
-        <h3 className="text-xl font-black uppercase tracking-tighter italic">{title}</h3>
+        <h3 className="text-xl font-black uppercase tracking-tighter italic text-slate-900">{title}</h3>
     </div>
 );
 
@@ -292,7 +292,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
   };
 
   return (
-    <CardContent className="p-8 bg-slate-50/50">
+    <CardContent className="p-8 bg-white">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-12">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
@@ -319,7 +319,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
                                     variant="secondary" 
                                     size="icon" 
                                     onClick={(e) => { e.preventDefault(); setFacingMode(p => p === 'user' ? 'environment' : 'user'); }} 
-                                    className="absolute bottom-4 right-4 h-12 w-12 rounded-full bg-white shadow-xl border-2 border-primary text-primary hover:bg-primary hover:text-white transition-all z-20"
+                                    className="absolute bottom-4 right-4 h-12 w-12 rounded-full bg-white shadow-xl border-2 border-emerald-500 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all z-20"
                                 >
                                     <RotateCw className="h-6 w-6" />
                                 </Button>
@@ -339,8 +339,8 @@ export function AddPlayerForm({ player }: { player?: any }) {
                               } else {
                                   getCamera();
                               }
-                          }} disabled={!!form.watch('photoUrl')} className="h-12 font-black uppercase text-[10px] tracking-widest bg-white border-slate-300 shadow-sm"><Camera className="mr-2 h-4 w-4 text-primary"/>Capturer</Button>
-                          <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={!!form.watch('photoUrl')} className="h-12 font-black uppercase text-[10px] tracking-widest bg-white border-slate-300 shadow-sm"><Upload className="mr-2 h-4 w-4 text-primary"/>Importer</Button>
+                          }} disabled={!!form.watch('photoUrl')} className="h-12 font-black uppercase text-[10px] tracking-widest bg-white border-slate-300 shadow-sm text-slate-900"><Camera className="mr-2 h-4 w-4 text-emerald-600"/>Capturer</Button>
+                          <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={!!form.watch('photoUrl')} className="h-12 font-black uppercase text-[10px] tracking-widest bg-white border-slate-300 shadow-sm text-slate-900"><Upload className="mr-2 h-4 w-4 text-emerald-600"/>Importer</Button>
                           <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={async (e) => {
                               const f = e.target.files?.[0]; if (f) {
                                   const reader = new FileReader(); reader.onload = async (ev) => { form.setValue('photoUrl', await compressImage(ev.target?.result as string)); };
@@ -358,25 +358,25 @@ export function AddPlayerForm({ player }: { player?: any }) {
                       <FormSectionTitle title="I. Identité Civile" icon={User} />
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                           <FormField control={form.control} name="name" render={({ field }) => (
-                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Nom de famille</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm uppercase font-bold border-slate-300 bg-white" /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-slate-900 tracking-widest">Nom de famille</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm uppercase font-bold border-slate-300 bg-white text-slate-900" /></FormControl><FormMessage /></FormItem>
                           )} />
                           <FormField control={form.control} name="firstName" render={({ field }) => (
-                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Prénom</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm font-bold border-slate-300 bg-white" /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-slate-900 tracking-widest">Prénom</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm font-bold border-slate-300 bg-white text-slate-900" /></FormControl><FormMessage /></FormItem>
                           )} />
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                           <FormField control={form.control} name="gender" render={({ field }) => (
                             <FormItem>
-                                <FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Sexe</FormLabel>
+                                <FormLabel className="font-bold text-[10px] uppercase text-slate-900 tracking-widest">Sexe</FormLabel>
                                 <Select onValueChange={field.onChange} value={field.value}>
-                                    <FormControl><SelectTrigger className="h-11 shadow-sm bg-white font-bold border-slate-300"><SelectValue /></SelectTrigger></FormControl>
+                                    <FormControl><SelectTrigger className="h-11 shadow-sm bg-white font-bold border-slate-300 text-slate-900"><SelectValue /></SelectTrigger></FormControl>
                                     <SelectContent className="z-[130]">{genderOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
                                 </Select>
                             </FormItem>
                           )} />
                           <FormField control={form.control} name="birthDate" render={({ field }) => <DateField label="Date de naissance" field={field} />} />
                           <FormField control={form.control} name="birthPlace" render={({ field }) => (
-                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Lieu de naissance</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm font-bold border-slate-300 bg-white" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-slate-900 tracking-widest">Lieu de naissance</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm font-bold border-slate-300 bg-white text-slate-900" /></FormControl></FormItem>
                           )} />
                       </div>
                   </div>
@@ -386,27 +386,27 @@ export function AddPlayerForm({ player }: { player?: any }) {
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                           <FormField control={form.control} name="category" render={({ field }) => (
                             <FormItem>
-                                <FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Catégorie</FormLabel>
+                                <FormLabel className="font-bold text-[10px] uppercase text-slate-900 tracking-widest">Catégorie</FormLabel>
                                 <Select onValueChange={field.onChange} value={field.value}>
-                                    <FormControl><SelectTrigger className="h-11 shadow-sm bg-white font-black text-primary border-primary/40"><SelectValue placeholder="Automatique..." /></SelectTrigger></FormControl>
+                                    <FormControl><SelectTrigger className="h-11 shadow-sm bg-white font-black text-emerald-600 border-emerald-200"><SelectValue placeholder="Automatique..." /></SelectTrigger></FormControl>
                                     <SelectContent className="z-[130]">{playerCategories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}</SelectContent>
                                 </Select>
                             </FormItem>
                           )} />
                           <FormField control={form.control} name="positionMain" render={({ field }) => (
                             <FormItem>
-                                <FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Poste Principal</FormLabel>
+                                <FormLabel className="font-bold text-[10px] uppercase text-slate-900 tracking-widest">Poste Principal</FormLabel>
                                 <Select onValueChange={field.onChange} value={field.value}>
-                                    <FormControl><SelectTrigger className="h-11 shadow-sm bg-white font-bold border-slate-300"><SelectValue placeholder="Choisir..." /></SelectTrigger></FormControl>
+                                    <FormControl><SelectTrigger className="h-11 shadow-sm bg-white font-bold border-slate-300 text-slate-900"><SelectValue placeholder="Choisir..." /></SelectTrigger></FormControl>
                                     <SelectContent className="z-[130]">{playerPositions.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
                                 </Select>
                             </FormItem>
                           )} />
                           <FormField control={form.control} name="preferredFoot" render={({ field }) => (
                             <FormItem>
-                                <FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Pied préféré</FormLabel>
+                                <FormLabel className="font-bold text-[10px] uppercase text-slate-900 tracking-widest">Pied préféré</FormLabel>
                                 <Select onValueChange={field.onChange} value={field.value}>
-                                    <FormControl><SelectTrigger className="h-11 shadow-sm bg-white font-bold border-slate-300"><SelectValue /></SelectTrigger></FormControl>
+                                    <FormControl><SelectTrigger className="h-11 shadow-sm bg-white font-bold border-slate-300 text-slate-900"><SelectValue /></SelectTrigger></FormControl>
                                     <SelectContent className="z-[130]">{feetOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
                                 </Select>
                             </FormItem>
@@ -418,24 +418,24 @@ export function AddPlayerForm({ player }: { player?: any }) {
                       <FormSectionTitle title="III. Responsable Légal" icon={VenetianMask} color="text-blue-500" />
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                           <FormField control={form.control} name="tutorName" render={({ field }) => (
-                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Nom & Prénom du tuteur</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm font-bold border-slate-300 bg-white" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-slate-900 tracking-widest">Nom & Prénom du tuteur</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm font-bold border-slate-300 bg-white text-slate-900" /></FormControl></FormItem>
                           )} />
                           <FormField control={form.control} name="tutorRelation" render={({ field }) => (
-                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Lien de parenté</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm font-bold border-slate-300 bg-white" placeholder="Ex: Père, Mère..." /></FormControl></FormItem>
+                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-slate-900 tracking-widest">Lien de parenté</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm font-bold border-slate-300 bg-white text-slate-900" placeholder="Ex: Père, Mère..." /></FormControl></FormItem>
                           )} />
                           <FormField control={form.control} name="tutorPhone" render={({ field }) => (
-                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Téléphone de contact</FormLabel><FormControl><Input type="tel" {...field} className="h-11 shadow-sm font-mono font-bold border-slate-300 bg-white" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-slate-900 tracking-widest">Téléphone de contact</FormLabel><FormControl><Input type="tel" {...field} className="h-11 shadow-sm font-mono font-bold border-slate-300 bg-white text-slate-900" /></FormControl></FormItem>
                           )} />
                           <FormField control={form.control} name="tutorEmail" render={({ field }) => (
-                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Email Tuteur</FormLabel><FormControl><Input type="email" {...field} className="h-11 shadow-sm font-bold border-slate-300 bg-white" /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-slate-900 tracking-widest">Email Tuteur</FormLabel><FormControl><Input type="email" {...field} className="h-11 shadow-sm font-bold border-slate-300 bg-white text-slate-900" /></FormControl><FormMessage /></FormItem>
                           )} />
                           <FormField control={form.control} name="tutorCin" render={({ field }) => (
-                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">N° CIN Tuteur</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm font-bold border-slate-300 bg-white" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-slate-900 tracking-widest">N° CIN Tuteur</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm font-bold border-slate-300 bg-white text-slate-900" /></FormControl></FormItem>
                           )} />
                       </div>
                   </div>
 
-                  <Button type="submit" disabled={loading} className="w-full !mt-16 font-black uppercase h-20 shadow-2xl active:scale-[0.98] transition-all text-xl tracking-[0.2em] bg-slate-900 hover:bg-slate-800 text-white rounded-[32px] border-b-8 border-primary">
+                  <Button type="submit" disabled={loading} className="w-full !mt-16 font-black uppercase h-20 shadow-2xl active:scale-[0.98] transition-all text-xl tracking-[0.2em] bg-[#111C2E] hover:bg-[#1B2A41] text-white rounded-[32px] border-b-8 border-emerald-500">
                     {loading ? <Loader2 className="mr-3 h-8 w-8 animate-spin" /> : isEditMode ? "Sauvegarder les modifications" : "Valider l'Inscription Joueur"}
                   </Button>
               </div>

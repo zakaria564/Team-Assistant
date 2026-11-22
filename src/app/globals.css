@@ -4,58 +4,58 @@
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
-    --foreground: 222 47% 11%;
+    --background: 216 33% 97%; /* #F3F6FA */
+    --foreground: 222 47% 11%; /* #1E293B */
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    --primary: 79 88% 62%; /* Electric Green #B8F34A */
-    --primary-foreground: 215 45% 11%;
-    --secondary: 215 42% 16%;
+    --primary: 161 84% 39%; /* Emerald #10B981 */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 218 45% 12%; /* Navy #111C2E */
     --secondary-foreground: 210 20% 98%;
-    --muted: 210 40% 96.1%;
+    --muted: 214 32% 91%;
     --muted-foreground: 215 16% 47%;
-    --accent: 79 88% 62%;
-    --accent-foreground: 215 45% 11%;
+    --accent: 161 84% 39%;
+    --accent-foreground: 0 0% 100%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
     --border: 214 32% 91%;
     --input: 214 32% 91%;
-    --ring: 79 88% 62%;
+    --ring: 161 84% 39%;
     --radius: 0.75rem;
 
     /* Premium Sidebar */
-    --sidebar-background: 215 45% 11%; /* #101B2B */
+    --sidebar-background: 218 45% 12%; /* #111C2E */
     --sidebar-foreground: 210 20% 98%;
-    --sidebar-primary: 79 88% 62%;
-    --sidebar-primary-foreground: 215 45% 11%;
-    --sidebar-accent: 215 42% 16%;
-    --sidebar-accent-foreground: 79 88% 62%;
-    --sidebar-border: 215 42% 16%;
-    --sidebar-ring: 79 88% 62%;
+    --sidebar-primary: 161 84% 39%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 218 45% 18%;
+    --sidebar-accent-foreground: 161 84% 39%;
+    --sidebar-border: 218 45% 18%;
+    --sidebar-ring: 161 84% 39%;
   }
 
   .dark {
-    --background: 215 45% 11%;
+    --background: 222 47% 6%; /* #0B1220 */
     --foreground: 210 20% 98%;
-    --card: 215 42% 16%;
+    --card: 218 45% 12%; /* #111C2E */
     --card-foreground: 210 20% 98%;
-    --popover: 215 42% 16%;
+    --popover: 218 45% 12%;
     --popover-foreground: 210 20% 98%;
-    --primary: 79 88% 62%;
-    --primary-foreground: 215 45% 11%;
-    --secondary: 215 45% 11%;
+    --primary: 161 84% 39%;
+    --primary-foreground: 222 47% 11%;
+    --secondary: 222 47% 6%;
     --secondary-foreground: 210 20% 98%;
-    --muted: 215 42% 16%;
+    --muted: 218 45% 18%;
     --muted-foreground: 215 20% 65%;
-    --accent: 79 88% 62%;
-    --accent-foreground: 215 45% 11%;
+    --accent: 161 84% 39%;
+    --accent-foreground: 222 47% 11%;
     --destructive: 0 63% 31%;
     --destructive-foreground: 210 40% 98%;
-    --border: 215 42% 16%;
-    --input: 215 42% 16%;
-    --ring: 79 88% 62%;
+    --border: 218 45% 18%;
+    --input: 218 45% 18%;
+    --ring: 161 84% 39%;
   }
 }
 
@@ -70,11 +70,11 @@
 
 @layer components {
   .premium-gradient {
-    @apply bg-gradient-to-br from-[#101B2B] to-[#17263A];
+    @apply bg-gradient-to-br from-[#111C2E] to-[#1B2A41];
   }
   
   .glass-card {
-    @apply bg-white/80 dark:bg-[#17263A]/80 backdrop-blur-md border border-white/20 dark:border-white/10;
+    @apply bg-white dark:bg-[#111C2E] border border-slate-200 dark:border-slate-800 shadow-sm;
   }
 
   .scrollbar-premium::-webkit-scrollbar {

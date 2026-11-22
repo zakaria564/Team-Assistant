@@ -124,11 +124,11 @@ export function SidebarNav({ onLinkClick, isCollapsed }: SidebarNavProps) {
                   className={cn(
                     "flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all group relative",
                     isActive 
-                      ? "bg-primary text-sidebar-background font-black shadow-lg shadow-primary/20" 
+                      ? "bg-primary text-white font-black shadow-lg shadow-primary/20" 
                       : "text-sidebar-foreground/60 hover:text-primary hover:bg-sidebar-accent"
                   )}
                 >
-                  <link.icon className={cn("h-5 w-5 shrink-0", isActive ? "text-sidebar-background" : "text-primary/60 group-hover:text-primary")} />
+                  <link.icon className={cn("h-5 w-5 shrink-0 transition-colors", isActive ? "text-white" : "group-hover:text-primary")} />
                   {!isCollapsed && (
                     <span className="flex-1 text-sm truncate uppercase tracking-tighter">
                         {link.label}
@@ -137,7 +137,7 @@ export function SidebarNav({ onLinkClick, isCollapsed }: SidebarNavProps) {
                   {!isCollapsed && link.badge !== undefined && link.badge > 0 && (
                     <span className={cn(
                         "h-5 min-w-[20px] px-1.5 flex items-center justify-center rounded-full text-[10px] font-black shadow-sm",
-                        isActive ? "bg-sidebar-background text-primary" : "bg-primary text-sidebar-background"
+                        isActive ? "bg-white text-primary" : "bg-primary text-white"
                     )}>
                         {link.badge}
                     </span>

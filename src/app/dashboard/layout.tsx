@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -84,7 +83,7 @@ export default function DashboardAppLayout({
           {!isSidebarCollapsed && (
             <Link href="/dashboard" className="flex items-center gap-3">
               <div className="h-10 w-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20">
-                <Shield className="h-6 w-6 text-sidebar-background fill-sidebar-background" />
+                <Shield className="h-6 w-6 text-white fill-white" />
               </div>
               <span className="font-black uppercase tracking-tighter text-sidebar-foreground text-xl leading-none">
                 Team<br/><span className="text-primary">Manager</span>
@@ -93,7 +92,7 @@ export default function DashboardAppLayout({
           )}
           {isSidebarCollapsed && (
              <div className="h-10 w-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20 mx-auto">
-                <Shield className="h-6 w-6 text-sidebar-background fill-sidebar-background" />
+                <Shield className="h-6 w-6 text-white fill-white" />
              </div>
           )}
           <Button 
@@ -118,7 +117,7 @@ export default function DashboardAppLayout({
                 {!isSidebarCollapsed && (
                     <div className="min-w-0">
                         <p className="text-xs font-black text-sidebar-foreground truncate uppercase">{clubName}</p>
-                        <p className="text-[10px] text-primary font-bold uppercase tracking-widest">Premium Account</p>
+                        <p className="text-[10px] text-primary font-bold uppercase tracking-widest">Compte Premium</p>
                     </div>
                 )}
             </div>
@@ -139,7 +138,7 @@ export default function DashboardAppLayout({
                  <div className="p-6">
                     <Link href="/dashboard" className="flex items-center gap-3">
                         <div className="h-10 w-10 bg-primary rounded-xl flex items-center justify-center">
-                            <Shield className="h-6 w-6 text-sidebar-background fill-sidebar-background" />
+                            <Shield className="h-6 w-6 text-white fill-white" />
                         </div>
                         <span className="font-black uppercase tracking-tighter text-sidebar-foreground text-xl">Team Manager</span>
                     </Link>
@@ -166,7 +165,7 @@ export default function DashboardAppLayout({
             
             <div className="flex items-center gap-1 md:gap-3">
                 <NotificationCenter />
-                <Button className="hidden sm:flex bg-primary hover:bg-primary/90 text-primary-foreground font-black uppercase tracking-widest text-[10px] h-10 rounded-full px-6">
+                <Button className="hidden sm:flex bg-primary hover:bg-primary/90 text-primary-foreground font-black uppercase tracking-widest text-[10px] h-10 rounded-full px-6 shadow-md shadow-primary/20">
                     <Plus className="h-4 w-4 mr-2" /> Action Rapide
                 </Button>
                 <div className="h-8 w-px bg-border mx-2 hidden md:block"></div>
@@ -175,8 +174,8 @@ export default function DashboardAppLayout({
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-muted/30 scrollbar-premium">
-            <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
+        <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-background scrollbar-premium">
+            <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-300">
                 {children}
             </div>
         </main>
