@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -27,7 +28,8 @@ import {
     Lock,
     ExternalLink,
     MapPin,
-    HeartPulse
+    HeartPulse,
+    ShieldAlert
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -206,6 +208,7 @@ export default function PlayerDetailPage(props: PageProps) {
                         <DetailItem icon={VenetianMask} label="Lien de parenté" value={player.tutorRelation} />
                         <DetailItem icon={Phone} label="Téléphone Tuteur" value={player.tutorPhone} href={player.tutorPhone ? `tel:${player.tutorPhone}` : undefined} />
                         <DetailItem icon={Mail} label="Email Tuteur" value={player.tutorEmail} href={player.tutorEmail ? `mailto:${player.tutorEmail}` : undefined} />
+                        <DetailItem icon={Fingerprint} label="N° CIN Tuteur" value={player.tutorCin || "--"} />
                     </div>
                 </TabsContent>
 
@@ -227,7 +230,7 @@ export default function PlayerDetailPage(props: PageProps) {
                             <DetailItem icon={HeartPulse} label="Groupe Sanguin" value={player.bloodGroup} confidential />
                             <DetailItem icon={Stethoscope} label="Contact d'urgence" value={player.emergencyContact} confidential />
                             <div className="sm:col-span-2">
-                                <DetailItem icon={Shield} label="Historique & Allergies" value={player.medicalNotes} confidential />
+                                <DetailItem icon={ShieldAlert} label="Historique & Allergies" value={player.medicalNotes} confidential />
                             </div>
                         </CardContent>
                     </Card>

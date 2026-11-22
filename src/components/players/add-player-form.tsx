@@ -92,6 +92,7 @@ const formSchema = z.object({
   tutorPhone: z.string().optional(),
   tutorEmail: z.string().email("Email invalide").optional().or(z.literal('')),
   tutorAddress: z.string().optional(),
+  tutorCin: z.string().optional(),
   bloodGroup: z.string().optional(),
   allergies: z.string().optional(),
   medicalNotes: z.string().optional(),
@@ -191,7 +192,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
         number: undefined, licenseNumber: "", registrationDate: format(new Date(), "dd/MM/yyyy"),
         season: `${new Date().getFullYear()}/${new Date().getFullYear() + 1}`,
         status: "Actif" as const, tutorName: "", tutorRelation: "", tutorPhone: "",
-        tutorEmail: "", tutorAddress: "", bloodGroup: "", allergies: "",
+        tutorEmail: "", tutorAddress: "", tutorCin: "", bloodGroup: "", allergies: "",
         medicalNotes: "", emergencyContact: "", feeAmount: undefined,
         paymentFrequency: "Mensuel" as const, discount: "", financialRemarks: "",
         coachId: "", documents: [], professionalId: "",
@@ -241,11 +242,19 @@ export function AddPlayerForm({ player }: { player?: any }) {
 
   const getCamera = useCallback(async () => {
     stopCamera(); setCameraError(false);
-    const configs = [{ video: { facingMode: { ideal: facingMode } } }, { video: true }];
+    const configs = [
+        { video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+        { video: { facingMode: { ideal: facingMode } } },
+        { video: true }
+    ];
     for (const c of configs) {
         try {
             const stream = await navigator.mediaDevices.getUserMedia(c);
-            if (videoRef.current) { videoRef.current.srcObject = stream; await videoRef.current.play(); return; }
+            if (videoRef.current) { 
+                videoRef.current.srcObject = stream; 
+                await videoRef.current.play(); 
+                return; 
+            }
         } catch (e) {}
     }
     setCameraError(true);
@@ -279,7 +288,8 @@ export function AddPlayerForm({ player }: { player?: any }) {
           link: `/dashboard/players/${docId}`
         });
 
-        toast({ title: "Profil Joueur validé !" }); router.push("/dashboard/players");
+        toast({ title: "Profil Joueur validé !" }); 
+        router.push("/dashboard/players");
     } catch (e) { toast({ variant: "destructive", title: "Erreur technique" }); } finally { setLoading(false); }
   };
 
@@ -297,6 +307,12 @@ export function AddPlayerForm({ player }: { player?: any }) {
                                     <Button type="button" variant="secondary" size="icon" onClick={(e) => { e.preventDefault(); setFacingMode(p => p === 'user' ? 'environment' : 'user'); }} className="absolute bottom-4 right-4 h-12 w-12 rounded-full bg-white shadow-xl border-2 border-primary text-primary hover:bg-primary hover:text-white transition-all z-20">
                                         <RotateCw className="h-6 w-6" />
                                     </Button>
+                                    {cameraError && (
+                                        <div className="absolute inset-0 bg-slate-900/80 flex flex-col items-center justify-center p-6 text-center">
+                                            <p className="text-white text-xs font-bold uppercase mb-4">Caméra inactive</p>
+                                            <Button type="button" onClick={getCamera} className="bg-primary text-white h-9 px-4 font-black uppercase text-[10px]">Activer</Button>
+                                        </div>
+                                    )}
                                </>
                            ) : (
                             <img src={form.watch('photoUrl')} className="w-full h-full object-cover" />
@@ -336,7 +352,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
                             <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Nom de famille</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm uppercase font-bold" /></FormControl><FormMessage /></FormItem>
                           )} />
                           <FormField control={form.control} name="firstName" render={({ field }) => (
-                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Prénom</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm font-bold" /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Prénom</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm font-bold" /></FormControl><FormMessage /></FormMessage /></FormItem>
                           )} />
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
@@ -397,6 +413,9 @@ export function AddPlayerForm({ player }: { player?: any }) {
                           )} />
                           <FormField control={form.control} name="tutorPhone" render={({ field }) => (
                             <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">Téléphone de contact</FormLabel><FormControl><Input type="tel" {...field} className="h-11 shadow-sm font-mono font-bold" /></FormControl></FormItem>
+                          )} />
+                          <FormField control={form.control} name="tutorCin" render={({ field }) => (
+                            <FormItem><FormLabel className="font-bold text-[10px] uppercase text-muted-foreground tracking-widest">N° CIN Tuteur</FormLabel><FormControl><Input {...field} className="h-11 shadow-sm font-bold" /></FormControl></FormItem>
                           )} />
                       </div>
                   </div>
