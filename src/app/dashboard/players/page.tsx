@@ -13,13 +13,11 @@ import {
     ShieldCheck,
     VenetianMask,
     UserCheck,
-    UserX,
-    TrendingUp,
     Download,
     Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -65,10 +63,10 @@ interface Player {
 
 const getStatusBadge = (status: Player['status']) => {
     switch (status) {
-        case 'Actif': return <Badge className="bg-green-100 text-green-800 border-green-200">Actif</Badge>;
-        case 'Inactif': return <Badge variant="outline" className="bg-slate-50 text-slate-500">Inactif</Badge>;
+        case 'Actif': return <Badge className="bg-green-100 text-green-800 border-green-300">Actif</Badge>;
+        case 'Inactif': return <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-300">Inactif</Badge>;
         case 'Suspendu': return <Badge variant="destructive" className="animate-pulse">Suspendu</Badge>;
-        case 'En attente': return <Badge className="bg-orange-100 text-orange-800 border-orange-200">En attente</Badge>;
+        case 'En attente': return <Badge className="bg-orange-100 text-orange-800 border-orange-300">En attente</Badge>;
         default: return null;
     }
 };
@@ -129,74 +127,74 @@ export default function PlayersPage() {
     };
 
     const PlayerList = ({ data }: { data: Player[] }) => (
-        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+        <div className="rounded-2xl border-2 border-slate-200 bg-white overflow-hidden shadow-xl">
             <Table>
-                <TableHeader className="bg-slate-50/50">
-                    <TableRow>
-                        <TableHead className="w-[300px] font-black uppercase text-[10px] tracking-widest pl-6">Joueur & Identité</TableHead>
-                        <TableHead className="font-black uppercase text-[10px] tracking-widest">Catégorie</TableHead>
-                        <TableHead className="hidden md:table-cell font-black uppercase text-[10px] tracking-widest">N° Licence</TableHead>
-                        <TableHead className="hidden lg:table-cell font-black uppercase text-[10px] tracking-widest">Contact Tuteur</TableHead>
-                        <TableHead className="font-black uppercase text-[10px] tracking-widest">Statut</TableHead>
-                        <TableHead className="text-right pr-6 font-black uppercase text-[10px] tracking-widest">Actions</TableHead>
+                <TableHeader className="bg-slate-900 text-white">
+                    <TableRow className="hover:bg-slate-900 border-none">
+                        <TableHead className="w-[300px] font-black uppercase text-[10px] tracking-widest pl-6 text-slate-300">Joueur & Identité</TableHead>
+                        <TableHead className="font-black uppercase text-[10px] tracking-widest text-slate-300">Catégorie</TableHead>
+                        <TableHead className="hidden md:table-cell font-black uppercase text-[10px] tracking-widest text-slate-300">N° Licence</TableHead>
+                        <TableHead className="hidden lg:table-cell font-black uppercase text-[10px] tracking-widest text-slate-300">Contact Tuteur</TableHead>
+                        <TableHead className="font-black uppercase text-[10px] tracking-widest text-slate-300">Statut</TableHead>
+                        <TableHead className="text-right pr-6 font-black uppercase text-[10px] tracking-widest text-slate-300">Actions</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {data.length > 0 ? data.map((player) => (
-                        <TableRow key={player.id} className="group transition-colors hover:bg-slate-50/80 h-16">
+                        <TableRow key={player.id} className="group transition-colors hover:bg-slate-50 h-20 border-b-2 border-slate-100 last:border-0">
                             <TableCell className="pl-6">
                                 <div className="flex items-center gap-4">
                                     <div className="relative">
-                                        <Avatar className="h-10 w-10 border-2 border-white shadow-sm ring-1 ring-slate-100">
+                                        <Avatar className="h-12 w-12 border-2 border-slate-200 shadow-md ring-2 ring-white">
                                             <AvatarImage src={player.photoUrl} className="object-cover" />
-                                            <AvatarFallback className="bg-primary/10 text-primary font-black text-xs">{player.name.charAt(0)}</AvatarFallback>
+                                            <AvatarFallback className="bg-primary/20 text-primary font-black text-sm">{player.name.charAt(0)}</AvatarFallback>
                                         </Avatar>
-                                        <div className="absolute -top-1 -right-1 bg-primary text-white text-[8px] font-black h-4 w-4 rounded-full flex items-center justify-center border-2 border-white">
+                                        <div className="absolute -top-1 -right-1 bg-primary text-slate-900 text-[9px] font-black h-5 w-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
                                             #{player.number || '--'}
                                         </div>
                                     </div>
                                     <div className="flex flex-col min-w-0">
-                                        <span className="font-bold text-sm text-slate-900 truncate uppercase tracking-tight">{player.name}</span>
-                                        <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest">{player.gender}</span>
+                                        <span className="font-black text-sm text-slate-900 truncate uppercase tracking-tight">{player.name}</span>
+                                        <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">{player.gender}</span>
                                     </div>
                                 </div>
                             </TableCell>
                             <TableCell>
-                                <Badge variant="outline" className="font-black uppercase text-[10px] border-primary/20 text-primary bg-primary/5">
+                                <Badge variant="outline" className="font-black uppercase text-[10px] border-primary/30 text-primary bg-primary/5 shadow-sm">
                                     {player.category}
                                 </Badge>
                             </TableCell>
                             <TableCell className="hidden md:table-cell">
-                                <div className="flex items-center gap-2 text-xs font-mono text-slate-500">
-                                    <ShieldCheck className="h-3 w-3 text-slate-400" />
+                                <div className="flex items-center gap-2 text-xs font-mono font-bold text-slate-600">
+                                    <ShieldCheck className="h-3.5 w-3.5 text-slate-400" />
                                     {player.licenseNumber || 'N/A'}
                                 </div>
                             </TableCell>
                             <TableCell className="hidden lg:table-cell">
-                                <span className="text-xs font-bold text-slate-600 italic tracking-tighter">{player.tutorPhone || '--'}</span>
+                                <span className="text-xs font-black text-slate-700 italic tracking-tighter bg-slate-100 px-2 py-1 rounded-md">{player.tutorPhone || '--'}</span>
                             </TableCell>
                             <TableCell>{getStatusBadge(player.status)}</TableCell>
                             <TableCell className="text-right pr-6">
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full hover:bg-white hover:shadow-sm border border-transparent hover:border-slate-200">
-                                            <MoreHorizontal className="h-4 w-4 text-slate-400" />
+                                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-lg border-2 border-transparent hover:border-slate-200 transition-all">
+                                            <MoreHorizontal className="h-5 w-5 text-slate-400" />
                                         </Button>
                                     </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end" className="w-48 p-2 rounded-xl">
-                                        <DropdownMenuLabel className="text-[10px] uppercase font-black text-slate-400 px-2 py-1">Options Joueur</DropdownMenuLabel>
+                                    <DropdownMenuContent align="end" className="w-52 p-2 rounded-2xl shadow-2xl border-none glass-card">
+                                        <DropdownMenuLabel className="text-[10px] uppercase font-black text-slate-400 px-4 py-2">Options Joueur</DropdownMenuLabel>
                                         <Link href={`/dashboard/players/${player.id}`}>
-                                            <DropdownMenuItem className="cursor-pointer rounded-lg"><FileText className="mr-2 h-4 w-4" /> Consulter Fiche</DropdownMenuItem>
+                                            <DropdownMenuItem className="cursor-pointer rounded-xl h-10 gap-3 font-bold text-xs"><FileText className="h-4 w-4 text-primary" /> Consulter Fiche</DropdownMenuItem>
                                         </Link>
                                         <Link href={`/dashboard/players/${player.id}/edit`}>
-                                            <DropdownMenuItem className="cursor-pointer rounded-lg"><Pencil className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
+                                            <DropdownMenuItem className="cursor-pointer rounded-xl h-10 gap-3 font-bold text-xs"><Pencil className="h-4 w-4 text-primary" /> Modifier</DropdownMenuItem>
                                         </Link>
-                                        <DropdownMenuSeparator />
+                                        <DropdownMenuSeparator className="bg-slate-100" />
                                         <DropdownMenuItem 
-                                            className="text-destructive focus:bg-destructive/10 cursor-pointer rounded-lg font-bold"
+                                            className="text-red-600 focus:bg-red-50 cursor-pointer rounded-xl h-10 gap-3 font-black text-xs"
                                             onSelect={() => setPlayerToDelete(player)}
                                         >
-                                            <Trash2 className="mr-2 h-4 w-4" /> Supprimer
+                                            <Trash2 className="h-4 w-4" /> Supprimer
                                         </DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
@@ -204,8 +202,11 @@ export default function PlayersPage() {
                         </TableRow>
                     )) : (
                         <TableRow>
-                            <TableCell colSpan={6} className="h-32 text-center text-muted-foreground italic text-sm">
-                                Aucun joueur trouvé dans cette section.
+                            <TableCell colSpan={6} className="h-48 text-center text-slate-400 italic text-sm bg-slate-50/30">
+                                <div className="flex flex-col items-center gap-4">
+                                    <Users className="h-12 w-12 opacity-10" />
+                                    <p>Aucun joueur trouvé dans cette section.</p>
+                                </div>
                             </TableCell>
                         </TableRow>
                     )}
@@ -215,77 +216,73 @@ export default function PlayersPage() {
     );
 
     if (loading || loadingUser) return (
-        <div className="flex flex-col items-center justify-center min-h-[400px]">
-            <Loader2 className="h-12 w-12 animate-spin text-primary" />
-            <p className="mt-4 text-xs font-black uppercase tracking-widest text-muted-foreground animate-pulse">Synchronisation des effectifs...</p>
+        <div className="flex flex-col items-center justify-center min-h-[500px]">
+            <Loader2 className="h-16 w-16 animate-spin text-primary" />
+            <p className="mt-6 text-[10px] font-black uppercase tracking-[0.3em] text-slate-400 animate-pulse">Chargement de la base...</p>
         </div>
     );
 
     return (
-        <div className="space-y-8 animate-in fade-in duration-500">
-            {/* Header & Quick Action */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div className="space-y-1">
-                    <h1 className="text-4xl font-black uppercase tracking-tighter italic italic leading-none">Effectifs Sportifs</h1>
-                    <p className="text-muted-foreground font-medium text-sm flex items-center gap-2">
-                        <Users className="h-4 w-4 text-primary" /> Gestion administrative et technique des joueurs.
+        <div className="space-y-10 animate-in fade-in duration-700 bg-slate-50/30 -m-4 p-4 md:-m-8 md:p-8">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
+                <div className="space-y-2">
+                    <h1 className="text-4xl font-black uppercase tracking-tighter italic leading-none text-slate-900">Effectifs Sportifs</h1>
+                    <p className="text-slate-500 font-bold text-sm flex items-center gap-2">
+                        <div className="h-2 w-2 rounded-full bg-primary" /> Gestion administrative et technique des joueurs.
                     </p>
                 </div>
-                <div className="flex items-center gap-3">
-                    <Button asChild variant="outline" className="rounded-full font-black uppercase tracking-widest text-[10px] h-11 border-2">
-                        <Link href="/dashboard/reports/player-cards"><Download className="mr-2 h-4 w-4" /> Exporter Cartes</Link>
+                <div className="flex items-center gap-4">
+                    <Button asChild variant="outline" className="rounded-2xl font-black uppercase tracking-widest text-[10px] h-12 border-2 border-slate-200 bg-white shadow-sm hover:shadow-lg transition-all">
+                        <Link href="/dashboard/reports/player-cards"><Download className="mr-3 h-5 w-5 text-primary" /> Exporter Cartes</Link>
                     </Button>
-                    <Button asChild className="rounded-full font-black uppercase tracking-widest text-[10px] h-11 px-8 shadow-xl shadow-primary/20">
-                        <Link href="/dashboard/players/add"><PlusCircle className="mr-2 h-4 w-4" /> Nouveau Joueur</Link>
+                    <Button asChild className="rounded-2xl font-black uppercase tracking-widest text-[10px] h-12 px-10 shadow-2xl shadow-primary/30 hover:scale-[1.02] active:scale-95 transition-all">
+                        <Link href="/dashboard/players/add"><PlusCircle className="mr-3 h-5 w-5" /> Nouveau Joueur</Link>
                     </Button>
                 </div>
             </div>
 
-            {/* Stats Row */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
                 {[
-                    { label: "Total Membres", val: stats.total, icon: Users, color: "text-primary" },
-                    { label: "Joueurs Actifs", val: stats.active, icon: UserCheck, color: "text-green-500" },
-                    { label: "Section Masculine", val: stats.male, icon: VenetianMask, color: "text-slate-900" },
-                    { label: "Section Féminine", val: stats.female, icon: VenetianMask, color: "text-primary" },
+                    { label: "Total Membres", val: stats.total, icon: Users, color: "text-slate-900", bg: "bg-white" },
+                    { label: "Joueurs Actifs", val: stats.active, icon: UserCheck, color: "text-green-600", bg: "bg-white" },
+                    { label: "Section Masculine", val: stats.male, icon: VenetianMask, color: "text-slate-900", bg: "bg-white" },
+                    { label: "Section Féminine", val: stats.female, icon: VenetianMask, color: "text-primary", bg: "bg-white" },
                 ].map((s, i) => (
-                    <Card key={i} className="border-none shadow-md overflow-hidden group">
-                        <CardContent className="p-4 flex items-center gap-4">
-                            <div className={cn("p-2 rounded-xl bg-slate-50 transition-colors group-hover:bg-primary group-hover:text-white", s.color)}>
-                                <s.icon className="h-5 w-5" />
+                    <Card key={i} className={cn("border-2 border-slate-200 shadow-xl overflow-hidden group hover:border-primary transition-all", s.bg)}>
+                        <CardContent className="p-6 flex items-center gap-5">
+                            <div className={cn("p-3 rounded-2xl bg-slate-50 border border-slate-100 transition-colors group-hover:bg-primary group-hover:text-slate-900", s.color)}>
+                                <s.icon className="h-6 w-6" />
                             </div>
                             <div className="flex flex-col">
-                                <span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{s.label}</span>
-                                <span className="text-2xl font-black italic">{s.val}</span>
+                                <span className="text-[9px] font-black uppercase text-slate-400 tracking-[0.2em]">{s.label}</span>
+                                <span className="text-3xl font-black italic tracking-tighter">{s.val}</span>
                             </div>
                         </CardContent>
                     </Card>
                 ))}
             </div>
 
-            {/* Search & Filters */}
-            <div className="flex flex-col md:flex-row items-center gap-4">
+            <div className="flex flex-col md:flex-row items-center gap-6">
                 <div className="relative flex-1 w-full">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
                     <Input 
-                        placeholder="Rechercher par nom ou numéro de licence..." 
-                        className="pl-10 h-12 bg-white shadow-sm border-slate-200 rounded-xl focus-visible:ring-primary"
+                        placeholder="Rechercher un membre par nom, licence..." 
+                        className="pl-12 h-14 bg-white shadow-xl border-2 border-slate-200 rounded-2xl focus-visible:ring-primary font-bold text-slate-900"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
-                <Button variant="outline" className="h-12 px-6 rounded-xl border-slate-200 font-bold uppercase text-[10px] tracking-widest gap-2 bg-white">
-                    <Filter className="h-4 w-4" /> Filtres Avancés
+                <Button variant="outline" className="h-14 px-8 rounded-2xl border-2 border-slate-200 font-black uppercase text-[10px] tracking-[0.2em] gap-3 bg-white shadow-xl hover:bg-slate-50 transition-all">
+                    <Filter className="h-5 w-5 text-primary" /> Filtres Avancés
                 </Button>
             </div>
 
-            {/* Main Content Tabs */}
             <Tabs defaultValue="masculin" className="w-full">
-                <TabsList className="grid w-full grid-cols-2 h-14 bg-slate-100 p-1 rounded-2xl mb-8">
-                    <TabsTrigger value="masculin" className="rounded-xl font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-sm">
+                <TabsList className="grid w-full grid-cols-2 h-16 bg-slate-200/50 p-1.5 rounded-[20px] mb-10 shadow-inner">
+                    <TabsTrigger value="masculin" className="rounded-[14px] font-black uppercase text-[10px] tracking-[0.2em] data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-2xl transition-all">
                         Section Masculine ({stats.male})
                     </TabsTrigger>
-                    <TabsTrigger value="feminin" className="rounded-xl font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm">
+                    <TabsTrigger value="feminin" className="rounded-[14px] font-black uppercase text-[10px] tracking-[0.2em] data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-2xl transition-all">
                         Section Féminine ({stats.female})
                     </TabsTrigger>
                 </TabsList>
@@ -299,22 +296,21 @@ export default function PlayersPage() {
                 </TabsContent>
             </Tabs>
 
-            {/* Delete Confirmation */}
             <AlertDialog open={!!playerToDelete} onOpenChange={() => setPlayerToDelete(null)}>
-                <AlertDialogContent className="rounded-2xl border-none shadow-2xl">
+                <AlertDialogContent className="rounded-[32px] border-none shadow-2xl p-8">
                     <AlertDialogHeader>
-                        <AlertDialogTitle className="text-xl font-black uppercase tracking-tighter italic">Confirmation de suppression</AlertDialogTitle>
-                        <AlertDialogDescription className="text-sm font-medium text-slate-500">
-                            Êtes-vous sûr de vouloir supprimer définitivement la fiche de <span className="font-bold text-slate-900">{playerToDelete?.name}</span> ? Cette action est irréversible et supprimera tout l'historique associé.
+                        <AlertDialogTitle className="text-2xl font-black uppercase tracking-tighter italic text-red-600">Confirmation Critique</AlertDialogTitle>
+                        <AlertDialogDescription className="text-sm font-bold text-slate-600 mt-2">
+                            Êtes-vous certain de vouloir supprimer définitivement la fiche de <span className="text-slate-900 font-black">{playerToDelete?.name}</span> ? Cette action effacera également son historique financier.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
-                    <AlertDialogFooter className="mt-4 gap-2">
-                        <AlertDialogCancel className="rounded-xl font-bold border-2 border-slate-100 uppercase text-[10px] tracking-widest">Annuler</AlertDialogCancel>
+                    <AlertDialogFooter className="mt-8 gap-4">
+                        <AlertDialogCancel className="rounded-2xl font-black uppercase text-[10px] tracking-widest border-2 border-slate-100 h-12 px-8">Annuler</AlertDialogCancel>
                         <AlertDialogAction 
                             onClick={handleDelete}
-                            className="bg-destructive hover:bg-destructive/90 text-white rounded-xl font-black uppercase text-[10px] tracking-widest h-10 px-6"
+                            className="bg-red-600 hover:bg-red-700 text-white rounded-2xl font-black uppercase text-[10px] tracking-widest h-12 px-10 shadow-xl shadow-red-200"
                         >
-                            Supprimer
+                            Supprimer définitivement
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
