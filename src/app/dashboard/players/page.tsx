@@ -242,7 +242,7 @@ export default function PlayersPage() {
                 <div className="space-y-2">
                     <h1 className="text-4xl font-black uppercase tracking-tighter italic leading-none text-slate-900">Effectifs Sportifs</h1>
                     <div className="text-slate-500 font-bold text-sm flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-primary" /> Gestion administrative et technique des joueurs.
+                        <span className="h-2 w-2 rounded-full bg-primary" /> <span>Gestion administrative et technique des joueurs.</span>
                     </div>
                 </div>
                 <div className="flex items-center gap-4">
