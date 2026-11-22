@@ -10,16 +10,14 @@ import {
     ArrowUpRight, 
     Loader2, 
     ClipboardList, 
-    AlertTriangle, 
     Calendar,
     Target,
     Banknote,
-    TrendingUp,
     PieChart as PieChartIcon
 } from "lucide-react";
 import Link from 'next/link';
-import { useEffect, useState, useMemo } from "react";
-import { collection, query, where, getDocs, onSnapshot } from "firebase/firestore";
+import { useEffect, useState } from "react";
+import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { format, startOfDay, compareAsc } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -81,7 +79,7 @@ export default function Dashboard() {
         const male = playersData.filter(p => p.gender !== "Féminin").length;
         const female = playersData.filter(p => p.gender === "Féminin").length;
         setGenderData([
-            { name: 'Masculin', value: male, fill: '#101B2B' },
+            { name: 'Masculin', value: male, fill: '#17263A' },
             { name: 'Féminin', value: female, fill: '#B8F34A' }
         ]);
 
@@ -212,9 +210,9 @@ export default function Dashboard() {
                   <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={genderData}>
                           <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.1} />
-                          <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 10, fontWeight: 'bold', fill: '#64748B'}} />
+                          <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 10, fontWeight: 'bold', fill: 'currentColor'}} />
                           <YAxis hide />
-                          <ReTooltip cursor={{fill: 'transparent'}} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                          <ReTooltip cursor={{fill: 'transparent'}} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', backgroundColor: 'var(--card)' }} />
                           <Bar dataKey="value" radius={[8, 8, 0, 0]} barSize={40}>
                               {genderData.map((entry, index) => (
                                   <Cell key={`cell-${index}`} fill={entry.fill} />
@@ -243,16 +241,16 @@ export default function Dashboard() {
               {upcomingEvents.length > 0 ? (
                   <Table>
                       <TableHeader className="bg-muted/30">
-                          <TableRow className="hover:bg-transparent">
-                              <TableHead className="px-8 font-black uppercase text-[10px] tracking-widest">Rencontre / Nature</TableHead>
-                              <TableHead className="font-black uppercase text-[10px] tracking-widest">Planification</TableHead>
-                              <TableHead className="font-black uppercase text-[10px] tracking-widest">Groupe Cible</TableHead>
-                              <TableHead className="text-right px-8 font-black uppercase text-[10px] tracking-widest">Action</TableHead>
+                          <TableRow className="hover:bg-transparent border-none">
+                              <TableHead className="px-8 font-black uppercase text-[10px] tracking-widest text-muted-foreground">Rencontre / Nature</TableHead>
+                              <TableHead className="font-black uppercase text-[10px] tracking-widest text-muted-foreground">Planification</TableHead>
+                              <TableHead className="font-black uppercase text-[10px] tracking-widest text-muted-foreground">Groupe Cible</TableHead>
+                              <TableHead className="text-right px-8 font-black uppercase text-[10px] tracking-widest text-muted-foreground">Action</TableHead>
                           </TableRow>
                       </TableHeader>
                       <TableBody>
                           {upcomingEvents.map(event => (
-                              <TableRow key={event.id} className="group hover:bg-muted/20 transition-colors h-16">
+                              <TableRow key={event.id} className="group hover:bg-muted/20 transition-colors h-16 border-b border-border">
                                   <TableCell className="px-8 font-bold">
                                       <div className="flex flex-col">
                                           <span className="uppercase text-sm tracking-tighter">{event.type}</span>

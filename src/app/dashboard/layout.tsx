@@ -4,6 +4,7 @@ import Link from "next/link";
 import { SidebarNav } from "@/components/sidebar-nav";
 import { UserNav } from "@/components/user-nav";
 import { NotificationCenter } from "@/components/notifications/notification-center";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useState, useEffect } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
@@ -71,35 +72,35 @@ export default function DashboardAppLayout({
   };
 
   return (
-    <div className="flex h-screen w-full bg-[#F3F5F8] overflow-hidden">
+    <div className="flex h-screen w-full bg-background overflow-hidden text-foreground">
       {/* Desktop Sidebar */}
       <aside 
         className={cn(
-          "hidden md:flex flex-col bg-[#101B2B] border-r border-slate-800 transition-all duration-300 ease-in-out z-30",
+          "hidden md:flex flex-col bg-sidebar border-r border-sidebar-border transition-all duration-300 ease-in-out z-30",
           isSidebarCollapsed ? "w-[80px]" : "w-[280px]"
         )}
       >
         <div className="p-6 flex items-center justify-between">
           {!isSidebarCollapsed && (
             <Link href="/dashboard" className="flex items-center gap-3">
-              <div className="h-10 w-10 bg-[#B8F34A] rounded-xl flex items-center justify-center shadow-lg shadow-[#B8F34A]/20">
-                <Shield className="h-6 w-6 text-[#101B2B] fill-[#101B2B]" />
+              <div className="h-10 w-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20">
+                <Shield className="h-6 w-6 text-primary-foreground fill-primary-foreground" />
               </div>
-              <span className="font-black uppercase tracking-tighter text-white text-xl leading-none">
-                Team<br/><span className="text-[#B8F34A]">Manager</span>
+              <span className="font-black uppercase tracking-tighter text-sidebar-foreground text-xl leading-none">
+                Team<br/><span className="text-primary">Manager</span>
               </span>
             </Link>
           )}
           {isSidebarCollapsed && (
-             <div className="h-10 w-10 bg-[#B8F34A] rounded-xl flex items-center justify-center shadow-lg shadow-[#B8F34A]/20 mx-auto">
-                <Shield className="h-6 w-6 text-[#101B2B] fill-[#101B2B]" />
+             <div className="h-10 w-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20 mx-auto">
+                <Shield className="h-6 w-6 text-primary-foreground fill-primary-foreground" />
              </div>
           )}
           <Button 
             variant="ghost" 
             size="icon" 
             onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-            className="hidden lg:flex text-slate-400 hover:text-[#B8F34A] hover:bg-white/5"
+            className="hidden lg:flex text-sidebar-foreground/50 hover:text-primary hover:bg-white/5"
           >
             <ChevronLeft className={cn("h-5 w-5 transition-transform", isSidebarCollapsed && "rotate-180")} />
           </Button>
@@ -109,15 +110,15 @@ export default function DashboardAppLayout({
           <SidebarNav isCollapsed={isSidebarCollapsed} />
         </div>
 
-        <div className="p-4 border-t border-slate-800 bg-black/20">
+        <div className="p-4 border-t border-sidebar-border bg-black/20">
             <div className={cn("flex items-center gap-4", isSidebarCollapsed && "justify-center")}>
-                <div className="h-10 w-10 rounded-full border-2 border-[#B8F34A]/20 overflow-hidden bg-[#17263A] flex items-center justify-center shrink-0">
-                    {clubLogoUrl ? <img src={clubLogoUrl} className="h-full w-full object-contain p-1" alt="Logo" /> : <Shield className="h-5 w-5 text-[#B8F34A]" />}
+                <div className="h-10 w-10 rounded-full border-2 border-primary/20 overflow-hidden bg-sidebar-accent flex items-center justify-center shrink-0">
+                    {clubLogoUrl ? <img src={clubLogoUrl} className="h-full w-full object-contain p-1" alt="Logo" /> : <Shield className="h-5 w-5 text-primary" />}
                 </div>
                 {!isSidebarCollapsed && (
                     <div className="min-w-0">
-                        <p className="text-xs font-black text-white truncate uppercase">{clubName}</p>
-                        <p className="text-[10px] text-[#B8F34A] font-bold uppercase tracking-widest">Compte Premium</p>
+                        <p className="text-xs font-black text-sidebar-foreground truncate uppercase">{clubName}</p>
+                        <p className="text-[10px] text-primary font-bold uppercase tracking-widest">Compte Premium</p>
                     </div>
                 )}
             </div>
@@ -126,55 +127,56 @@ export default function DashboardAppLayout({
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="h-16 border-b border-slate-200 bg-white flex items-center justify-between px-4 md:px-8 shrink-0 z-20">
+        <header className="h-16 border-b border-border bg-card flex items-center justify-between px-4 md:px-8 shrink-0 z-20">
           <div className="flex items-center gap-4">
             <Sheet>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="md:hidden">
-                  <Menu className="h-5 w-5 text-slate-600" />
+                  <Menu className="h-5 w-5 text-muted-foreground" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="p-0 w-[280px] bg-[#101B2B] border-none">
+              <SheetContent side="left" className="p-0 w-[280px] bg-sidebar border-none">
                  <div className="p-6">
                     <Link href="/dashboard" className="flex items-center gap-3">
-                        <div className="h-10 w-10 bg-[#B8F34A] rounded-xl flex items-center justify-center">
-                            <Shield className="h-6 w-6 text-[#101B2B] fill-[#101B2B]" />
+                        <div className="h-10 w-10 bg-primary rounded-xl flex items-center justify-center">
+                            <Shield className="h-6 w-6 text-primary-foreground fill-primary-foreground" />
                         </div>
-                        <span className="font-black uppercase tracking-tighter text-white text-xl">Team Manager</span>
+                        <span className="font-black uppercase tracking-tighter text-sidebar-foreground text-xl">Team Manager</span>
                     </Link>
                  </div>
                  <SidebarNav onLinkClick={() => {}} />
               </SheetContent>
             </Sheet>
             
-            <div className="hidden lg:flex items-center gap-2 text-sm font-bold text-slate-400">
+            <div className="hidden lg:flex items-center gap-2 text-sm font-bold text-muted-foreground">
                 <LayoutDashboard className="h-4 w-4" />
                 <span>/</span>
-                <span className="text-[#101B2B]">{getPageTitle()}</span>
+                <span className="text-foreground">{getPageTitle()}</span>
             </div>
           </div>
 
           <div className="flex items-center gap-2 md:gap-4">
             <div className="hidden sm:flex relative w-64 lg:w-96">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input 
                     placeholder="Recherche globale..." 
-                    className="pl-10 bg-slate-50 border-slate-200 focus-visible:ring-[#B8F34A] h-10 rounded-full text-slate-900 font-medium"
+                    className="pl-10 bg-secondary/50 border-border focus-visible:ring-primary h-10 rounded-full text-foreground font-medium"
                 />
             </div>
             
             <div className="flex items-center gap-1 md:gap-3">
+                <ThemeToggle />
                 <NotificationCenter />
-                <Button className="hidden sm:flex bg-[#B8F34A] hover:bg-[#B8F34A]/90 text-[#101B2B] font-black uppercase tracking-widest text-[10px] h-10 rounded-full px-6 shadow-md shadow-[#B8F34A]/20 border-none">
+                <Button className="hidden sm:flex bg-primary hover:bg-primary/90 text-primary-foreground font-black uppercase tracking-widest text-[10px] h-10 rounded-full px-6 shadow-md shadow-primary/20 border-none">
                     <Plus className="h-4 w-4 mr-2" /> Action Rapide
                 </Button>
-                <div className="h-8 w-px bg-slate-200 mx-2 hidden md:block"></div>
+                <div className="h-8 w-px bg-border mx-2 hidden md:block"></div>
                 <UserNav />
             </div>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-[#F3F5F8] scrollbar-premium">
+        <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-background scrollbar-premium">
             <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-300">
                 {children}
             </div>

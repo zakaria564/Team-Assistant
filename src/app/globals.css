@@ -4,43 +4,41 @@
 
 @layer base {
   :root {
-    /* Palette Officielle */
-    --background: 216 33% 97%; /* #F3F5F8 - Gris clair */
-    --foreground: 216 46% 12%; /* #101B2B - Bleu nuit profond */
+    /* Palette Mode Clair Officielle */
+    --background: 225 25% 97%; /* #F4F6FA */
+    --foreground: 217 44% 14%; /* #142033 */
     
-    --card: 0 0% 100%; /* #FFFFFF - Blanc */
-    --card-foreground: 216 46% 12%;
+    --card: 0 0% 100%; /* #FFFFFF */
+    --card-foreground: 217 44% 14%;
     
     --popover: 0 0% 100%;
-    --popover-foreground: 216 46% 12%;
+    --popover-foreground: 217 44% 14%;
     
     --primary: 79 88% 62%; /* #B8F34A - Vert électrique */
-    --primary-foreground: 216 46% 12%; /* Texte sombre sur vert */
+    --primary-foreground: 217 44% 14%; /* Texte bleu nuit sur vert */
     
-    --secondary: 216 43% 16%; /* #17263A - Bleu secondaire */
-    --secondary-foreground: 0 0% 100%;
+    --secondary: 214 32% 95%; /* #EDF1F6 */
+    --secondary-foreground: 217 44% 14%;
     
-    --muted: 215 16% 47%; /* #64748B - Gris texte */
+    --muted: 215 16% 47%; /* #64748B */
     --muted-foreground: 215 16% 47%;
     
     --accent: 79 88% 62%;
-    --accent-foreground: 216 46% 12%;
+    --accent-foreground: 217 44% 14%;
     
-    --destructive: 0 84% 60%; /* #EF4444 - Rouge */
+    --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --warning: 38 92% 50%; /* #F59E0B - Orange */
-    
-    --border: 214 32% 91%;
+    --border: 214 32% 91%; /* #E2E8F0 */
     --input: 214 32% 91%;
     --ring: 79 88% 62%;
     --radius: 0.75rem;
 
-    /* Sidebar Theme */
-    --sidebar-background: 216 46% 12%; /* #101B2B */
-    --sidebar-foreground: 216 33% 97%;
+    /* Sidebar - Reste sombre par défaut même en light mode pour le look SaaS */
+    --sidebar-background: 217 44% 14%;
+    --sidebar-foreground: 210 40% 98%;
     --sidebar-primary: 79 88% 62%;
-    --sidebar-primary-foreground: 216 46% 12%;
+    --sidebar-primary-foreground: 217 44% 14%;
     --sidebar-accent: 216 43% 16%;
     --sidebar-accent-foreground: 79 88% 62%;
     --sidebar-border: 216 43% 20%;
@@ -48,18 +46,41 @@
   }
 
   .dark {
-    --background: 216 46% 8%;
-    --foreground: 216 33% 97%;
-    --card: 216 46% 12%;
-    --card-foreground: 216 33% 97%;
-    --primary: 79 88% 62%;
-    --primary-foreground: 216 46% 12%;
-    --secondary: 216 43% 16%;
-    --secondary-foreground: 216 33% 97%;
-    --muted: 215 16% 47%;
-    --muted-foreground: 215 16% 60%;
-    --border: 216 43% 20%;
-    --input: 216 43% 20%;
+    /* Palette Mode Sombre Officielle */
+    --background: 221 48% 8%; /* #0B1220 */
+    --foreground: 210 40% 98%; /* #F8FAFC */
+    
+    --card: 218 45% 12%; /* #111C2E */
+    --card-foreground: 210 40% 98%;
+    
+    --popover: 218 45% 12%;
+    --popover-foreground: 210 40% 98%;
+    
+    --primary: 79 88% 62%; /* #B8F34A - Même vert */
+    --primary-foreground: 217 44% 14%; /* Texte bleu nuit sur vert */
+    
+    --secondary: 216 43% 16%; /* #17263A */
+    --secondary-foreground: 210 40% 98%;
+    
+    --muted: 217 19% 71%; /* #A8B3C5 */
+    --muted-foreground: 217 19% 71%;
+    
+    --accent: 79 88% 62%;
+    --accent-foreground: 217 44% 14%;
+    
+    --border: 215 30% 24%; /* #2B3A50 */
+    --input: 215 30% 24%;
+    --ring: 79 88% 62%;
+
+    /* Sidebar Sombre Profond */
+    --sidebar-background: 221 43% 7%; /* #080F1B */
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 79 88% 62%;
+    --sidebar-primary-foreground: 217 44% 14%;
+    --sidebar-accent: 216 43% 16%;
+    --sidebar-accent-foreground: 79 88% 62%;
+    --sidebar-border: 216 43% 20%;
+    --sidebar-ring: 79 88% 62%;
   }
 }
 
@@ -74,11 +95,11 @@
 
 @layer components {
   .premium-gradient {
-    @apply bg-gradient-to-br from-[#101B2B] to-[#17263A];
+    @apply bg-gradient-to-br from-sidebar-background to-secondary;
   }
   
   .glass-card {
-    @apply bg-white dark:bg-[#101B2B] border border-slate-200 dark:border-slate-800 shadow-sm;
+    @apply bg-card border border-border shadow-sm;
   }
 
   .scrollbar-premium::-webkit-scrollbar {
@@ -89,6 +110,6 @@
     @apply bg-transparent;
   }
   .scrollbar-premium::-webkit-scrollbar-thumb {
-    @apply bg-slate-300 dark:bg-slate-700 rounded-full hover:bg-primary;
+    @apply bg-muted/30 rounded-full hover:bg-primary;
   }
 }

@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useEffect, useState } from "react";
+import { Moon, Sun } from "lucide-react";
 
 export function AppearanceSettings() {
     const [isDarkMode, setIsDarkMode] = useState(false);
@@ -25,19 +26,27 @@ export function AppearanceSettings() {
     }
 
     return (
-        <Card>
+        <Card className="border-none shadow-xl glass-card">
           <CardHeader>
-            <CardTitle>Apparence</CardTitle>
-            <CardDescription>Personnalisez l'apparence de l'application.</CardDescription>
+            <CardTitle className="text-xl font-black uppercase tracking-tight">Apparence & Thème</CardTitle>
+            <CardDescription>Personnalisez l'environnement visuel de l'application.</CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="flex items-center space-x-2">
+          <CardContent className="space-y-6">
+            <div className="flex items-center justify-between p-4 rounded-2xl bg-secondary/20 border border-border">
+                <div className="flex items-center gap-4">
+                    <div className="p-3 rounded-xl bg-card border border-border">
+                        {isDarkMode ? <Moon className="h-5 w-5 text-primary" /> : <Sun className="h-5 w-5 text-yellow-500" />}
+                    </div>
+                    <div>
+                        <p className="font-bold text-sm">Mode Sombre</p>
+                        <p className="text-xs text-muted-foreground">Activer une interface à contraste réduit pour la nuit.</p>
+                    </div>
+                </div>
                 <Switch 
-                    id="dark-mode" 
+                    id="dark-mode-settings" 
                     checked={isDarkMode}
                     onCheckedChange={toggleDarkMode}
                 />
-                <Label htmlFor="dark-mode">Mode Sombre</Label>
             </div>
           </CardContent>
         </Card>
