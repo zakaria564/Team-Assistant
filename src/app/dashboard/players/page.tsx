@@ -15,7 +15,8 @@ import {
     VenetianMask,
     UserCheck,
     Download,
-    Loader2
+    Loader2,
+    ClipboardList
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -240,7 +241,7 @@ export default function PlayersPage() {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
                 <div className="space-y-2">
                     <h1 className="text-4xl font-black uppercase tracking-tighter italic leading-none text-slate-900">Effectifs Sportifs</h1>
-                    <div className="text-slate-600 font-bold text-sm flex items-center gap-2">
+                    <div className="text-slate-500 font-bold text-sm flex items-center gap-2">
                         <span className="h-2 w-2 rounded-full bg-primary" /> Gestion administrative et technique des joueurs.
                     </div>
                 </div>
@@ -291,7 +292,7 @@ export default function PlayersPage() {
             </div>
 
             <Tabs defaultValue="masculin" className="w-full">
-                <TabsList className="grid w-full grid-cols-2 h-16 bg-slate-200 p-1.5 rounded-[20px] mb-10 shadow-inner">
+                <TabsList className="grid w-full grid-cols-2 h-16 bg-slate-200 p-1.5 rounded-[20px] mb-10 shadow-inner border-2 border-slate-300">
                     <TabsTrigger value="masculin" className="rounded-[14px] font-black uppercase text-[10px] tracking-[0.2em] data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-2xl transition-all">
                         Section Masculine ({stats.male})
                     </TabsTrigger>

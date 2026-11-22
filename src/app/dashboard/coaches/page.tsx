@@ -159,7 +159,7 @@ export default function CoachesPage() {
   const confirmDeleteCoach = async () => {
     if (!coachToDelete) return;
     try {
-      await deleteDoc(doc(db, "coaches", coachIdToDelete.id));
+      await deleteDoc(doc(db, "coaches", coachToDelete.id));
       setCoaches(coaches.filter(p => p.id !== coachToDelete.id));
       toast({
         title: "Entraîneur supprimé",
@@ -189,7 +189,7 @@ export default function CoachesPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
           <div className="space-y-2">
             <h1 className="text-4xl font-black uppercase tracking-tighter italic leading-none text-slate-900">Staff Technique</h1>
-            <div className="text-slate-600 font-bold text-sm flex items-center gap-2">
+            <div className="text-slate-500 font-bold text-sm flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-primary" /> Gestion des entraîneurs et cadres techniques.
             </div>
           </div>
@@ -206,13 +206,13 @@ export default function CoachesPage() {
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
                   <Input 
                       placeholder="Rechercher par nom, spécialité, ID..."
-                      className="pl-12 h-14 bg-white shadow-xl border-2 border-slate-300 rounded-2xl focus-visible:ring-primary font-bold text-slate-900"
+                      className="pl-12 h-14 bg-white shadow-xl border-2 border-slate-400 rounded-2xl focus-visible:ring-primary font-bold text-slate-900"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                   />
               </div>
               <Select value={searchCategory} onValueChange={setSearchCategory}>
-                  <SelectTrigger className="w-full md:w-[200px] h-14 rounded-2xl border-2 border-slate-300 bg-white font-bold text-slate-900">
+                  <SelectTrigger className="w-full md:w-[200px] h-14 rounded-2xl border-2 border-slate-400 bg-white font-bold text-slate-900">
                       <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
