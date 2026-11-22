@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -15,7 +16,7 @@ import {
     Trophy,
     FileText
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { useAuthState } from "react-firebase-hooks/auth";
@@ -33,32 +34,39 @@ export function SidebarNav({ onLinkClick, isCollapsed }: SidebarNavProps) {
   const [pendingPaymentsCount, setPendingPaymentsCount] = useState(0);
   const [pendingSalariesCount, setPendingSalariesCount] = useState(0);
 
-  useEffect(() => {
+  const syncCounts = useCallback(() => {
     if (!user) return;
     const currentMonthName = format(new Date(), "MMMM", { locale: fr });
 
-    const unsubPlayers = onSnapshot(query(collection(db, "players"), where("userId", "==", user.uid)), (snap) => {
-        const playerIds = snap.docs.map(d => d.id);
+    // Sync Players & Payments
+    const unsubPlayers = onSnapshot(query(collection(db, "players"), where("userId", "==", user.uid)), (pSnap) => {
+        const playerIds = pSnap.docs.map(d => d.id);
         const unsubPayments = onSnapshot(query(collection(db, "payments"), where("userId", "==", user.uid)), (paySnap) => {
             const payments = paySnap.docs.map(d => d.data());
             const paidIds = new Set(payments.filter(p => p.description?.toLowerCase().includes(currentMonthName.toLowerCase()) && p.status === 'Payé').map(p => p.playerId));
             setPendingPaymentsCount(playerIds.filter(id => !paidIds.has(id)).length);
-        });
+        }, (err) => console.error("Sidebar Payments Error:", err));
         return () => unsubPayments();
-    });
+    }, (err) => console.error("Sidebar Players Error:", err));
 
-    const unsubCoaches = onSnapshot(query(collection(db, "coaches"), where("userId", "==", user.uid)), (snap) => {
-        const coachIds = snap.docs.map(d => d.id);
+    // Sync Coaches & Salaries
+    const unsubCoaches = onSnapshot(query(collection(db, "coaches"), where("userId", "==", user.uid)), (cSnap) => {
+        const coachIds = cSnap.docs.map(d => d.id);
         const unsubSalaries = onSnapshot(query(collection(db, "salaries"), where("userId", "==", user.uid)), (salSnap) => {
             const salaries = salSnap.docs.map(d => d.data());
             const paidIds = new Set(salaries.filter(s => s.description?.toLowerCase().includes(currentMonthName.toLowerCase()) && s.status === 'Payé').map(s => s.coachId));
             setPendingSalariesCount(coachIds.filter(id => !paidIds.has(id)).length);
-        });
+        }, (err) => console.error("Sidebar Salaries Error:", err));
         return () => unsubSalaries();
-    });
+    }, (err) => console.error("Sidebar Coaches Error:", err));
 
-    return () => { unsubPlayers(); unsubCoaches(); };
+    return () => { if (unsubPlayers) unsubPlayers(); if (unsubCoaches) unsubCoaches(); };
   }, [user]);
+
+  useEffect(() => {
+    const cleanup = syncCounts();
+    return () => { if (cleanup) cleanup(); };
+  }, [syncCounts]);
 
   const groups = [
     {
@@ -123,11 +131,11 @@ export function SidebarNav({ onLinkClick, isCollapsed }: SidebarNavProps) {
                   className={cn(
                     "flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all group relative",
                     isActive 
-                      ? "bg-primary text-primary-foreground font-black shadow-lg shadow-primary/20" 
+                      ? "bg-primary text-[#101B2B] font-black shadow-lg shadow-primary/20" 
                       : "text-sidebar-foreground/60 hover:text-primary hover:bg-sidebar-accent"
                   )}
                 >
-                  <link.icon className={cn("h-5 w-5 shrink-0 transition-colors", isActive ? "text-primary-foreground" : "group-hover:text-primary")} />
+                  <link.icon className={cn("h-5 w-5 shrink-0 transition-colors", isActive ? "text-[#101B2B]" : "group-hover:text-primary")} />
                   {!isCollapsed && (
                     <span className="flex-1 text-sm truncate uppercase tracking-tighter">
                         {link.label}
@@ -136,7 +144,7 @@ export function SidebarNav({ onLinkClick, isCollapsed }: SidebarNavProps) {
                   {!isCollapsed && link.badge !== undefined && link.badge > 0 && (
                     <span className={cn(
                         "h-5 min-w-[20px] px-1.5 flex items-center justify-center rounded-full text-[10px] font-black shadow-sm",
-                        isActive ? "bg-primary-foreground text-primary" : "bg-primary text-primary-foreground"
+                        isActive ? "bg-white text-primary" : "bg-primary text-[#101B2B]"
                     )}>
                         {link.badge}
                     </span>

@@ -1,11 +1,11 @@
 
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, Loader2, Search, MoreHorizontal, Trash2, Pencil, FileText, FileDown, Fingerprint, ClipboardList, Filter } from "lucide-react";
+import { PlusCircle, Loader2, Search, MoreHorizontal, Trash2, Pencil, FileText, FileDown, Fingerprint, ClipboardList, Filter, AlertTriangle, RefreshCcw } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import { collection, getDocs, query, doc, updateDoc, where, deleteDoc, onSnapshot } from "firebase/firestore";
@@ -31,9 +31,9 @@ import {
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogFooter
 } from "@/components/ui/alert-dialog";
 import { useAuthState } from "react-firebase-hooks/auth";
 
@@ -70,6 +70,7 @@ export default function CoachesPage() {
   const [user, loadingUser] = useAuthState(auth);
   const [coaches, setCoaches] = useState<Coach[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [searchCategory, setSearchCategory] = useState("name");
@@ -80,29 +81,34 @@ export default function CoachesPage() {
     setMounted(true);
   }, []);
 
-  useEffect(() => {
-    if (!user || !mounted) {
-      if (!loadingUser && mounted) setLoading(false);
-      return;
-    }
+  const fetchCoaches = useCallback(() => {
+    if (!user || !mounted) return;
     setLoading(true);
+    setError(null);
+    
     const q = query(collection(db, "coaches"), where("userId", "==", user.uid));
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const coachesData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Coach));
+    const unsubscribe = onSnapshot(q, (snap) => {
+      const coachesData = snap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Coach));
       setCoaches(coachesData);
       setLoading(false);
-    }, (error) => {
-      console.error("Error fetching coaches: ", error);
-      toast({
-        variant: "destructive",
-        title: "Erreur de chargement",
-        description: "Impossible de charger les entraîneurs.",
-      });
+      setError(null);
+    }, (err) => {
+      console.error("Firestore Error (Coaches):", err);
       setLoading(false);
+      if (err.code === 'failed-precondition') {
+          setError("Indexation Firestore nécessaire. Veuillez réessayer dans un instant.");
+      } else {
+          setError("Erreur de synchronisation avec la base de données.");
+      }
     });
 
-    return () => unsubscribe();
-  }, [user, loadingUser, mounted, toast]);
+    return unsubscribe;
+  }, [user, mounted]);
+
+  useEffect(() => {
+    const unsub = fetchCoaches();
+    return () => { if (unsub) unsub(); };
+  }, [fetchCoaches]);
 
   const filteredCoaches = useMemo(() => {
     if (!searchTerm) return coaches;
@@ -111,23 +117,12 @@ export default function CoachesPage() {
     return coaches.filter(coach => {
         let valueToSearch: string | undefined;
         switch(searchCategory) {
-            case 'name':
-                valueToSearch = coach.name;
-                break;
-            case 'category':
-                valueToSearch = coach.category;
-                break;
-            case 'status':
-                valueToSearch = coach.status;
-                break;
-            case 'specialty':
-                valueToSearch = coach.specialty;
-                break;
-            case 'professionalId':
-                valueToSearch = coach.professionalId;
-                break;
-            default:
-                valueToSearch = coach.name;
+            case 'name': valueToSearch = coach.name; break;
+            case 'category': valueToSearch = coach.category; break;
+            case 'status': valueToSearch = coach.status; break;
+            case 'specialty': valueToSearch = coach.specialty; break;
+            case 'professionalId': valueToSearch = coach.professionalId; break;
+            default: valueToSearch = coach.name;
         }
         return (valueToSearch || '').toLowerCase().includes(lowercasedSearchTerm);
     });
@@ -135,24 +130,10 @@ export default function CoachesPage() {
   
   const handleUpdateStatus = async (coachId: string, newStatus: CoachStatus) => {
     try {
-        const coachDocRef = doc(db, "coaches", coachId);
-        await updateDoc(coachDocRef, { status: newStatus });
-        
-        setCoaches(prevCoaches => 
-            prevCoaches.map(c => c.id === coachId ? { ...c, status: newStatus } : c)
-        );
-
-        toast({
-            title: "Statut mis à jour",
-            description: `Le statut de l'entraîneur a été changé en "${newStatus}".`
-        });
+        await updateDoc(doc(db, "coaches", coachId), { status: newStatus });
+        toast({ title: "Statut mis à jour" });
     } catch (error) {
-        toast({
-            variant: "destructive",
-            title: "Erreur",
-            description: "Impossible de mettre à jour le statut."
-        });
-        console.error("Error updating status: ", error);
+        toast({ variant: "destructive", title: "Erreur" });
     }
   };
 
@@ -160,18 +141,9 @@ export default function CoachesPage() {
     if (!coachToDelete) return;
     try {
       await deleteDoc(doc(db, "coaches", coachToDelete.id));
-      setCoaches(coaches.filter(p => p.id !== coachToDelete.id));
-      toast({
-        title: "Entraîneur supprimé",
-        description: `${toTitleCase(coachToDelete.name)} a été supprimé de la liste.`,
-      });
+      toast({ title: "Entraîneur supprimé" });
     } catch (error) {
-       toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: "Impossible de supprimer l'entraîneur.",
-      });
-      console.error("Error deleting coach: ", error);
+       toast({ variant: "destructive", title: "Erreur" });
     } finally {
         setCoachToDelete(null);
     }
@@ -184,19 +156,31 @@ export default function CoachesPage() {
     </div>
   );
 
+  if (error) return (
+      <div className="flex flex-col items-center justify-center min-h-[500px] gap-6 text-center">
+          <AlertTriangle className="h-16 w-16 text-orange-400" />
+          <div className="space-y-2">
+              <h2 className="text-2xl font-black uppercase italic tracking-tighter">Erreur de Flux</h2>
+              <p className="text-slate-500 font-bold max-w-md">{error}</p>
+          </div>
+          <Button onClick={() => fetchCoaches()} className="font-black uppercase tracking-widest gap-3 h-12 px-10">
+              <RefreshCcw className="h-5 w-5" /> Réessayer la connexion
+          </Button>
+      </div>
+  );
+
   return (
     <div className="space-y-10 animate-in fade-in duration-700 bg-slate-100 -m-4 p-4 md:-m-8 md:p-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
           <div className="space-y-2">
             <h1 className="text-4xl font-black uppercase tracking-tighter italic leading-none text-slate-900">Staff Technique</h1>
             <div className="text-slate-500 font-bold text-sm flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-primary" /> Gestion des entraîneurs et cadres techniques.
+                <span className="h-2 w-2 rounded-full bg-primary" /> <span>Gestion des entraîneurs et cadres techniques.</span>
             </div>
           </div>
           <Button asChild className="rounded-2xl font-black uppercase tracking-widest text-[10px] h-12 px-10 shadow-2xl shadow-primary/30 hover:scale-[1.02] transition-all">
             <Link href="/dashboard/coaches/add">
-              <PlusCircle className="mr-3 h-5 w-5" />
-              Nouveau Membre
+              <PlusCircle className="mr-3 h-5 w-5" /> Nouveau Membre
             </Link>
           </Button>
         </div>
@@ -212,7 +196,7 @@ export default function CoachesPage() {
                   />
               </div>
               <Select value={searchCategory} onValueChange={setSearchCategory}>
-                  <SelectTrigger className="w-full md:w-[200px] h-14 rounded-2xl border-2 border-slate-400 bg-white font-bold text-slate-900">
+                  <SelectTrigger className="w-full md:w-[200px] h-14 rounded-2xl border-2 border-slate-400 bg-white font-bold text-slate-900 shadow-xl">
                       <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -247,7 +231,7 @@ export default function CoachesPage() {
                                       <AvatarImage src={coach.photoUrl} className="object-cover" />
                                       <AvatarFallback className="bg-primary/20 text-primary font-black text-sm">{coach.name?.charAt(0)}</AvatarFallback>
                                     </Avatar>
-                                    <div className="flex flex-col">
+                                    <div className="flex flex-col min-w-0">
                                         <span className="font-black text-sm text-slate-900 truncate uppercase tracking-tight">{toTitleCase(coach.name)}</span>
                                         <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest lg:hidden">{coach.professionalId || "N/A"}</span>
                                     </div>
@@ -271,7 +255,7 @@ export default function CoachesPage() {
                                     {coach.status || "N/A"}
                                  </Button>
                               </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" className="rounded-xl shadow-2xl border-none">
+                              <DropdownMenuContent align="end" className="rounded-xl shadow-2xl border-none glass-card">
                                   <DropdownMenuLabel className="text-[10px] uppercase font-black text-slate-400">Changer le statut</DropdownMenuLabel>
                                   <DropdownMenuRadioGroup 
                                       value={coach.status} 

@@ -1,6 +1,7 @@
+
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { 
   Bell, 
   CheckCheck, 
@@ -11,7 +12,8 @@ import {
   XCircle,
   Clock,
   ExternalLink,
-  MoreVertical
+  RefreshCcw,
+  ShieldAlert
 } from "lucide-react";
 import { 
   DropdownMenu, 
@@ -46,6 +48,7 @@ export function NotificationCenter() {
   const [user] = useAuthState(auth);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
 
@@ -53,8 +56,11 @@ export function NotificationCenter() {
     setMounted(true);
   }, []);
 
-  useEffect(() => {
+  const fetchNotifications = useCallback(() => {
     if (!user || !mounted) return;
+
+    setLoading(true);
+    setError(null);
 
     const q = query(
       collection(db, "notifications"),
@@ -62,14 +68,31 @@ export function NotificationCenter() {
       orderBy("createdAt", "desc")
     );
 
-    const unsubscribe = onSnapshot(q, (snap) => {
-      const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      setNotifications(data);
-      setLoading(false);
-    });
+    const unsubscribe = onSnapshot(q, 
+      (snap) => {
+        const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        setNotifications(data);
+        setLoading(false);
+        setError(null);
+      },
+      (err) => {
+        console.error("Firestore Error (Notifications):", err);
+        setLoading(false);
+        if (err.code === 'failed-precondition') {
+          setError("Indexation Firestore en cours. Patientez quelques instants.");
+        } else {
+          setError("Impossible de charger les notifications.");
+        }
+      }
+    );
 
-    return () => unsubscribe();
+    return unsubscribe;
   }, [user, mounted]);
+
+  useEffect(() => {
+    const unsub = fetchNotifications();
+    return () => { if (unsub) unsub(); };
+  }, [fetchNotifications]);
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
@@ -165,7 +188,18 @@ export function NotificationCenter() {
         </div>
 
         <ScrollArea className="h-[400px]">
-          {filteredNotifications.length > 0 ? (
+          {error ? (
+              <div className="flex flex-col items-center justify-center h-[300px] p-8 text-center gap-4">
+                  <ShieldAlert className="h-10 w-10 text-orange-400" />
+                  <div className="space-y-1">
+                      <p className="text-xs font-black uppercase text-slate-900">{error}</p>
+                      <p className="text-[10px] text-slate-500 font-medium">L'indexation peut prendre quelques minutes après une mise à jour système.</p>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={() => fetchNotifications()} className="h-8 text-[9px] font-black uppercase tracking-widest gap-2">
+                      <RefreshCcw className="h-3 w-3" /> Réessayer
+                  </Button>
+              </div>
+          ) : filteredNotifications.length > 0 ? (
             <div className="flex flex-col">
               {filteredNotifications.map((n) => (
                 <div 
@@ -223,7 +257,7 @@ export function NotificationCenter() {
           )}
         </ScrollArea>
 
-        {notifications.length > 0 && (
+        {notifications.length > 0 && !error && (
           <div className="p-2 border-t bg-slate-50">
             <Button variant="ghost" className="w-full h-8 text-[9px] font-black uppercase tracking-widest text-slate-400 hover:text-emerald-600">
               Fermer le centre
