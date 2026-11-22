@@ -175,10 +175,10 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                     <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Total Dû (MAD)</FormLabel><FormControl><Input type="number" step="0.01" {...field} className="font-bold h-12" /></FormControl><FormMessage /></FormItem>
                 )} />
                 {remainingBeforeEntry > 0.01 && (
-                    <div className="p-6 border-2 border-primary/20 rounded-2xl space-y-5 bg-primary/5 shadow-inner">
+                    <div className="p-6 border-2 border-emerald-500/20 rounded-2xl space-y-5 bg-emerald-50/10 shadow-inner">
                         <div className="flex justify-between items-center">
-                            <h4 className="font-black text-primary uppercase text-xs tracking-widest flex items-center gap-2"><AlertCircle className="h-4 w-4" /> Versement</h4>
-                            <Badge variant="outline" className={cn("font-black text-sm px-3", projectedRemaining > 0.01 ? "text-red-600 border-red-200" : "text-green-600 border-green-200")}>
+                            <h4 className="font-black text-emerald-600 uppercase text-xs tracking-widest flex items-center gap-2"><AlertCircle className="h-4 w-4" /> Versement</h4>
+                            <Badge variant="outline" className={cn("font-black text-sm px-3", projectedRemaining > 0.01 ? "text-red-600 border-red-200" : "text-emerald-600 border-emerald-200")}>
                                 RESTE : {projectedRemaining.toFixed(2)} MAD
                             </Badge>
                         </div>
@@ -192,7 +192,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                         </div>
                     </div>
                 )}
-                <Button type="submit" disabled={loading} className="w-full h-14 font-black uppercase text-lg shadow-2xl">
+                <Button type="submit" disabled={loading} className="w-full h-14 font-black uppercase text-lg shadow-2xl bg-[#111C2E] hover:bg-[#1B2A41] text-white">
                     {loading ? <Loader2 className="animate-spin h-6 w-6" /> : "Valider le paiement"}
                 </Button>
             </form>

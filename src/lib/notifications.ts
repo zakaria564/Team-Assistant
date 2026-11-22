@@ -16,13 +16,11 @@ interface CreateNotificationParams {
 }
 
 /**
- * Crée une notification dans Firestore avec dédoublonnage basique
+ * Crée une notification persistante dans Firestore
  */
 export const createNotification = async (params: CreateNotificationParams) => {
   try {
-    // Vérification sommaire pour éviter les doublons identiques dans les 5 dernières minutes
-    // (Optionnel pour une expérience plus propre)
-    
+    // Vérification de doublon récent (facultatif mais recommandé)
     await addDoc(collection(db, "notifications"), {
       ...params,
       read: false,

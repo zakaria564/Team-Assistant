@@ -12,13 +12,12 @@ import {
   XCircle,
   Clock,
   ExternalLink,
-  Filter
+  MoreVertical
 } from "lucide-react";
 import { 
   DropdownMenu, 
   DropdownMenuTrigger, 
   DropdownMenuContent, 
-  DropdownMenuHeader,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator
@@ -36,8 +35,7 @@ import {
   doc, 
   updateDoc, 
   deleteDoc, 
-  writeBatch,
-  getDocs
+  writeBatch
 } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { formatDistanceToNow } from "date-fns";
@@ -86,15 +84,18 @@ export function NotificationCenter() {
     await batch.commit();
   };
 
-  const deleteNotification = async (id: string) => {
-    try {
-      await deleteDoc(doc(db, "notifications", id));
-    } catch (e) { console.error(e); }
+  const deleteAll = async () => {
+    if (!user) return;
+    const batch = writeBatch(db);
+    notifications.forEach(n => {
+      batch.delete(doc(db, "notifications", n.id));
+    });
+    await batch.commit();
   };
 
   const getIcon = (type: string) => {
     switch (type) {
-      case 'success': return <CheckCircle2 className="h-4 w-4 text-primary" />;
+      case 'success': return <CheckCircle2 className="h-4 w-4 text-emerald-500" />;
       case 'error': return <XCircle className="h-4 w-4 text-destructive" />;
       case 'warning': return <AlertTriangle className="h-4 w-4 text-orange-500" />;
       default: return <Info className="h-4 w-4 text-blue-500" />;
@@ -108,32 +109,32 @@ export function NotificationCenter() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative rounded-full hover:bg-primary/10 hover:text-primary transition-all">
-          <Bell className="h-5 w-5" />
+        <Button variant="ghost" size="icon" className="relative h-10 w-10 rounded-full hover:bg-slate-100 group transition-all">
+          <Bell className="h-5 w-5 text-slate-500 group-hover:text-emerald-600" />
           {unreadCount > 0 && (
-            <span className="absolute top-2 right-2 h-4 min-w-[16px] px-1 bg-destructive text-white rounded-full border-2 border-card flex items-center justify-center text-[8px] font-black animate-in zoom-in">
+            <span className="absolute top-2 right-2 h-4 min-w-[16px] px-1 bg-emerald-500 text-white rounded-full border-2 border-white flex items-center justify-center text-[8px] font-black animate-in zoom-in">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-[380px] p-0 rounded-2xl shadow-2xl border-none overflow-hidden glass-card" align="end">
-        <div className="p-4 bg-slate-900 text-white flex items-center justify-between">
+      <DropdownMenuContent className="w-[380px] p-0 rounded-2xl shadow-2xl border-slate-200 overflow-hidden bg-white" align="end">
+        <div className="p-4 bg-[#111C2E] text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-black uppercase tracking-tighter italic">Centre de Notifications</span>
-            <Badge className="bg-primary text-slate-900 font-black text-[9px] h-5">{notifications.length}</Badge>
+            <span className="text-sm font-black uppercase tracking-tight italic">Alertes Système</span>
+            <Badge className="bg-emerald-500 text-white font-black text-[9px] h-5 border-none">{notifications.length}</Badge>
           </div>
           <div className="flex gap-1">
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-white/50 hover:text-primary hover:bg-white/10" onClick={markAllAsRead} title="Tout marquer comme lu">
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-white/50 hover:text-emerald-400 hover:bg-white/10" onClick={markAllAsRead} title="Tout lire">
               <CheckCheck className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-white/50 hover:text-destructive hover:bg-white/10" title="Nettoyer l'historique">
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-white/50 hover:text-red-400 hover:bg-white/10" onClick={deleteAll} title="Nettoyer">
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>
         </div>
 
-        <div className="p-2 border-b bg-muted/30 flex items-center gap-2 overflow-x-auto scrollbar-none">
+        <div className="p-2 border-b bg-slate-50 flex items-center gap-2 overflow-x-auto scrollbar-none">
           <Button 
             variant={filter === null ? "secondary" : "ghost"} 
             size="sm" 
@@ -162,8 +163,8 @@ export function NotificationCenter() {
                 <div 
                   key={n.id} 
                   className={cn(
-                    "p-4 border-b last:border-0 flex gap-4 hover:bg-muted/50 transition-colors group relative",
-                    !n.read && "bg-primary/5 border-l-4 border-l-primary"
+                    "p-4 border-b border-slate-100 last:border-0 flex gap-4 hover:bg-slate-50 transition-colors group relative cursor-pointer",
+                    !n.read && "bg-emerald-50/30 border-l-4 border-l-emerald-500"
                   )}
                   onClick={() => markAsRead(n.id)}
                 >
@@ -172,23 +173,23 @@ export function NotificationCenter() {
                   </div>
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className={cn("text-xs font-black uppercase tracking-tight truncate", !n.read ? "text-slate-900" : "text-slate-500")}>
+                      <p className={cn("text-xs font-black uppercase tracking-tight truncate", !n.read ? "text-[#111C2E]" : "text-slate-500")}>
                         {n.title}
                       </p>
                       <span className="text-[8px] font-bold text-slate-400 whitespace-nowrap flex items-center gap-1">
                         <Clock className="h-2 w-2" />
-                        {n.createdAt ? formatDistanceToNow(n.createdAt.toDate(), { addSuffix: true, locale: fr }) : 'A l\'instant'}
+                        {n.createdAt ? formatDistanceToNow(n.createdAt.toDate(), { addSuffix: true, locale: fr }) : 'Maintenant'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    <p className="text-[11px] text-slate-600 leading-relaxed line-clamp-2">
                       {n.message}
                     </p>
                     {n.link && (
                       <Link 
                         href={n.link} 
-                        className="text-[9px] font-black text-primary uppercase flex items-center gap-1 hover:underline pt-1"
+                        className="text-[9px] font-black text-emerald-600 uppercase flex items-center gap-1 hover:underline pt-1"
                       >
-                        Consulter <ExternalLink className="h-2.5 w-2.5" />
+                        Voir le dossier <ExternalLink className="h-2.5 w-2.5" />
                       </Link>
                     )}
                   </div>
@@ -196,25 +197,28 @@ export function NotificationCenter() {
                     variant="ghost" 
                     size="icon" 
                     className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity absolute top-2 right-2"
-                    onClick={(e) => { e.stopPropagation(); deleteNotification(n.id); }}
+                    onClick={(e) => { 
+                      e.stopPropagation(); 
+                      deleteDoc(doc(db, "notifications", n.id));
+                    }}
                   >
-                    <Trash2 className="h-3 w-3 text-slate-300 hover:text-destructive" />
+                    <Trash2 className="h-3 w-3 text-slate-300 hover:text-red-500" />
                   </Button>
                 </div>
               ))}
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center h-[300px] text-center p-8 opacity-20">
-              <Bell className="h-12 w-12 mb-4" />
-              <p className="text-xs font-black uppercase tracking-widest italic">Aucune notification</p>
+              <Bell className="h-12 w-12 mb-4 text-slate-300" />
+              <p className="text-xs font-black uppercase tracking-widest italic">Aucune alerte</p>
             </div>
           )}
         </ScrollArea>
 
         {notifications.length > 0 && (
-          <div className="p-2 border-t bg-muted/20">
-            <Button variant="ghost" className="w-full text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:text-primary">
-              Voir tout l'historique
+          <div className="p-2 border-t bg-slate-50">
+            <Button variant="ghost" className="w-full h-8 text-[9px] font-black uppercase tracking-widest text-slate-400 hover:text-emerald-600">
+              Fermer le centre
             </Button>
           </div>
         )}
