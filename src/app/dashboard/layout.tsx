@@ -1,8 +1,10 @@
+
 "use client";
 
 import Link from "next/link";
 import { SidebarNav } from "@/components/sidebar-nav";
 import { UserNav } from "@/components/user-nav";
+import { NotificationCenter } from "@/components/notifications/notification-center";
 import { useState, useEffect } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
@@ -11,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { 
   Menu, 
   Search, 
-  Bell, 
   Plus, 
   ChevronLeft, 
   LayoutDashboard,
@@ -164,10 +165,7 @@ export default function DashboardAppLayout({
             </div>
             
             <div className="flex items-center gap-1 md:gap-3">
-                <Button variant="ghost" size="icon" className="relative rounded-full hover:bg-primary/10 hover:text-primary">
-                    <Bell className="h-5 w-5" />
-                    <span className="absolute top-2 right-2 h-2 w-2 bg-destructive rounded-full border-2 border-card"></span>
-                </Button>
+                <NotificationCenter />
                 <Button className="hidden sm:flex bg-primary hover:bg-primary/90 text-primary-foreground font-black uppercase tracking-widest text-[10px] h-10 rounded-full px-6">
                     <Plus className="h-4 w-4 mr-2" /> Action Rapide
                 </Button>

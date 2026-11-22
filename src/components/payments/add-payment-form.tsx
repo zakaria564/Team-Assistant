@@ -12,8 +12,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, Suspense, useMemo } from "react";
 import { Loader2, AlertCircle, CheckCircle2, AlertTriangle } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { collection, getDocs, query, addDoc, doc, updateDoc, arrayUnion, where } from "firebase/firestore";
+import { collection, getDocs, query, addDoc, doc, updateDoc, arrayUnion, where, getDoc } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
+import { createNotification } from "@/lib/notifications";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { useAuthState } from "react-firebase-hooks/auth";
@@ -67,7 +68,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
             ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 path: ["newTransactionAmount"],
-                message: `Le versement ne peut pas dépasser le solde restant de ${remaining.toFixed(2)} MAD.`,
+                message: `Dépassement du solde (${remaining.toFixed(2)} MAD).`,
             });
         }
     });
@@ -100,9 +101,9 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
         if (!watchTotal) return;
         const totalSettled = amountAlreadyPaid + newVal;
         const remaining = total - totalSettled;
-        if (total > 0 && remaining < 0.01) { form.setValue("status", "Payé"); }
-        else if (totalSettled > 0) { form.setValue("status", "Partiel"); }
-        else { form.setValue("status", "En attente"); }
+        if (total > 0 && remaining < 0.01) form.setValue("status", "Payé");
+        else if (totalSettled > 0) form.setValue("status", "Partiel");
+        else form.setValue("status", "En attente");
     }, [watchTotal, watchNewAmount, amountAlreadyPaid, form]);
 
     useEffect(() => {
@@ -110,26 +111,12 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
             if (!user) return;
             setLoadingPlayers(true);
             try {
-                const currentMonthName = format(new Date(), "MMMM", { locale: fr }).toLowerCase();
                 const playersSnap = await getDocs(query(collection(db, "players"), where("userId", "==", user.uid)));
-                const allPlayers = playersSnap.docs.map(d => ({ id: d.id, name: d.data().name } as Player));
-
-                if (isEditMode) {
-                    setPlayers(allPlayers.sort((a,b) => a.name.localeCompare(b.name)));
-                } else {
-                    const paymentsSnap = await getDocs(query(collection(db, "payments"), where("userId", "==", user.uid)));
-                    const existingPlayerIdsForMonth = new Set(
-                        paymentsSnap.docs
-                            .filter(doc => (doc.data().description || "").toLowerCase().includes(currentMonthName))
-                            .map(doc => doc.data().playerId)
-                    );
-                    const availablePlayers = allPlayers.filter(p => !existingPlayerIdsForMonth.has(p.id));
-                    setPlayers(availablePlayers.sort((a,b) => a.name.localeCompare(b.name)));
-                }
+                setPlayers(playersSnap.docs.map(d => ({ id: d.id, name: d.data().name } as Player)).sort((a,b) => a.name.localeCompare(b.name)));
             } catch(e) { console.error(e); } finally { setLoadingPlayers(false); }
         };
         fetchInitialData();
-    }, [user, isEditMode]);
+    }, [user]);
 
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         if (!user) return;
@@ -137,20 +124,32 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
         setLoading(true);
         try {
             const trans = newVal > 0 ? { amount: newVal, date: new Date(), method: values.newTransactionMethod || "Espèces" } : null;
+            let docId = initialPayment?.id;
+            
             if (isEditMode && initialPayment) {
-                const ref = doc(db, "payments", initialPayment.id);
                 const update: any = { totalAmount: values.totalAmount, status: values.status, description: values.description };
                 if(trans) update.transactions = arrayUnion(trans);
-                await updateDoc(ref, update);
-                toast({ title: "Paiement mis à jour" });
+                await updateDoc(doc(db, "payments", initialPayment.id), update);
             } else { 
-                 await addDoc(collection(db, "payments"), {
+                const res = await addDoc(collection(db, "payments"), {
                     userId: user.uid, playerId: values.playerId, totalAmount: values.totalAmount,
                     description: values.description, status: values.status, createdAt: new Date(),
                     transactions: trans ? [trans] : [],
                 });
-                toast({ title: "Paiement enregistré" });
+                docId = res.id;
             }
+
+            const pInfo = players.find(p => p.id === values.playerId);
+            await createNotification({
+              userId: user.uid,
+              title: values.status === 'Payé' ? "Cotisation Réglée" : "Versement Enregistré",
+              message: `Paiement de ${newVal} MAD reçu pour ${pInfo?.name || 'un joueur'}. Statut: ${values.status}`,
+              type: values.status === 'Payé' ? "success" : "warning",
+              category: "finance",
+              link: `/dashboard/payments/${docId}`
+            });
+
+            toast({ title: "Paiement enregistré" });
             router.push("/dashboard/payments");
         } catch (e) { toast({ variant: "destructive", title: "Erreur" }); } finally { setLoading(false); }
     }
@@ -158,104 +157,43 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
     const remainingBeforeEntry = Math.max(0, (parseFloat(watchTotal?.toString() || "0")) - amountAlreadyPaid);
     const entryValue = parseFloat(watchNewAmount || "0");
     const projectedRemaining = Math.max(0, remainingBeforeEntry - entryValue);
-    const isExceeding = entryValue > (remainingBeforeEntry + 0.01);
 
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-w-2xl mx-auto">
                  <FormField control={form.control} name="playerId" render={({ field }) => (
                     <FormItem>
-                        <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Sélectionner le joueur</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value} disabled={loadingPlayers || isEditMode}>
-                            <FormControl>
-                                <SelectTrigger className="bg-background border-slate-200 h-11">
-                                    <SelectValue placeholder={loadingPlayers ? "Chargement..." : "Choisir un joueur..."} />
-                                </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                                {players.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-                                {players.length === 0 && !loadingPlayers && <SelectItem value="none" disabled>Tous les dossiers du mois sont déjà créés</SelectItem>}
-                            </SelectContent>
+                        <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Joueur</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value} disabled={isEditMode}>
+                            <FormControl><SelectTrigger className="h-11"><SelectValue placeholder="Choisir un joueur..." /></SelectTrigger></FormControl>
+                            <SelectContent>{players.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
                         </Select>
                         <FormMessage />
                     </FormItem>
                 )} />
-                <FormField control={form.control} name="description" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Description (Mois/Année)</FormLabel>
-                        <FormControl><Input {...field} value={field.value ?? ""} className="bg-background border-slate-200" /></FormControl>
-                        <FormMessage />
-                    </FormItem>
-                )} />
                 <FormField control={form.control} name="totalAmount" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Montant total dû (MAD)</FormLabel>
-                        <FormControl><Input type="number" step="0.01" {...field} value={field.value ?? ""} placeholder="Ex: 1500.00" className="font-bold text-lg bg-background border-slate-200 h-12" /></FormControl>
-                        <FormMessage />
-                    </FormItem>
+                    <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Total Dû (MAD)</FormLabel><FormControl><Input type="number" step="0.01" {...field} className="font-bold h-12" /></FormControl><FormMessage /></FormItem>
                 )} />
-
-                {isEditMode && (
-                    <div className="bg-slate-50 p-4 rounded-xl border-2 border-dashed border-slate-200 flex justify-between items-center">
-                        <div className="flex flex-col">
-                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Montant déjà réglé</span>
-                            <span className="text-base font-black text-primary italic">DÉJÀ VERSÉ</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <span className="text-xl font-black text-slate-900">{amountAlreadyPaid.toFixed(2)} MAD</span>
-                            <CheckCircle2 className="h-5 w-5 text-green-500" />
-                        </div>
-                    </div>
-                )}
-               
                 {remainingBeforeEntry > 0.01 && (
                     <div className="p-6 border-2 border-primary/20 rounded-2xl space-y-5 bg-primary/5 shadow-inner">
                         <div className="flex justify-between items-center">
-                            <h4 className="font-black text-primary uppercase text-xs tracking-widest flex items-center gap-2">
-                                {isExceeding ? <AlertTriangle className="h-4 w-4 text-red-600" /> : <AlertCircle className="h-4 w-4" />} 
-                                {isEditMode ? "Versement Complémentaire" : "Premier Versement"}
-                            </h4>
-                            <Badge variant="outline" className={cn(
-                                "bg-white font-black text-sm px-3 py-1 shadow-sm uppercase tracking-tighter transition-colors",
-                                isExceeding ? "text-red-600 border-red-600 animate-pulse bg-red-50" : projectedRemaining > 0.01 ? "text-red-600 border-red-200" : "text-green-600 border-green-200"
-                            )}>
+                            <h4 className="font-black text-primary uppercase text-xs tracking-widest flex items-center gap-2"><AlertCircle className="h-4 w-4" /> Versement</h4>
+                            <Badge variant="outline" className={cn("font-black text-sm px-3", projectedRemaining > 0.01 ? "text-red-600 border-red-200" : "text-green-600 border-green-200")}>
                                 RESTE : {projectedRemaining.toFixed(2)} MAD
                             </Badge>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                             <FormField control={form.control} name="newTransactionAmount" render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel className="font-black text-[10px] uppercase text-slate-500">Montant à verser (MAD)</FormLabel>
-                                    <FormControl><Input type="number" step="0.01" {...field} value={field.value || ""} placeholder={`Max ${remainingBeforeEntry.toFixed(2)}`} className={cn("font-black text-xl h-12 border-primary/30 focus:border-primary shadow-sm bg-background", isExceeding && "border-red-600 focus:ring-red-600")} /></FormControl>
-                                    <FormMessage />
-                                </FormItem>
+                                <FormItem><FormLabel className="font-black text-[10px] uppercase text-slate-500">Montant (MAD)</FormLabel><FormControl><Input type="number" step="0.01" {...field} className="font-black text-xl h-12" /></FormControl><FormMessage /></FormItem>
                             )} />
                             <FormField control={form.control} name="newTransactionMethod" render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel className="font-black text-[10px] uppercase text-slate-500">Méthode</FormLabel>
-                                    <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 font-bold shadow-sm bg-background border-slate-200"><SelectValue /></SelectTrigger></FormControl><SelectContent>{paymentMethods.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select>
-                                </FormItem>
+                                <FormItem><FormLabel className="font-black text-[10px] uppercase text-slate-500">Méthode</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12"><SelectValue /></SelectTrigger></FormControl><SelectContent>{paymentMethods.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></FormItem>
                             )} />
                         </div>
                     </div>
                 )}
-
-                <FormField control={form.control} name="status" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel className="font-black text-[10px] uppercase text-slate-500">Statut du dossier (Calculé)</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value} disabled>
-                            <FormControl>
-                                <SelectTrigger className="bg-background border-slate-200 font-black tracking-widest text-xs h-10 border-2">
-                                    <SelectValue />
-                                </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>{paymentStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-                        </Select>
-                    </FormItem>
-                )} />
-
-                <Button type="submit" disabled={loading || loadingPlayers || isExceeding} className="w-full h-14 font-black uppercase tracking-[0.2em] text-lg shadow-2xl transition-transform active:scale-95">
-                    {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : isEditMode ? "Enregistrer le versement" : "Confirmer le paiement"}
+                <Button type="submit" disabled={loading} className="w-full h-14 font-black uppercase text-lg shadow-2xl">
+                    {loading ? <Loader2 className="animate-spin h-6 w-6" /> : "Valider le paiement"}
                 </Button>
             </form>
         </Form>
@@ -263,9 +201,5 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
 }
 
 export function AddPaymentForm(props: { payment?: PaymentData }) {
-    return (
-        <Suspense fallback={<div className="flex justify-center py-10"><Loader2 className="animate-spin text-primary" /></div>}>
-            <FormContent {...props} />
-        </Suspense>
-    )
+    return <Suspense fallback={<Loader2 className="animate-spin" />}><FormContent {...props} /></Suspense>;
 }
