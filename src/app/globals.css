@@ -1,26 +1,27 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    /* Palette Mode Clair Officielle */
-    --background: 225 25% 97%; /* #F4F6FA */
+    /* Palette Mode Clair - Contraste Renforcé */
+    --background: 220 30% 96%; /* Gris-Bleu clair #F1F3F9 */
     --foreground: 217 44% 14%; /* #142033 */
     
-    --card: 0 0% 100%; /* #FFFFFF */
+    --card: 0 0% 100%; /* Blanc pur */
     --card-foreground: 217 44% 14%;
     
     --popover: 0 0% 100%;
     --popover-foreground: 217 44% 14%;
     
     --primary: 79 88% 62%; /* #B8F34A - Vert électrique */
-    --primary-foreground: 217 44% 14%; /* Texte bleu nuit sur vert */
+    --primary-foreground: 217 44% 14%; 
     
-    --secondary: 214 32% 95%; /* #EDF1F6 */
+    --secondary: 214 32% 95%;
     --secondary-foreground: 217 44% 14%;
     
-    --muted: 215 16% 47%; /* #64748B */
+    --muted: 215 16% 47%;
     --muted-foreground: 215 16% 47%;
     
     --accent: 79 88% 62%;
@@ -29,12 +30,11 @@
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 214 32% 91%; /* #E2E8F0 */
-    --input: 214 32% 91%;
+    --border: 215 20% 85%; /* Gris plus sombre pour visibilité */
+    --input: 215 20% 80%;
     --ring: 79 88% 62%;
     --radius: 0.75rem;
 
-    /* Sidebar - Reste sombre par défaut même en light mode pour le look SaaS */
     --sidebar-background: 217 44% 14%;
     --sidebar-foreground: 210 40% 98%;
     --sidebar-primary: 79 88% 62%;
@@ -46,9 +46,8 @@
   }
 
   .dark {
-    /* Palette Mode Sombre Officielle */
     --background: 221 48% 8%; /* #0B1220 */
-    --foreground: 210 40% 98%; /* #F8FAFC */
+    --foreground: 210 40% 98%;
     
     --card: 218 45% 12%; /* #111C2E */
     --card-foreground: 210 40% 98%;
@@ -56,24 +55,23 @@
     --popover: 218 45% 12%;
     --popover-foreground: 210 40% 98%;
     
-    --primary: 79 88% 62%; /* #B8F34A - Même vert */
-    --primary-foreground: 217 44% 14%; /* Texte bleu nuit sur vert */
+    --primary: 79 88% 62%;
+    --primary-foreground: 217 44% 14%;
     
-    --secondary: 216 43% 16%; /* #17263A */
+    --secondary: 216 43% 16%;
     --secondary-foreground: 210 40% 98%;
     
-    --muted: 217 19% 71%; /* #A8B3C5 */
+    --muted: 217 19% 71%;
     --muted-foreground: 217 19% 71%;
     
     --accent: 79 88% 62%;
     --accent-foreground: 217 44% 14%;
     
-    --border: 215 30% 24%; /* #2B3A50 */
+    --border: 215 30% 24%;
     --input: 215 30% 24%;
     --ring: 79 88% 62%;
 
-    /* Sidebar Sombre Profond */
-    --sidebar-background: 221 43% 7%; /* #080F1B */
+    --sidebar-background: 221 43% 7%;
     --sidebar-foreground: 210 40% 98%;
     --sidebar-primary: 79 88% 62%;
     --sidebar-primary-foreground: 217 44% 14%;
@@ -94,10 +92,6 @@
 }
 
 @layer components {
-  .premium-gradient {
-    @apply bg-gradient-to-br from-sidebar-background to-secondary;
-  }
-  
   .glass-card {
     @apply bg-card border border-border shadow-sm;
   }

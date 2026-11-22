@@ -159,7 +159,7 @@ export default function CoachesPage() {
   const confirmDeleteCoach = async () => {
     if (!coachToDelete) return;
     try {
-      await deleteDoc(doc(db, "coaches", coachToDelete.id));
+      await deleteDoc(doc(db, "coaches", coachIdToDelete.id));
       setCoaches(coaches.filter(p => p.id !== coachToDelete.id));
       toast({
         title: "Entraîneur supprimé",
