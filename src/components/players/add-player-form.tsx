@@ -23,7 +23,9 @@ import {
     ShieldCheck,
     Fingerprint,
     MapPin,
-    Globe
+    Globe,
+    Ruler,
+    Weight
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { db, auth } from "@/lib/firebase";
@@ -77,6 +79,8 @@ const formSchema = z.object({
   registrationDate: z.string().default(format(new Date(), "dd/MM/yyyy")),
   status: z.enum(playerStatuses).default("Actif"),
   bloodGroup: z.enum(bloodGroups).default("Inconnu"),
+  heightCm: z.coerce.number().min(50).max(250).optional(),
+  weightKg: z.coerce.number().min(20).max(200).optional(),
   allergies: z.string().optional(),
   medicalNotes: z.string().optional(),
   emergencyContact: z.string().optional(),
@@ -172,7 +176,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
         category: "", positionMain: "", positionSecondary: "", preferredFoot: "Droit" as const,
         number: undefined, licenseNumber: "", registrationDate: format(new Date(), "dd/MM/yyyy"),
         status: "Actif" as const, tutorName: "", tutorRelation: "", tutorPhone: "", tutorEmail: "", tutorCin: "",
-        bloodGroup: "Inconnu" as const, allergies: "", medicalNotes: "",
+        bloodGroup: "Inconnu" as const, heightCm: undefined, weightKg: undefined, allergies: "", medicalNotes: "",
         emergencyContact: "", emergencyPhone: "",
     };
     return { ...player };
@@ -366,13 +370,27 @@ export function AddPlayerForm({ player }: { player?: any }) {
 
                   <div className="space-y-8">
                       <FormSectionTitle title="III. Suivi Médical & Urgence" icon={HeartPulse} color="text-red-500" />
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
                           <FormField control={form.control} name="bloodGroup" render={({ field }) => (
                             <FormItem>
                                 <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Groupe Sanguin</FormLabel>
                                 <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="elite-input font-black text-red-500"><SelectValue /></SelectTrigger></FormControl><SelectContent>{bloodGroups.map(bg => <SelectItem key={bg} value={bg}>{bg}</SelectItem>)}</SelectContent></Select>
                             </FormItem>
                           )} />
+                          <FormField control={form.control} name="heightCm" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2"><Ruler className="h-3 w-3" /> Taille (cm)</FormLabel>
+                                <FormControl><Input type="number" {...field} placeholder="Ex: 175" className="elite-input font-black" /></FormControl>
+                            </FormItem>
+                          )} />
+                          <FormField control={form.control} name="weightKg" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2"><Weight className="h-3 w-3" /> Poids (kg)</FormLabel>
+                                <FormControl><Input type="number" {...field} placeholder="Ex: 70" className="elite-input font-black" /></FormControl>
+                            </FormItem>
+                          )} />
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                           <FormField control={form.control} name="emergencyContact" render={({ field }) => (
                             <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Contact d'Urgence (Nom)</FormLabel><FormControl><Input {...field} placeholder="Ex: Jean Dupont" className="elite-input" /></FormControl></FormItem>
                           )} />

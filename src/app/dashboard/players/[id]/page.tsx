@@ -30,7 +30,9 @@ import {
     ExternalLink,
     MapPin,
     Globe,
-    Calendar as CalendarIcon
+    Calendar as CalendarIcon,
+    Ruler,
+    Weight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -176,10 +178,14 @@ export default function PlayerDetailPage(props: PageProps) {
                 </TabsContent>
 
                 <TabsContent value="medical" className="space-y-8 outline-none">
-                    <div className="grid sm:grid-cols-2 gap-6">
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
                         <DetailItem icon={HeartPulse} label="Groupe Sanguin" value={player.bloodGroup} variant="medical" />
-                        <DetailItem icon={Phone} label="Contact d'Urgence" value={player.emergencyContact} variant="medical" />
+                        <DetailItem icon={Ruler} label="Taille" value={player.heightCm ? `${player.heightCm} cm` : '--'} variant="medical" />
+                        <DetailItem icon={Weight} label="Poids" value={player.weightKg ? `${player.weightKg} kg` : '--'} variant="medical" />
                         <DetailItem icon={Phone} label="Tél. Urgence" value={player.emergencyPhone} variant="medical" href={player.emergencyPhone ? `tel:${player.emergencyPhone}` : undefined} />
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-6">
+                         <DetailItem icon={User} label="Contact d'Urgence" value={player.emergencyContact} variant="medical" />
                     </div>
                     <Card className="bg-red-500/5 border-red-500/10 rounded-[32px] overflow-hidden">
                         <CardHeader className="bg-red-500/10 pb-4">
