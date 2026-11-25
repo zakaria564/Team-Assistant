@@ -154,9 +154,9 @@ export default function Dashboard() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1">
             <h1 className="text-4xl font-black uppercase tracking-tighter italic leading-none">Command Center</h1>
-            <p className="text-muted-foreground font-medium text-sm flex items-center gap-2">
+            <div className="text-muted-foreground font-medium text-sm flex items-center gap-2">
                 <Target className="h-4 w-4 text-primary" /> <span>Analyse temps réel des actifs du club.</span>
-            </p>
+            </div>
           </div>
           <div className="flex items-center gap-3">
               <Button asChild variant="outline" className="rounded-full font-black uppercase tracking-widest text-[10px] h-11 border-2 border-slate-300 bg-white">
@@ -176,7 +176,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <Card className="lg:col-span-2 shadow-xl border-2 border-slate-300 glass-card">
+          <Card className="lg:col-span-2 shadow-xl border-2 border-slate-400 glass-card">
               <CardHeader className="flex flex-row items-center justify-between">
                   <div>
                     <CardTitle className="text-lg font-black uppercase tracking-tight">Analyse des Catégories</CardTitle>
@@ -193,7 +193,7 @@ export default function Dashboard() {
               </CardContent>
           </Card>
 
-          <Card className="shadow-xl border-2 border-slate-300 glass-card">
+          <Card className="shadow-xl border-2 border-slate-400 glass-card">
               <CardHeader>
                   <CardTitle className="text-lg font-black uppercase tracking-tight">Equilibre des Genres</CardTitle>
                   <CardDescription>Section Masculine / Féminine</CardDescription>
@@ -216,7 +216,7 @@ export default function Dashboard() {
           </Card>
       </div>
 
-      <Card className="shadow-xl border-2 border-slate-300 overflow-hidden glass-card">
+      <Card className="shadow-xl border-2 border-slate-400 overflow-hidden glass-card">
           <CardHeader className="bg-slate-50 px-8 py-6 border-b-2 border-slate-200">
               <div className="flex items-center justify-between">
                   <div className="space-y-1">
@@ -231,12 +231,12 @@ export default function Dashboard() {
           <CardContent className="p-0">
               {upcomingEvents.length > 0 ? (
                   <Table className="border-none">
-                      <TableHeader className="bg-slate-100">
+                      <TableHeader className="bg-[#111C2E] text-white">
                           <TableRow className="hover:bg-transparent border-none">
-                              <TableHead className="px-8 font-black uppercase text-[10px] tracking-widest text-slate-500">Rencontre / Nature</TableHead>
-                              <TableHead className="font-black uppercase text-[10px] tracking-widest text-slate-500">Planification</TableHead>
-                              <TableHead className="font-black uppercase text-[10px] tracking-widest text-slate-500">Groupe Cible</TableHead>
-                              <TableHead className="text-right px-8 font-black uppercase text-[10px] tracking-widest text-slate-500">Action</TableHead>
+                              <TableHead className="px-8 font-black uppercase text-[10px] tracking-widest text-slate-300">Rencontre / Nature</TableHead>
+                              <TableHead className="font-black uppercase text-[10px] tracking-widest text-slate-300">Planification</TableHead>
+                              <TableHead className="font-black uppercase text-[10px] tracking-widest text-slate-300">Groupe Cible</TableHead>
+                              <TableHead className="text-right px-8 font-black uppercase text-[10px] tracking-widest text-slate-300">Action</TableHead>
                           </TableRow>
                       </TableHeader>
                       <TableBody>

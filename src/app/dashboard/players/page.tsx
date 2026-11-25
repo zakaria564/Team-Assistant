@@ -270,7 +270,7 @@ export default function PlayersPage() {
 
 function PlayerTable({ data, onDelete }: { data: Player[], onDelete: (p: Player) => void }) {
     return (
-        <div className="rounded-2xl border-2 border-slate-300 bg-white overflow-hidden shadow-xl">
+        <div className="rounded-2xl border-2 border-slate-400 bg-white overflow-hidden shadow-xl">
             <div className="overflow-x-auto">
                 <Table>
                     <TableHeader className="bg-[#111C2E] text-white">

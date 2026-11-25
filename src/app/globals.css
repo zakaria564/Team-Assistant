@@ -5,8 +5,8 @@
 
 @layer base {
   :root {
-    /* Palette Mode Clair - Ultra Haute Visibilité (Redmi 12C Optimized) */
-    --background: 216 30% 95%; /* #EDF1F6 Gris de fond structuré */
+    /* Palette Mode Clair - Haute Visibilité SaaS */
+    --background: 216 30% 97%; /* #F3F5F8 Gris très clair */
     --foreground: 216 45% 11%; /* #101B2B Bleu Nuit */
     
     --card: 0 0% 100%; /* Blanc pur */
@@ -30,8 +30,8 @@
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 215 20% 65%; /* Bordure sombre #94A3B8 pour contraste max */
-    --input: 215 20% 65%; 
+    --border: 214 32% 91%; /* #E2E8F0 */
+    --input: 214 32% 91%; 
     --ring: 79 88% 62%;
     --radius: 0.75rem;
 
@@ -46,8 +46,9 @@
   }
 
   .dark {
+    /* Palette Mode Sombre - Profondeur Elite */
     --background: 221 48% 8%; /* #0B1220 */
-    --foreground: 210 40% 98%;
+    --foreground: 210 40% 98%; /* #F8FAFC */
     
     --card: 216 45% 11%; /* #101B2B */
     --card-foreground: 210 40% 98%;
@@ -55,10 +56,10 @@
     --popover: 218 45% 12%;
     --popover-foreground: 210 40% 98%;
     
-    --primary: 79 88% 62%;
+    --primary: 79 88% 62%; /* #B8F34A */
     --primary-foreground: 216 45% 11%;
     
-    --secondary: 216 43% 16%;
+    --secondary: 216 43% 16%; /* #17263A */
     --secondary-foreground: 210 40% 98%;
     
     --muted: 217 19% 71%;
@@ -67,17 +68,17 @@
     --accent: 79 88% 62%;
     --accent-foreground: 216 45% 11%;
     
-    --border: 215 30% 35%;
-    --input: 215 30% 35%;
+    --border: 215 30% 25%; /* #2B3A50 */
+    --input: 215 30% 25%;
     --ring: 79 88% 62%;
 
-    --sidebar-background: 221 43% 7%;
+    --sidebar-background: 221 43% 7%; /* #080F1B */
     --sidebar-foreground: 210 40% 98%;
     --sidebar-primary: 79 88% 62%;
     --sidebar-primary-foreground: 216 45% 11%;
     --sidebar-accent: 216 43% 16%;
     --sidebar-accent-foreground: 79 88% 62%;
-    --sidebar-border: 216 43% 20%;
+    --sidebar-border: 216 43% 15%;
     --sidebar-ring: 79 88% 62%;
   }
 }
