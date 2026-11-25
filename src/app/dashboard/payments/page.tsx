@@ -1,10 +1,11 @@
+
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, Download, Loader2, MoreHorizontal, Trash2, FileText, Search, ChevronDown, ChevronRight, BellRing } from "lucide-react";
+import { PlusCircle, Download, Loader2, MoreHorizontal, Trash2, FileText, Search, ChevronDown, ChevronRight, BellRing, CreditCard, Wallet, Landmark } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { collection, query, doc, where, deleteDoc, onSnapshot } from "firebase/firestore";
@@ -50,9 +51,10 @@ interface Payment {
   id: string;
   playerId: string;
   totalAmount: number;
-  status: 'Payé' | 'Partiel' | 'En attente' | 'En retard';
+  status: 'Payé' | 'Partiel' | 'En attente' | 'En retard' | 'Non payé';
   createdAt: any;
   description: string;
+  type: 'registration' | 'monthly';
   transactions: { amount: number; date: any; method: string; }[];
   amountPaid: number;
   amountRemaining: number;
@@ -65,14 +67,14 @@ interface PlayerPayments {
     playerGender: 'Masculin' | 'Féminin';
     payments: Payment[];
     hasPending: boolean;
-    missingCurrentMonth: boolean;
 }
 
-const getBadgeClass = (status?: Payment['status']) => {
+const getBadgeClass = (status?: string) => {
      switch (status) {
         case 'Payé': return 'bg-green-50 text-green-700 border-green-100';
         case 'Partiel': return 'bg-orange-50 text-orange-700 border-orange-100';
-        case 'En attente': return 'bg-gray-100 text-gray-800 border-gray-300';
+        case 'En attente': 
+        case 'Non payé': return 'bg-gray-100 text-gray-800 border-gray-300';
         case 'En retard': return 'bg-red-100 text-red-800 border-red-300';
         default: return '';
     }
@@ -112,7 +114,7 @@ export default function PaymentsPage() {
                 const data = doc.data() as any;
                 const transactions = data.transactions || [];
                 const amountPaid = transactions.reduce((sum: number, t: any) => sum + (parseFloat(t.amount?.toString() || "0")), 0);
-                const totalAmount = data.totalAmount || 0;
+                const totalAmount = parseFloat(data.totalAmount?.toString() || "0");
                 const amountRemaining = Math.max(0, totalAmount - amountPaid);
                 
                 return { 
@@ -134,9 +136,8 @@ export default function PaymentsPage() {
     return () => unsubscribePlayers();
   }, [user, loadingUser]);
 
-  const groupedAndFilteredPayments: PlayerPayments[] = useMemo(() => {
+  const groupedPayments: PlayerPayments[] = useMemo(() => {
     const grouped: Record<string, PlayerPayments> = {};
-    const currentMonthName = format(new Date(), "MMMM", { locale: fr });
 
     players.forEach(player => {
         grouped[player.id] = {
@@ -145,23 +146,19 @@ export default function PaymentsPage() {
             playerPhotoUrl: player.photoUrl,
             playerGender: player.gender || 'Masculin',
             payments: [],
-            hasPending: false,
-            missingCurrentMonth: true
+            hasPending: false
         };
     });
 
     payments.forEach(payment => {
         if (grouped[payment.playerId]) {
             grouped[payment.playerId].payments.push(payment);
-            if (payment.description.toLowerCase().includes(currentMonthName.toLowerCase())) {
-                grouped[payment.playerId].missingCurrentMonth = payment.status !== 'Payé';
-            }
         }
     });
 
     return Object.values(grouped).map(group => ({
         ...group,
-        hasPending: group.missingCurrentMonth || group.payments.some(p => p.status !== 'Payé')
+        hasPending: group.payments.some(p => p.status !== 'Payé')
     }))
     .filter(group => {
         const matchesSearch = group.playerName.toLowerCase().includes(searchTerm.toLowerCase());
@@ -172,229 +169,211 @@ export default function PaymentsPage() {
 
   }, [payments, players, searchTerm, showOnlyPending]);
 
-  const { malePayments, femalePayments } = useMemo(() => {
-    const male: PlayerPayments[] = [];
-    const female: PlayerPayments[] = [];
-    groupedAndFilteredPayments.forEach(group => {
-      if (group.playerGender === "Féminin") female.push(group);
-      else male.push(group);
-    });
-    return { malePayments: male, femalePayments: female };
-  }, [groupedAndFilteredPayments]);
-
   const confirmDeletePayment = async () => {
     if(!paymentToDelete) return;
     try {
       await deleteDoc(doc(db, "payments", paymentToDelete.id));
-      toast({ title: "Dossier supprimé" });
-    } catch (error) { toast({ variant: "destructive", title: "Erreur" }); }
+      toast({ title: "Dossier financier archivé" });
+    } catch (error) { toast({ variant: "destructive", title: "Erreur technique" }); }
     finally { setPaymentToDelete(null); }
   };
 
-  const renderPaymentGroups = (groups: PlayerPayments[]) => {
-     if (groups.length === 0) return <div className="text-center text-muted-foreground py-16 border-2 border-dashed rounded-xl bg-muted/20 italic">Aucun résultat trouvé.</div>;
+  const renderPaymentTable = (playerPayments: Payment[]) => {
+      const regPayments = playerPayments.filter(p => p.type === 'registration');
+      const monthlyPayments = playerPayments.filter(p => p.type !== 'registration');
 
-    const currentMonthLabel = format(new Date(), "MMMM", { locale: fr });
-
-    return (
-       <div className="space-y-2">
-          {groups.map((playerGroup) => (
-              <Collapsible 
-                  key={playerGroup.playerId} 
-                  className={cn("border rounded-lg transition-all", playerGroup.hasPending ? "border-red-200 bg-red-50/30 shadow-sm" : "border-border")}
-                  open={openCollapsibles[playerGroup.playerId] || false}
-                  onOpenChange={(isOpen) => setOpenCollapsibles(prev => ({...prev, [playerGroup.playerId]: isOpen}))}
-              >
-                  <CollapsibleTrigger className="w-full p-4 flex items-center justify-between hover:bg-muted/50 transition-colors">
-                      <div className="flex items-center gap-4">
-                            <Avatar className="h-12 w-12 border-2 border-slate-100">
-                                <AvatarImage src={playerGroup.playerPhotoUrl} alt={playerGroup.playerName} />
-                                <AvatarFallback className="font-bold">{playerGroup.playerName?.charAt(0)}</AvatarFallback>
-                            </Avatar>
-                          <div className="flex flex-col text-left">
-                              <p className="text-sm text-slate-500 font-medium tracking-wide mb-1">
-                                {toTitleCase(playerGroup.playerName)}
-                              </p>
-                              <div className="flex items-center gap-2">
-                                <p className="text-xs font-black text-slate-900 leading-tight">
-                                    {playerGroup.payments.length} Dossier(s)
-                                </p>
-                                {playerGroup.hasPending && (
-                                    <Badge className="bg-red-600 text-white border-none text-[8px] font-black uppercase tracking-widest px-1.5 h-4 flex items-center gap-1 animate-pulse">
-                                        <BellRing className="h-2 w-2" /> Alerte {currentMonthLabel}
-                                    </Badge>
-                                )}
-                              </div>
-                          </div>
-                      </div>
-                      {openCollapsibles[playerGroup.playerId] ? <ChevronDown className="h-5 w-5 text-slate-400" /> : <ChevronRight className="h-5 w-5 text-slate-400" />}
-                  </CollapsibleTrigger>
-                  <CollapsibleContent className="border-t bg-white dark:bg-slate-950">
-                      <div className="w-full overflow-x-auto p-2">
-                      <Table>
-                          <TableHeader className="bg-muted/20">
-                              <TableRow>
-                              <TableHead className="font-black uppercase text-[10px] tracking-widest pl-4">Description</TableHead>
-                              <TableHead className="hidden md:table-cell font-black uppercase text-[10px] tracking-widest">Total</TableHead>
-                              <TableHead className="font-black uppercase text-[10px] tracking-widest">Payé</TableHead>
-                              <TableHead className="hidden sm:table-cell font-black uppercase text-[10px] tracking-widest text-center">Statut</TableHead>
-                              <TableHead className="text-right font-black uppercase text-[10px] tracking-widest pr-4">Actions</TableHead>
-                              </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                              {playerGroup.payments.length > 0 ? playerGroup.payments.map((payment) => (
-                                  <TableRow key={payment.id} className="h-14">
-                                      <TableCell className="font-bold text-xs pl-4">{payment.description}</TableCell>
-                                      <TableCell className="hidden md:table-cell font-mono text-xs text-slate-500">{payment.totalAmount.toFixed(2)} MAD</TableCell>
-                                      <TableCell className="font-black text-green-600 text-xs">{payment.amountPaid.toFixed(2)} MAD</TableCell>
-                                      <TableCell className="hidden sm:table-cell text-center">
-                                          <Badge className={cn("whitespace-nowrap text-[9px] font-black uppercase px-2", getBadgeClass(payment.status))}>
-                                              {payment.status}
-                                          </Badge>
-                                      </TableCell>
-                                      <TableCell className="text-right pr-4">
-                                          <div className="flex items-center justify-end gap-1">
-                                              <Button variant="ghost" size="icon" asChild className="h-8 w-8 hover:bg-slate-100 border">
-                                                  <Link href={`/dashboard/payments/${payment.id}`}>
-                                                      <FileText className="h-4 w-4 text-primary" />
-                                                  </Link>
-                                              </Button>
-                                              <DropdownMenu>
-                                                  <DropdownMenuTrigger asChild>
-                                                  <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-slate-100 border">
-                                                      <MoreHorizontal className="h-4 w-4" />
-                                                  </Button>
-                                                  </DropdownMenuTrigger>
-                                                  <DropdownMenuContent align="end" className="w-52">
-                                                  <DropdownMenuLabel className="text-[10px] uppercase font-black text-slate-400">Actions</DropdownMenuLabel>
-                                                  {payment.status !== 'Payé' && (
-                                                      <Link href={`/dashboard/payments/${payment.id}/edit`} passHref>
-                                                          <DropdownMenuItem className="cursor-pointer text-primary font-bold">
-                                                              <PlusCircle className="mr-2 h-4 w-4" /> Enregistrer versement
-                                                          </DropdownMenuItem>
-                                                      </Link>
-                                                  )}
-                                                  <Link href={`/dashboard/payments/${payment.id}/receipt`} passHref>
-                                                      <DropdownMenuItem className="cursor-pointer">
-                                                          <Download className="mr-2 h-4 w-4" /> Exporter reçu
-                                                      </DropdownMenuItem>
-                                                  </Link>
-                                                  <DropdownMenuSeparator />
-                                                  <DropdownMenuItem
-                                                      className="cursor-pointer text-red-600 focus:bg-red-50 font-bold"
-                                                      onSelect={() => setPaymentToDelete(payment)}
-                                                    >
-                                                      <Trash2 className="mr-2 h-4 w-4" /> Supprimer
+      const TableSection = ({ title, icon: Icon, data, label }: { title: string, icon: any, data: Payment[], label: string }) => (
+          <div className="space-y-4">
+              <div className="flex items-center gap-3 px-4 py-2 bg-muted/20 border-y">
+                  <Icon className="h-4 w-4 text-primary" />
+                  <h4 className="text-[10px] font-black uppercase tracking-widest">{title}</h4>
+              </div>
+              <Table>
+                  <TableBody>
+                      {data.length > 0 ? data.map(p => (
+                          <TableRow key={p.id} className="h-16 group hover:bg-slate-50">
+                              <TableCell className="pl-6 w-1/3">
+                                  <div className="flex flex-col">
+                                      <span className="text-xs font-black uppercase text-slate-900">{p.description}</span>
+                                      <span className="text-[9px] font-bold text-slate-500">{format(p.createdAt?.toDate ? p.createdAt.toDate() : new Date(), "dd/MM/yyyy")}</span>
+                                  </div>
+                              </TableCell>
+                              <TableCell className="text-right">
+                                  <div className="flex flex-col items-end">
+                                      <span className="text-xs font-black text-slate-900">{p.totalAmount.toFixed(2)} DH</span>
+                                      <span className="text-[9px] font-bold text-emerald-600">PAYÉ: {p.amountPaid.toFixed(2)} DH</span>
+                                  </div>
+                              </TableCell>
+                              <TableCell className="text-center w-24">
+                                  <Badge className={cn("text-[8px] font-black uppercase px-2", getBadgeClass(p.status))}>
+                                      {p.status}
+                                  </Badge>
+                              </TableCell>
+                              <TableCell className="pr-6 text-right w-20">
+                                  <DropdownMenu>
+                                      <DropdownMenuTrigger asChild>
+                                          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-white hover:shadow-md">
+                                              <MoreHorizontal className="h-4 w-4" />
+                                          </Button>
+                                      </DropdownMenuTrigger>
+                                      <DropdownMenuContent align="end" className="w-56 rounded-2xl p-2">
+                                          <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest text-slate-400">Options {label}</DropdownMenuLabel>
+                                          <Link href={`/dashboard/payments/${p.id}`} passHref>
+                                              <DropdownMenuItem className="cursor-pointer h-10 gap-3 font-bold text-xs">
+                                                  <FileFile className="h-4 w-4 text-primary" /> Détails complets
+                                              </DropdownMenuItem>
+                                          </Link>
+                                          {p.status !== 'Payé' && (
+                                              <Link href={`/dashboard/payments/${p.id}/edit`} passHref>
+                                                  <DropdownMenuItem className="cursor-pointer h-10 gap-3 font-black text-xs text-primary bg-primary/5">
+                                                      <PlusCircle className="h-4 w-4" /> Encaisser versement
                                                   </DropdownMenuItem>
-                                                  </DropdownMenuContent>
-                                              </DropdownMenu>
-                                          </div>
-                                      </TableCell>
-                                  </TableRow>
-                              )) : (
-                                  <TableRow>
-                                      <TableCell colSpan={5} className="text-center py-10">
-                                          <div className="flex flex-col items-center gap-3">
-                                              <p className="text-muted-foreground text-xs italic">Aucun dossier de paiement ouvert pour ce joueur.</p>
-                                              <Button asChild variant="outline" size="sm" className="h-9 text-[10px] font-black uppercase tracking-widest border-primary text-primary hover:bg-primary hover:text-white transition-all">
-                                                  <Link href={`/dashboard/payments/add?playerId=${playerGroup.playerId}`}>
-                                                      <PlusCircle className="mr-2 h-3 w-3" /> Ouvrir un nouveau dossier
-                                                  </Link>
-                                              </Button>
-                                          </div>
-                                      </TableCell>
-                                  </TableRow>
-                              )}
-                          </TableBody>
-                          </Table>
-                      </div>
-                  </CollapsibleContent>
-              </Collapsible>
-          ))}
-      </div>
-    )
-  }
+                                              </Link>
+                                          )}
+                                          <Link href={`/dashboard/payments/${p.id}/receipt`} passHref>
+                                              <DropdownMenuItem className="cursor-pointer h-10 gap-3 font-bold text-xs">
+                                                  <Download className="h-4 w-4" /> Télécharger Reçu
+                                              </DropdownMenuItem>
+                                          </Link>
+                                          <DropdownMenuSeparator />
+                                          <DropdownMenuItem className="text-red-600 focus:bg-red-50 font-black h-10 gap-3 text-xs" onSelect={() => setPaymentToDelete(p)}>
+                                              <Trash2 className="h-4 w-4" /> Annuler dossier
+                                          </DropdownMenuItem>
+                                      </DropdownMenuContent>
+                                  </DropdownMenu>
+                              </TableCell>
+                          </TableRow>
+                      )) : (
+                          <TableRow>
+                              <TableCell colSpan={4} className="h-16 text-center text-[10px] italic text-slate-400">
+                                  Aucun dossier enregistré.
+                              </TableCell>
+                          </TableRow>
+                      )}
+                  </TableBody>
+              </Table>
+          </div>
+      );
+
+      return (
+          <div className="space-y-2 pb-4">
+              <TableSection title="01 – FRAIS D'INSCRIPTION" icon={CreditCard} data={regPayments} label="Inscription" />
+              <TableSection title="02 – COTISATIONS MENSUELLES" icon={Wallet} data={monthlyPayments} label="Cotisation" />
+          </div>
+      );
+  };
 
   return (
-    <>
-      <div className="space-y-6">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div>
-              <h1 className="text-3xl font-black uppercase tracking-tighter italic">Suivi des Cotisations</h1>
-              <p className="text-muted-foreground font-medium">Gérez les paiements mensuels et les impayés.</p>
+    <div className="space-y-10 animate-in fade-in duration-700">
+      <div className="flex flex-col md:flex-row items-end justify-between gap-8">
+          <div className="space-y-2">
+              <h1 className="text-5xl font-black uppercase tracking-tighter italic text-white leading-none">Comptabilité Joueurs</h1>
+              <div className="text-[#64748B] font-bold text-sm flex items-center gap-3">
+                  <div className="h-2 w-2 rounded-full bg-[#B8F34A]" />
+                  <span>Gestion des flux d'inscriptions et des mensualités.</span>
+              </div>
           </div>
-          <Button asChild className="w-full md:w-auto font-black uppercase tracking-widest h-11 shadow-lg">
+          <Button asChild className="bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] rounded-2xl h-14 px-10 font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-[#B8F34A]/20">
             <Link href="/dashboard/payments/add">
-              <PlusCircle className="mr-2 h-4 w-4" /> Nouveau Dossier
+              <PlusCircle className="mr-3 h-5 w-5" /> NOUVEL ENCAISSEMENT
             </Link>
           </Button>
-        </div>
-
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="relative w-full md:max-w-sm">
-                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                <Input 
-                    placeholder="Rechercher un joueur..."
-                    className="pl-10 h-12 bg-white shadow-sm dark:bg-slate-900"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                />
-            </div>
-            <div className="flex items-center space-x-2 bg-muted/50 p-2 px-4 rounded-xl border w-full md:w-auto justify-center h-12">
-                <Checkbox 
-                    id="pending-filter" 
-                    checked={showOnlyPending} 
-                    onCheckedChange={(checked) => setShowShowOnlyPending(checked === true)}
-                />
-                <Label htmlFor="pending-filter" className="flex items-center gap-2 cursor-pointer font-black uppercase text-[10px] tracking-widest">
-                    Afficher les impayés uniquement
-                </Label>
-            </div>
-        </div>
-
-        <Card className="shadow-xl border-none">
-          <CardContent className="p-0 sm:p-6 pt-6">
-            {loading || loadingUser ? (
-              <div className="flex justify-center items-center py-20">
-                <Loader2 className="h-12 w-12 animate-spin text-primary" />
-              </div>
-            ) : (
-                 <Tabs defaultValue="male">
-                    <TabsList className="grid w-full grid-cols-2 h-14 mb-6 bg-muted/50 p-1 rounded-xl">
-                        <TabsTrigger value="male" className="font-black uppercase text-[10px] tracking-widest">Masculin ({malePayments.length})</TabsTrigger>
-                        <TabsTrigger value="female" className="font-black uppercase text-[10px] tracking-widest">Féminin ({femalePayments.length})</TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="male" className="mt-0 outline-none">
-                        {renderPaymentGroups(malePayments)}
-                    </TabsContent>
-                    <TabsContent value="female" className="mt-0 outline-none">
-                        {renderPaymentGroups(femalePayments)}
-                    </TabsContent>
-                </Tabs>
-            )}
-          </CardContent>
-        </Card>
       </div>
 
-      <AlertDialog open={!!paymentToDelete} onOpenChange={(isOpen) => !isOpen && setPaymentToDelete(null)}>
-        <AlertDialogContent className="rounded-2xl">
+      <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="relative flex-1 w-full max-w-md">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
+              <Input 
+                  placeholder="Rechercher un joueur..."
+                  className="pl-12 h-14 bg-[#111C2E] border-none rounded-2xl text-white font-bold"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+              />
+          </div>
+          <div className="flex items-center gap-3 px-6 h-14 bg-[#111C2E] rounded-2xl border border-white/5">
+              <Checkbox 
+                  id="pending-filter" 
+                  checked={showOnlyPending} 
+                  onCheckedChange={(checked) => setShowShowOnlyPending(checked === true)}
+                  className="border-[#B8F34A] data-[state=checked]:bg-[#B8F34A] data-[state=checked]:text-[#111C2E]"
+              />
+              <Label htmlFor="pending-filter" className="text-[10px] font-black uppercase tracking-widest text-white cursor-pointer">
+                  Impayés uniquement
+              </Label>
+          </div>
+      </div>
+
+      <div className="space-y-4">
+        {loading || loadingUser ? (
+          <div className="flex justify-center items-center py-20">
+            <Loader2 className="h-12 w-12 animate-spin text-[#B8F34A]" />
+          </div>
+        ) : groupedPayments.length === 0 ? (
+            <Card className="bg-[#111C2E] border-white/5 border-dashed border-2 rounded-[32px]">
+                <CardContent className="py-20 flex flex-col items-center gap-4 opacity-30">
+                    <Landmark className="h-16 w-16 text-slate-400" />
+                    <p className="text-xl font-black uppercase italic tracking-tighter text-white">Aucune donnée financière</p>
+                </CardContent>
+            </Card>
+        ) : groupedPayments.map((group) => (
+          <Collapsible 
+            key={group.playerId}
+            open={openCollapsibles[group.playerId]}
+            onOpenChange={(isOpen) => setOpenCollapsibles(prev => ({ ...prev, [group.playerId]: isOpen }))}
+            className={cn(
+                "rounded-[32px] overflow-hidden transition-all duration-300 border-2",
+                group.hasPending ? "border-red-500/20 bg-red-500/5" : "border-white/5 bg-[#111C2E]"
+            )}
+          >
+            <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-white/5 transition-all">
+              <div className="flex items-center gap-6">
+                <Avatar className="h-14 w-14 border-4 border-white/5 shadow-xl">
+                  <AvatarImage src={group.playerPhotoUrl} />
+                  <AvatarFallback className="font-black text-xl italic bg-primary/10 text-primary">{group.playerName.charAt(0)}</AvatarFallback>
+                </Avatar>
+                <div className="text-left">
+                  <p className="text-lg font-black uppercase tracking-tight text-white leading-none mb-2">
+                    {toTitleCase(group.playerName)}
+                  </p>
+                  <div className="flex items-center gap-3">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">{group.payments.length} Dossiers Financiers</span>
+                    {group.hasPending && (
+                        <Badge className="bg-red-600 text-white border-none text-[8px] font-black uppercase tracking-widest px-2 animate-pulse">
+                            <BellRing className="h-3 w-3 mr-1" /> Alertes Impayés
+                        </Badge>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <div className="h-10 w-10 rounded-xl bg-white/5 flex items-center justify-center text-slate-400">
+                {openCollapsibles[group.playerId] ? <ChevronDown className="h-6 w-6" /> : <ChevronRight className="h-6 w-6" />}
+              </div>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="bg-white rounded-b-[30px] border-t-4 border-[#B8F34A]">
+                {renderPaymentTable(group.payments)}
+            </CollapsibleContent>
+          </Collapsible>
+        ))}
+      </div>
+
+      <AlertDialog open={!!paymentToDelete} onOpenChange={() => setPaymentToDelete(null)}>
+        <AlertDialogContent className="rounded-[40px] border-none shadow-2xl p-10">
           <AlertDialogHeader>
-              <AlertDialogTitle className="font-black text-xl uppercase tracking-tight">Supprimer définitivement ?</AlertDialogTitle>
-              <AlertDialogDescription className="font-medium text-slate-600">
-              Cette action supprimera tout l'historique de ce dossier spécifique.
-              </AlertDialogDescription>
+            <AlertDialogTitle className="text-3xl font-black uppercase tracking-tighter italic text-red-600">Annulation Critique</AlertDialogTitle>
+            <AlertDialogDescription className="text-slate-600 font-bold text-base mt-4">
+                Cette action va archiver définitivement ce dossier financier. L'historique des règlements sera conservé pour audit mais ne sera plus actif.
+            </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2">
-              <AlertDialogCancel className="rounded-xl font-bold">Annuler</AlertDialogCancel>
-              <AlertDialogAction 
-              onClick={confirmDeletePayment}
-              className="bg-red-600 hover:bg-red-700 text-white font-black uppercase tracking-widest rounded-xl"
-              >
-              Supprimer
-              </AlertDialogAction>
+          <AlertDialogFooter className="mt-10 gap-4">
+            <AlertDialogCancel className="h-14 rounded-2xl px-8 font-black uppercase tracking-widest text-[10px]">Annuler</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDeletePayment} className="bg-red-600 hover:bg-red-700 text-white h-14 rounded-2xl px-10 font-black uppercase tracking-widest text-[10px]">
+              Confirmer l'Archivage
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </div>
   );
 }
+
+const FileFile = FileText;
