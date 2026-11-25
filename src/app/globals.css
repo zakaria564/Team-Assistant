@@ -5,40 +5,40 @@
 
 @layer base {
   :root {
-    /* Palette Mode Clair - Haute Visibilité SaaS */
-    --background: 216 30% 97%; /* #F3F5F8 Gris très clair */
-    --foreground: 216 45% 11%; /* #101B2B Bleu Nuit */
+    /* Palette Mode Clair - Officielle */
+    --background: 220 33% 97%; /* #F4F6FA */
+    --foreground: 218 43% 14%; /* #142033 */
     
-    --card: 0 0% 100%; /* Blanc pur */
-    --card-foreground: 216 45% 11%;
+    --card: 0 0% 100%; /* #FFFFFF */
+    --card-foreground: 218 43% 14%;
     
     --popover: 0 0% 100%;
-    --popover-foreground: 216 45% 11%;
+    --popover-foreground: 218 43% 14%;
     
     --primary: 79 88% 62%; /* #B8F34A - Vert électrique */
-    --primary-foreground: 216 45% 11%; 
+    --primary-foreground: 218 43% 14%; /* Texte sombre sur bouton vert */
     
-    --secondary: 216 43% 16%; /* #17263A Bleu Secondaire */
-    --secondary-foreground: 0 0% 100%;
+    --secondary: 213 29% 94%; /* #EDF1F6 */
+    --secondary-foreground: 218 43% 14%;
     
-    --muted: 215 16% 47%; /* #64748B Gris Texte */
+    --muted: 215 16% 47%; /* #64748B */
     --muted-foreground: 215 16% 47%;
     
     --accent: 79 88% 62%;
-    --accent-foreground: 216 45% 11%;
+    --accent-foreground: 218 43% 14%;
     
-    --destructive: 0 84% 60%;
+    --destructive: 0 84% 60%; /* #EF4444 */
     --destructive-foreground: 0 0% 100%;
 
-    --border: 214 32% 91%; /* #E2E8F0 */
-    --input: 214 32% 91%; 
+    --border: 214 32% 85%; /* Renforcé pour Redmi 12C */
+    --input: 214 32% 85%; 
     --ring: 79 88% 62%;
     --radius: 0.75rem;
 
-    --sidebar-background: 216 45% 11%; /* #101B2B */
+    --sidebar-background: 218 43% 14%; /* #142033 */
     --sidebar-foreground: 210 40% 98%;
     --sidebar-primary: 79 88% 62%;
-    --sidebar-primary-foreground: 216 45% 11%;
+    --sidebar-primary-foreground: 218 43% 14%;
     --sidebar-accent: 216 43% 16%;
     --sidebar-accent-foreground: 79 88% 62%;
     --sidebar-border: 216 43% 20%;
@@ -46,36 +46,36 @@
   }
 
   .dark {
-    /* Palette Mode Sombre - Profondeur Elite */
+    /* Palette Mode Sombre - Officielle */
     --background: 221 48% 8%; /* #0B1220 */
     --foreground: 210 40% 98%; /* #F8FAFC */
     
-    --card: 216 45% 11%; /* #101B2B */
+    --card: 216 45% 12%; /* #111C2E */
     --card-foreground: 210 40% 98%;
     
     --popover: 218 45% 12%;
     --popover-foreground: 210 40% 98%;
     
     --primary: 79 88% 62%; /* #B8F34A */
-    --primary-foreground: 216 45% 11%;
+    --primary-foreground: 218 43% 14%;
     
     --secondary: 216 43% 16%; /* #17263A */
     --secondary-foreground: 210 40% 98%;
     
-    --muted: 217 19% 71%;
-    --muted-foreground: 217 19% 71%;
+    --muted: 218 20% 71%; /* #A8B3C5 */
+    --muted-foreground: 218 20% 71%;
     
     --accent: 79 88% 62%;
-    --accent-foreground: 216 45% 11%;
+    --accent-foreground: 218 43% 14%;
     
-    --border: 215 30% 25%; /* #2B3A50 */
-    --input: 215 30% 25%;
+    --border: 215 30% 24%; /* #2B3A50 */
+    --input: 215 30% 24%;
     --ring: 79 88% 62%;
 
     --sidebar-background: 221 43% 7%; /* #080F1B */
     --sidebar-foreground: 210 40% 98%;
     --sidebar-primary: 79 88% 62%;
-    --sidebar-primary-foreground: 216 45% 11%;
+    --sidebar-primary-foreground: 218 43% 14%;
     --sidebar-accent: 216 43% 16%;
     --sidebar-accent-foreground: 79 88% 62%;
     --sidebar-border: 216 43% 15%;

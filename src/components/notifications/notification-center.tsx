@@ -13,7 +13,8 @@ import {
   Clock,
   ExternalLink,
   RefreshCcw,
-  ShieldAlert
+  ShieldAlert,
+  Database
 } from "lucide-react";
 import { 
   DropdownMenu, 
@@ -62,7 +63,6 @@ export function NotificationCenter() {
     setLoading(true);
     setError(null);
 
-    // Using query on collection for specific user
     const q = query(
       collection(db, "notifications"),
       where("userId", "==", user.uid),
@@ -76,11 +76,11 @@ export function NotificationCenter() {
         setLoading(false);
         setError(null);
       },
-      (err) => {
+      (err: any) => {
         console.error("Firestore Error (Notifications):", err);
         setLoading(false);
         if (err.code === 'failed-precondition') {
-          setError("Indexation Firestore en cours. Patientez quelques instants.");
+          setError("INDEX_REQUIRED");
         } else {
           setError("Impossible de charger les notifications.");
         }
@@ -142,22 +142,22 @@ export function NotificationCenter() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="relative h-10 w-10 rounded-full hover:bg-slate-100 group transition-all">
-          <Bell className="h-5 w-5 text-slate-500 group-hover:text-emerald-600" />
+          <Bell className="h-5 w-5 text-slate-500 group-hover:text-primary" />
           {unreadCount > 0 && (
-            <span className="absolute top-2 right-2 h-4 min-w-[16px] px-1 bg-emerald-500 text-white rounded-full border-2 border-white flex items-center justify-center text-[8px] font-black animate-in zoom-in">
+            <span className="absolute top-2 right-2 h-4 min-w-[16px] px-1 bg-primary text-primary-foreground rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center text-[8px] font-black animate-in zoom-in">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-[380px] p-0 rounded-2xl shadow-2xl border-slate-200 overflow-hidden bg-white" align="end">
+      <DropdownMenuContent className="w-[380px] p-0 rounded-2xl shadow-2xl border-slate-200 overflow-hidden bg-white dark:bg-slate-900" align="end">
         <div className="p-4 bg-[#111C2E] text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="text-sm font-black uppercase tracking-tight italic">Alertes Système</span>
-            <Badge className="bg-emerald-500 text-white font-black text-[9px] h-5 border-none">{notifications.length}</Badge>
+            <Badge className="bg-primary text-primary-foreground font-black text-[9px] h-5 border-none">{notifications.length}</Badge>
           </div>
           <div className="flex gap-1">
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-white/50 hover:text-emerald-400 hover:bg-white/10" onClick={markAllAsRead} title="Tout lire">
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-white/50 hover:text-primary hover:bg-white/10" onClick={markAllAsRead} title="Tout lire">
               <CheckCheck className="h-4 w-4" />
             </Button>
             <Button variant="ghost" size="icon" className="h-8 w-8 text-white/50 hover:text-red-400 hover:bg-white/10" onClick={deleteAll} title="Nettoyer">
@@ -166,7 +166,7 @@ export function NotificationCenter() {
           </div>
         </div>
 
-        <div className="p-2 border-b bg-slate-50 flex items-center gap-2 overflow-x-auto scrollbar-none">
+        <div className="p-2 border-b bg-slate-50 dark:bg-slate-950 flex items-center gap-2 overflow-x-auto scrollbar-none">
           <Button 
             variant={filter === null ? "secondary" : "ghost"} 
             size="sm" 
@@ -189,13 +189,24 @@ export function NotificationCenter() {
         </div>
 
         <ScrollArea className="h-[400px]">
-          {error ? (
-              <div className="flex flex-col items-center justify-center h-[300px] p-8 text-center gap-4">
-                  <ShieldAlert className="h-10 w-10 text-orange-400" />
-                  <div className="space-y-1">
-                      <p className="text-xs font-black uppercase text-slate-900">{error}</p>
-                      <p className="text-[10px] text-slate-500 font-medium">L'indexation peut prendre quelques minutes après une mise à jour système.</p>
+          {error === "INDEX_REQUIRED" ? (
+              <div className="flex flex-col items-center justify-center h-[350px] p-8 text-center gap-6">
+                  <Database className="h-12 w-12 text-orange-400 animate-pulse" />
+                  <div className="space-y-2">
+                      <p className="text-sm font-black uppercase text-slate-900 dark:text-white leading-tight">Indexation Firestore Recommandée</p>
+                      <p className="text-[10px] text-slate-500 font-bold leading-relaxed">
+                        Pour trier vos alertes par date, Firebase doit construire un index. <br/>
+                        <span className="text-primary font-black uppercase">Veuillez cliquer sur le lien bleu dans votre console Firebase</span> ou patienter 5 minutes si vous l'avez déjà fait.
+                      </p>
                   </div>
+                  <Button variant="default" size="sm" onClick={() => fetchNotifications()} className="h-10 text-[10px] font-black uppercase tracking-widest gap-2 px-8">
+                      <RefreshCcw className="h-4 w-4" /> Re-synchroniser
+                  </Button>
+              </div>
+          ) : error ? (
+              <div className="flex flex-col items-center justify-center h-[300px] p-8 text-center gap-4">
+                  <ShieldAlert className="h-10 w-10 text-destructive" />
+                  <p className="text-xs font-black uppercase">{error}</p>
                   <Button variant="outline" size="sm" onClick={() => fetchNotifications()} className="h-8 text-[9px] font-black uppercase tracking-widest gap-2">
                       <RefreshCcw className="h-3 w-3" /> Réessayer
                   </Button>
@@ -206,8 +217,8 @@ export function NotificationCenter() {
                 <div 
                   key={n.id} 
                   className={cn(
-                    "p-4 border-b border-slate-100 last:border-0 flex gap-4 hover:bg-slate-50 transition-colors group relative cursor-pointer",
-                    !n.read && "bg-emerald-50/30 border-l-4 border-l-emerald-500"
+                    "p-4 border-b border-slate-100 dark:border-slate-800 last:border-0 flex gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors group relative cursor-pointer",
+                    !n.read && "bg-primary/5 border-l-4 border-l-primary"
                   )}
                   onClick={() => markAsRead(n.id)}
                 >
@@ -216,7 +227,7 @@ export function NotificationCenter() {
                   </div>
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className={cn("text-xs font-black uppercase tracking-tight truncate", !n.read ? "text-[#111C2E]" : "text-slate-500")}>
+                      <p className={cn("text-xs font-black uppercase tracking-tight truncate", !n.read ? "text-[#111C2E] dark:text-white" : "text-slate-500")}>
                         {n.title}
                       </p>
                       <span className="text-[8px] font-bold text-slate-400 whitespace-nowrap flex items-center gap-1">
@@ -224,13 +235,13 @@ export function NotificationCenter() {
                         {n.createdAt ? formatDistanceToNow(n.createdAt.toDate(), { addSuffix: true, locale: fr }) : 'Maintenant'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-600 leading-relaxed line-clamp-2">
+                    <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-2">
                       {n.message}
                     </p>
                     {n.link && (
                       <Link 
                         href={n.link} 
-                        className="text-[9px] font-black text-emerald-600 uppercase flex items-center gap-1 hover:underline pt-1"
+                        className="text-[9px] font-black text-primary uppercase flex items-center gap-1 hover:underline pt-1"
                       >
                         Voir le dossier <ExternalLink className="h-2.5 w-2.5" />
                       </Link>
@@ -259,8 +270,8 @@ export function NotificationCenter() {
         </ScrollArea>
 
         {notifications.length > 0 && !error && (
-          <div className="p-2 border-t bg-slate-50">
-            <Button variant="ghost" className="w-full h-8 text-[9px] font-black uppercase tracking-widest text-slate-400 hover:text-emerald-600">
+          <div className="p-2 border-t bg-slate-50 dark:bg-slate-950">
+            <Button variant="ghost" className="w-full h-8 text-[9px] font-black uppercase tracking-widest text-slate-400 hover:text-primary">
               Fermer le centre
             </Button>
           </div>
