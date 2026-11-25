@@ -5,31 +5,29 @@
 
 @layer base {
   :root {
-    /* MODE CLAIR - Spécifications Utilisateur */
     --background: 225 40% 97%; /* #F4F6FA */
     --foreground: 216 43% 14%; /* #142033 */
     --card: 0 0% 100%; /* #FFFFFF */
     --card-foreground: 216 43% 14%;
     --popover: 0 0% 100%;
     --popover-foreground: 216 43% 14%;
-    --primary: 84 81% 44%; /* #84CC16 - Vert Focus Clair */
+    --primary: 84 81% 44%; /* #84CC16 */
     --primary-foreground: 210 40% 98%;
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 216 43% 14%;
     --muted: 210 40% 96.1%;
-    --muted-foreground: 215 16% 47%; /* #64748B */
+    --muted-foreground: 215 16% 47%;
     --accent: 79 88% 62%; /* #B8F34A */
     --accent-foreground: 216 43% 14%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
     --border: 214 32% 91%; /* #E2E8F0 */
-    --input: 0 0% 100%; /* #FFFFFF */
+    --input: 0 0% 100%;
     --ring: 84 81% 44%;
     --radius: 1rem;
   }
 
   .dark {
-    /* MODE SOMBRE - Spécifications Utilisateur */
     --background: 222 47% 7%; /* #0B1220 */
     --foreground: 210 40% 98%; /* #F8FAFC */
     --card: 217 44% 12%; /* #111C2E */
@@ -37,11 +35,11 @@
     --popover: 217 44% 12%;
     --popover-foreground: 210 40% 98%;
     --primary: 79 88% 62%; /* #B8F34A */
-    --primary-foreground: 216 43% 14%; /* #142033 */
+    --primary-foreground: 216 43% 14%;
     --secondary: 217 33% 17%;
     --secondary-foreground: 210 40% 98%;
     --muted: 217 33% 17%;
-    --muted-foreground: 218 21% 72%; /* #A8B3C5 */
+    --muted-foreground: 218 21% 72%;
     --accent: 79 88% 62%;
     --accent-foreground: 216 43% 14%;
     --destructive: 0 62.8% 30.6%;
@@ -53,30 +51,18 @@
 }
 
 @layer base {
-  * {
-    @apply border-border;
-  }
-  body {
-    @apply bg-background text-foreground font-sans antialiased;
-  }
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground font-sans antialiased; }
 }
 
 @layer components {
   .elite-input {
-    @apply bg-input border border-border focus-visible:ring-2 focus-visible:ring-ring rounded-2xl h-12 text-sm text-foreground placeholder:text-muted-foreground transition-all font-bold shadow-sm;
+    @apply bg-input border-2 border-border focus-visible:ring-2 focus-visible:ring-ring rounded-2xl h-12 text-sm text-foreground placeholder:text-muted-foreground transition-all font-bold shadow-sm;
   }
   
-  .glass-card {
-    @apply bg-card backdrop-blur-xl border border-border shadow-2xl;
-  }
+  .glass-card { @apply bg-card backdrop-blur-xl border border-border shadow-2xl; }
 
-  .scrollbar-premium::-webkit-scrollbar {
-    width: 6px;
-  }
-  .scrollbar-premium::-webkit-scrollbar-track {
-    @apply bg-transparent;
-  }
-  .scrollbar-premium::-webkit-scrollbar-thumb {
-    @apply bg-slate-500/20 rounded-full hover:bg-slate-500/30 transition-colors;
-  }
+  .scrollbar-premium::-webkit-scrollbar { width: 6px; }
+  .scrollbar-premium::-webkit-scrollbar-track { @apply bg-transparent; }
+  .scrollbar-premium::-webkit-scrollbar-thumb { @apply bg-slate-500/20 rounded-full hover:bg-slate-500/30 transition-colors; }
 }

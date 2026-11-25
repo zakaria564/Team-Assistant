@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -26,7 +27,9 @@ import {
     Stethoscope,
     ShieldAlert,
     Activity,
-    ExternalLink
+    ExternalLink,
+    MapPin,
+    Globe
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -95,7 +98,6 @@ export default function PlayerDetailPage(props: PageProps) {
 
   return (
     <div className="space-y-10 animate-in fade-in duration-500 max-w-6xl mx-auto">
-      {/* Action Bar */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-6">
           <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-2xl bg-white/5 border border-white/5 h-12 w-12 hover:bg-white/10">
@@ -105,7 +107,7 @@ export default function PlayerDetailPage(props: PageProps) {
             <h1 className="text-4xl font-black uppercase tracking-tighter italic text-white leading-none">Profil Athlète</h1>
             <div className="flex items-center gap-3 mt-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">
                 <div className="h-2 w-2 rounded-full bg-primary" />
-                Dossier technique : {player.id.substring(0, 8)}
+                Dossier : {player.professionalId || player.id.substring(0, 8)}
             </div>
           </div>
         </div>
@@ -120,7 +122,6 @@ export default function PlayerDetailPage(props: PageProps) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">
-        {/* Profile Card */}
         <div className="lg:col-span-1 space-y-6">
             <Card className="border-none shadow-2xl overflow-hidden rounded-[48px] bg-[#111C2E]">
                 <CardContent className="pt-12 flex flex-col items-center gap-8">
@@ -137,7 +138,7 @@ export default function PlayerDetailPage(props: PageProps) {
                         </div>
                     </div>
                     <div className="text-center space-y-3 pb-10">
-                        <h2 className="text-3xl font-black uppercase tracking-tighter italic text-white leading-none">{player.name}</h2>
+                        <h2 className="text-3xl font-black uppercase tracking-tighter italic text-white leading-none">{player.firstName} {player.name}</h2>
                         <Badge className="bg-primary/10 text-primary border-none text-[10px] font-black tracking-[0.3em] uppercase py-1.5 px-6">
                             STATUT: {player.status}
                         </Badge>
@@ -154,7 +155,6 @@ export default function PlayerDetailPage(props: PageProps) {
             </div>
         </div>
 
-        {/* Content Tabs */}
         <div className="lg:col-span-3">
             <Tabs defaultValue="sportif" className="w-full">
                 <TabsList className="grid w-full grid-cols-4 h-16 bg-[#111C2E] p-2 rounded-[32px] mb-10 border border-white/5">
@@ -169,9 +169,8 @@ export default function PlayerDetailPage(props: PageProps) {
                         <DetailItem icon={Shield} label="Catégorie Assignée" value={player.category} />
                         <DetailItem icon={Star} label="Poste Principal" value={player.positionMain} />
                         <DetailItem icon={Shirt} label="Poste Secondaire" value={player.positionSecondary || '--'} />
-                        <DetailItem icon={ClipboardList} label="Entraîneur Responsable" value={player.coachName || 'Non assigné'} />
                         <DetailItem icon={FileText} label="Numéro de Licence" value={player.licenseNumber} />
-                        <DetailItem icon={Cake} label="Date d'inscription" value={player.registrationDate} />
+                        <DetailItem icon={CalendarIcon} label="Date d'inscription" value={player.registrationDate} />
                     </div>
                 </TabsContent>
 
@@ -208,11 +207,13 @@ export default function PlayerDetailPage(props: PageProps) {
                     <div className="grid sm:grid-cols-2 gap-6">
                         <DetailItem icon={VenetianMask} label="Genre" value={player.gender} />
                         <DetailItem icon={Cake} label="Date de naissance" value={player.birthDate} />
-                        <DetailItem icon={Flag} label="Nationalité" value={player.nationality} />
+                        <DetailItem icon={Globe} label="Nationalité" value={player.nationality} />
                         <DetailItem icon={Home} label="Lieu de naissance" value={player.birthPlace} />
+                        <DetailItem icon={Fingerprint} label="N° CIN / ID" value={player.cin} />
+                        <DetailItem icon={Phone} label="Téléphone Mobile" value={player.phone} />
                         <div className="sm:col-span-2">
                              <DetailItem 
-                                icon={Home} 
+                                icon={MapPin} 
                                 label="Adresse de résidence" 
                                 value={`${player.address || ''}, ${player.city || ''}`} 
                                 href={player.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${player.address} ${player.city}`)}` : undefined}
@@ -227,6 +228,7 @@ export default function PlayerDetailPage(props: PageProps) {
                         <DetailItem icon={VenetianMask} label="Lien de parenté" value={player.tutorRelation} />
                         <DetailItem icon={Phone} label="Téléphone Tuteur" value={player.tutorPhone} href={player.tutorPhone ? `tel:${player.tutorPhone}` : undefined} />
                         <DetailItem icon={Mail} label="Email Tuteur" value={player.tutorEmail} href={player.tutorEmail ? `mailto:${player.tutorEmail}` : undefined} />
+                        <DetailItem icon={Fingerprint} label="CIN du Tuteur" value={player.tutorCin} />
                     </div>
                 </TabsContent>
             </Tabs>
