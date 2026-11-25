@@ -1,8 +1,9 @@
+
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, collection, query, where, onSnapshot } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { 
     Loader2, 
@@ -29,14 +30,22 @@ import {
     Globe, 
     Calendar as CalendarIcon, 
     Ruler, 
-    Weight 
+    Weight,
+    Wallet,
+    CreditCard,
+    TrendingUp,
+    PlusCircle,
+    MoreHorizontal
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 
 const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { icon: any, label: string, value?: string | number, href?: string, variant?: "default" | "medical" }) => (
   <div className={cn(
@@ -72,20 +81,40 @@ export default function PlayerDetailPage(props: PageProps) {
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
   const [player, setPlayer] = useState<any>(null);
+  const [payments, setPayments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!playerId || loadingUser) return;
-    const fetchPlayer = async () => {
-      setLoading(true);
-      try {
-        const snap = await getDoc(doc(db, "players", playerId));
-        if (snap.exists()) setPlayer({ id: snap.id, ...snap.data() });
-        else router.push('/dashboard/players');
-      } catch (e) { console.error(e); } finally { setLoading(false); }
-    };
-    fetchPlayer();
-  }, [playerId, router, loadingUser]);
+    if (!playerId || loadingUser || !user) return;
+    
+    // Fetch Player Info
+    const unsubPlayer = onSnapshot(doc(db, "players", playerId), (snap) => {
+      if (snap.exists()) setPlayer({ id: snap.id, ...snap.data() });
+      else router.push('/dashboard/players');
+      setLoading(false);
+    });
+
+    // Fetch Player Finances
+    const qPayments = query(collection(db, "payments"), where("playerId", "==", playerId), where("userId", "==", user.uid));
+    const unsubPayments = onSnapshot(qPayments, (snap) => {
+        const data = snap.docs.map(d => {
+            const p = d.data();
+            const paid = p.transactions?.reduce((sum: number, t: any) => sum + (parseFloat(t.amount?.toString() || "0")), 0) || 0;
+            return { id: d.id, ...p, amountPaid: paid, amountRemaining: Math.max(0, (p.totalAmount || 0) - paid) };
+        });
+        // Sort: Registration first, then date
+        setPayments(data.sort((a, b) => (a.type === 'registration' ? -1 : 1)));
+    });
+
+    return () => { unsubPlayer(); unsubPayments(); };
+  }, [playerId, router, loadingUser, user]);
+
+  const financialStats = useMemo(() => {
+      const totalExpected = payments.reduce((sum, p) => sum + (p.totalAmount || 0), 0);
+      const totalPaid = payments.reduce((sum, p) => sum + (p.amountPaid || 0), 0);
+      const remaining = Math.max(0, totalExpected - totalPaid);
+      return { totalExpected, totalPaid, remaining };
+  }, [payments]);
 
   if (loading || loadingUser) return (
     <div className="flex flex-col items-center justify-center py-40">
@@ -146,19 +175,38 @@ export default function PlayerDetailPage(props: PageProps) {
                 </CardContent>
             </Card>
 
-            <div className="bg-[#B8F34A] p-8 rounded-[40px] shadow-2xl shadow-primary/20 flex items-center justify-between text-[#0B1220]">
-                <div className="space-y-1">
-                    <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Pied Préféré</span>
-                    <p className="text-2xl font-black italic leading-none">{player.preferredFoot || 'DROIT'}</p>
+            <div className="bg-[#111C2E] p-8 rounded-[40px] border border-white/5 space-y-6">
+                <div className="flex items-center gap-3">
+                    <div className="h-8 w-8 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500">
+                        <TrendingUp className="h-4 w-4" />
+                    </div>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">BILAN FINANCIER</span>
                 </div>
-                <Activity className="h-10 w-10 opacity-30" />
+                <div className="space-y-4">
+                    <div className="flex justify-between items-end">
+                        <span className="text-[9px] font-bold text-slate-500 uppercase">Total Versé</span>
+                        <span className="text-xl font-black text-white italic">{financialStats.totalPaid} DH</span>
+                    </div>
+                    <div className="flex justify-between items-end">
+                        <span className="text-[9px] font-bold text-slate-500 uppercase">Reste à payer</span>
+                        <span className={cn("text-xl font-black italic", financialStats.remaining > 0 ? "text-red-500" : "text-emerald-500")}>
+                            {financialStats.remaining} DH
+                        </span>
+                    </div>
+                </div>
+                {financialStats.remaining > 0 && (
+                    <Button asChild className="w-full bg-red-600 hover:bg-red-700 h-12 rounded-2xl font-black uppercase text-[10px] tracking-widest">
+                        <Link href={`/dashboard/payments/add?playerId=${player.id}`}>RÉGLER LE SOLDE</Link>
+                    </Button>
+                )}
             </div>
         </div>
 
         <div className="lg:col-span-3">
             <Tabs defaultValue="sportif" className="w-full">
-                <TabsList className="grid w-full grid-cols-4 h-16 bg-[#111C2E] p-2 rounded-[32px] mb-10 border border-white/5">
+                <TabsList className="grid w-full grid-cols-5 h-16 bg-[#111C2E] p-2 rounded-[32px] mb-10 border border-white/5 overflow-x-auto">
                     <TabsTrigger value="sportif" className="rounded-2xl font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-primary data-[state=active]:text-[#0B1220]">Sportif</TabsTrigger>
+                    <TabsTrigger value="finances" className="rounded-2xl font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-[#B8F34A] data-[state=active]:text-[#0B1220]">Finances</TabsTrigger>
                     <TabsTrigger value="medical" className="rounded-2xl font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-red-500 data-[state=active]:text-white">Médical</TabsTrigger>
                     <TabsTrigger value="civil" className="rounded-2xl font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-white data-[state=active]:text-[#0B1220]">Identité</TabsTrigger>
                     <TabsTrigger value="legal" className="rounded-2xl font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-white data-[state=active]:text-[#0B1220]">Tuteur</TabsTrigger>
@@ -171,6 +219,93 @@ export default function PlayerDetailPage(props: PageProps) {
                         <DetailItem icon={Shirt} label="Poste Secondaire" value={player.positionSecondary || '--'} />
                         <DetailItem icon={FileText} label="Numéro de Licence" value={player.licenseNumber} />
                         <DetailItem icon={CalendarIcon} label="Date d'inscription" value={player.registrationDate} />
+                        <DetailItem icon={Activity} label="Pied Préféré" value={player.preferredFoot} />
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="finances" className="space-y-8 outline-none">
+                    <div className="bg-[#111C2E] rounded-[32px] border border-white/5 overflow-hidden">
+                        <div className="p-8 border-b border-white/5 flex items-center justify-between">
+                            <div>
+                                <h3 className="text-xl font-black text-white uppercase italic tracking-tighter">Grand Livre Auxiliaire</h3>
+                                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Historique des engagements et règlements</p>
+                            </div>
+                            <Button asChild className="bg-primary/10 text-primary hover:bg-primary/20 h-10 px-6 rounded-xl font-black uppercase text-[10px]">
+                                <Link href={`/dashboard/payments/add?playerId=${player.id}`}><PlusCircle className="h-4 w-4 mr-2" /> Nouvel encaissement</Link>
+                            </Button>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <Table>
+                                <TableHeader className="bg-[#17263A] border-none">
+                                    <TableRow className="border-none hover:bg-[#17263A]">
+                                        <TableHead className="pl-8 text-slate-400">TYPE / DÉSIGNATION</TableHead>
+                                        <TableHead className="text-slate-400">DATE</TableHead>
+                                        <TableHead className="text-right text-slate-400">MONTANT DÛ</TableHead>
+                                        <TableHead className="text-right text-slate-400">RESTANT</TableHead>
+                                        <TableHead className="text-center text-slate-400">STATUT</TableHead>
+                                        <TableHead className="pr-8 text-right text-slate-400">ACTIONS</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {payments.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell colSpan={6} className="h-32 text-center text-slate-500 font-bold italic">Aucune donnée financière enregistrée.</TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        payments.map((p) => (
+                                            <TableRow key={p.id} className="border-white/5 hover:bg-white/5 h-20">
+                                                <TableCell className="pl-8">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className={cn(
+                                                            "h-8 w-8 rounded-lg flex items-center justify-center",
+                                                            p.type === 'registration' ? "bg-primary/10 text-primary" : "bg-accent/10 text-accent"
+                                                        )}>
+                                                            {p.type === 'registration' ? <CreditCard className="h-4 w-4" /> : <Wallet className="h-4 w-4" />}
+                                                        </div>
+                                                        <div className="flex flex-col">
+                                                            <span className="text-[10px] font-black text-white uppercase">{p.description}</span>
+                                                            <span className="text-[8px] font-bold text-slate-500 uppercase tracking-widest">{p.type === 'registration' ? 'INSCRIPTION' : 'COTISATION'}</span>
+                                                        </div>
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell className="text-slate-400 text-xs font-mono">
+                                                    {p.createdAt?.toDate ? format(p.createdAt.toDate(), "dd/MM/yyyy") : '---'}
+                                                </TableCell>
+                                                <TableCell className="text-right text-white font-black text-xs">{p.totalAmount.toFixed(2)} DH</TableCell>
+                                                <TableCell className="text-right">
+                                                    <span className={cn("text-xs font-black", p.amountRemaining > 0 ? "text-red-500" : "text-emerald-500")}>
+                                                        {p.amountRemaining.toFixed(2)} DH
+                                                    </span>
+                                                </TableCell>
+                                                <TableCell className="text-center">
+                                                    <Badge className={cn("text-[8px] font-black uppercase px-2", getBadgeClass(p.status))}>{p.status}</Badge>
+                                                </TableCell>
+                                                <TableCell className="pr-8 text-right">
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-white/10"><MoreHorizontal className="h-4 w-4 text-slate-400" /></Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end" className="bg-[#111C2E] border-white/10 rounded-xl">
+                                                            <DropdownMenuItem asChild className="focus:bg-primary/10 focus:text-primary cursor-pointer">
+                                                                <Link href={`/dashboard/payments/${p.id}`}>Voir détails</Link>
+                                                            </DropdownMenuItem>
+                                                            {p.status !== 'Payé' && (
+                                                                <DropdownMenuItem asChild className="focus:bg-primary/10 focus:text-primary cursor-pointer font-black">
+                                                                    <Link href={`/dashboard/payments/${p.id}/edit`}>Encaisser versement</Link>
+                                                                </DropdownMenuItem>
+                                                            )}
+                                                            <DropdownMenuItem asChild className="focus:bg-primary/10 focus:text-primary cursor-pointer">
+                                                                <Link href={`/dashboard/payments/${p.id}/receipt`}>Générer reçu PDF</Link>
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </div>
                     </div>
                 </TabsContent>
 
@@ -241,3 +376,13 @@ export default function PlayerDetailPage(props: PageProps) {
     </div>
   );
 }
+
+const getBadgeClass = (status?: string) => {
+     switch (status) {
+        case 'Payé': return 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20';
+        case 'Partiel': return 'bg-orange-500/10 text-orange-500 border-orange-500/20';
+        case 'En attente': return 'bg-slate-500/10 text-slate-400 border-slate-500/20';
+        case 'En retard': return 'bg-red-500/10 text-red-500 border-red-500/20';
+        default: return '';
+    }
+};
