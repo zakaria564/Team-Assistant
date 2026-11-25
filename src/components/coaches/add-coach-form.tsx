@@ -171,7 +171,14 @@ export function AddCoachForm({ coach }: { coach?: any }) {
     stopCamera();
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facingMode } } });
-        if (videoRef.current) { videoRef.current.srcObject = stream; await videoRef.current.play(); }
+        if (videoRef.current) { 
+            videoRef.current.srcObject = stream; 
+            try {
+                await videoRef.current.play(); 
+            } catch (playError) {
+                console.warn("Camera play interrupted:", playError);
+            }
+        }
     } catch (e) { console.error(e); }
   }, [facingMode, stopCamera]);
 

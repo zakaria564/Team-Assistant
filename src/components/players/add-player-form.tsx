@@ -245,7 +245,15 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: AddPlay
     stopCamera();
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facingMode } } });
-        if (videoRef.current) { videoRef.current.srcObject = stream; await videoRef.current.play(); }
+        if (videoRef.current) { 
+            videoRef.current.srcObject = stream;
+            // Catch play interruptions
+            try {
+                await videoRef.current.play();
+            } catch (playError) {
+                console.warn("Video play interrupted:", playError);
+            }
+        }
     } catch (e) { console.error(e); }
   }, [facingMode, stopCamera]);
 
