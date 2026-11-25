@@ -1,4 +1,3 @@
-
 "use client";
 
 import { RegistrationWizard } from "@/components/players/registration-wizard";
@@ -23,7 +22,7 @@ export default function AddPlayerPage() {
         <div>
             <h1 className="text-4xl font-black uppercase tracking-tighter italic text-white leading-none">Nouvelle Inscription</h1>
             <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 mt-2">
-                Parcours sécurisé : Administratif > Financier > Validation
+                Parcours sécurisé : Administratif → Financier → Validation
             </p>
         </div>
       </div>
