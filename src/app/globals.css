@@ -23,7 +23,7 @@
     --border: 214 32% 91%;
     --input: 214 32% 91%;
     --ring: 79 88% 62%;
-    --radius: 0.75rem;
+    --radius: 1rem;
   }
 
   .dark {
@@ -54,16 +54,24 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground font-body antialiased;
+    @apply bg-[#0B1220] text-foreground font-sans antialiased;
   }
 }
 
 @layer components {
-  .sidebar-item-active {
-    @apply bg-white/5 text-white font-bold border-l-4 border-primary pl-3;
+  .sidebar-active-indicator {
+    @apply absolute left-0 w-1.5 h-8 bg-[#B8F34A] rounded-r-full;
   }
   
   .glass-card {
     @apply bg-card border-none shadow-xl;
+  }
+
+  .status-pill-green {
+    @apply bg-white border border-[#B8F34A] text-[#B8F34A] font-bold px-3 py-1 rounded-full text-[10px] uppercase;
+  }
+
+  .phone-pill {
+    @apply bg-[#111C2E] text-white px-4 py-1.5 rounded-full font-bold text-xs tracking-wider;
   }
 }

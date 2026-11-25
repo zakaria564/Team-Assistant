@@ -43,24 +43,18 @@ export function SidebarNav({ onLinkClick }: SidebarNavProps) {
         { href: "/dashboard/salaries", label: "Salaires Staff", icon: Banknote },
         { href: "/dashboard/reports", label: "Rapports", icon: FileText },
       ]
-    },
-    {
-      title: "ADMIN",
-      links: [
-        { href: "/dashboard/settings", label: "Paramètres", icon: Settings },
-      ]
     }
   ];
 
   return (
-    <nav className="space-y-8 px-4">
+    <nav className="space-y-8 px-6">
       {groups.map((group, idx) => (
-        <div key={idx} className="space-y-2">
-          <div className="flex items-center justify-between px-3 mb-4">
-            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">
+        <div key={idx} className="space-y-3">
+          <div className="flex items-center justify-between px-2 mb-2">
+            <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-[#64748B]">
               {group.title}
             </h4>
-            <ChevronDown className="h-3 w-3 text-slate-600" />
+            <ChevronDown className="h-3 w-3 text-[#64748B]/50" />
           </div>
           <div className="space-y-1">
             {group.links.map((link) => {
@@ -71,14 +65,15 @@ export function SidebarNav({ onLinkClick }: SidebarNavProps) {
                   href={link.href}
                   onClick={onLinkClick}
                   className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all group",
+                    "flex items-center gap-4 px-4 py-3 rounded-2xl transition-all group relative overflow-hidden",
                     isActive 
-                      ? "sidebar-item-active" 
-                      : "text-slate-400 hover:text-white hover:bg-white/5"
+                      ? "bg-white/5 text-white shadow-lg" 
+                      : "text-[#64748B] hover:text-white hover:bg-white/5"
                   )}
                 >
-                  <link.icon className={cn("h-4 w-4 shrink-0", isActive ? "text-primary" : "group-hover:text-primary")} />
-                  <span className="text-sm font-medium tracking-tight">
+                  {isActive && <div className="absolute left-0 w-1 h-6 bg-[#B8F34A] rounded-r-full" />}
+                  <link.icon className={cn("h-5 w-5 shrink-0 transition-colors", isActive ? "text-[#B8F34A]" : "group-hover:text-[#B8F34A]")} />
+                  <span className="text-[13px] font-bold tracking-tight uppercase">
                     {link.label}
                   </span>
                 </Link>
