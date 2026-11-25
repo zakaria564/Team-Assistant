@@ -360,21 +360,32 @@ export function AddPlayerForm({ player }: { player?: any }) {
 
                   <div className="space-y-8">
                       <FormSectionTitle title="II. Parcours Sportif" icon={Activity} />
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                           <FormField control={form.control} name="category" render={({ field }) => (
                             <FormItem>
                                 <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Catégorie</FormLabel>
                                 <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="elite-input font-black text-primary"><SelectValue placeholder="Suggest..." /></SelectTrigger></FormControl><SelectContent>{playerCategories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}</SelectContent></Select>
                             </FormItem>
                           )} />
+                          <FormField control={form.control} name="status" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Statut</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="elite-input font-bold"><SelectValue /></SelectTrigger></FormControl><SelectContent>{playerStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
+                            </FormItem>
+                          )} />
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                           <FormField control={form.control} name="positionMain" render={({ field }) => (
                             <FormItem>
                                 <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Poste Principal</FormLabel>
                                 <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="elite-input font-bold"><SelectValue placeholder="Choisir..." /></SelectTrigger></FormControl><SelectContent>{playerPositions.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select>
                             </FormItem>
                           )} />
-                          <FormField control={form.control} name="number" render={({ field }) => (
-                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">N° de Maillot</FormLabel><FormControl><Input type="number" {...field} className="elite-input font-black italic text-xl" /></FormControl></FormItem>
+                          <FormField control={form.control} name="positionSecondary" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Poste Secondaire</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="elite-input font-bold"><SelectValue placeholder="Choisir..." /></SelectTrigger></FormControl><SelectContent>{playerPositions.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select>
+                            </FormItem>
                           )} />
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
@@ -384,14 +395,11 @@ export function AddPlayerForm({ player }: { player?: any }) {
                                 <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="elite-input font-bold"><SelectValue /></SelectTrigger></FormControl><SelectContent>{feetOptions.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent></Select>
                             </FormItem>
                           )} />
+                          <FormField control={form.control} name="number" render={({ field }) => (
+                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">N° de Maillot</FormLabel><FormControl><Input type="number" {...field} className="elite-input font-black italic text-xl" /></FormControl></FormItem>
+                          )} />
                           <FormField control={form.control} name="licenseNumber" render={({ field }) => (
                             <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Numéro de Licence</FormLabel><FormControl><Input {...field} className="elite-input font-mono" /></FormControl></FormItem>
-                          )} />
-                          <FormField control={form.control} name="status" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Statut</FormLabel>
-                                <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="elite-input font-bold"><SelectValue /></SelectTrigger></FormControl><SelectContent>{playerStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
-                            </FormItem>
                           )} />
                       </div>
                   </div>
@@ -451,6 +459,9 @@ export function AddPlayerForm({ player }: { player?: any }) {
                           )} />
                           <FormField control={form.control} name="tutorEmail" render={({ field }) => (
                             <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Email Tuteur</FormLabel><FormControl><Input type="email" {...field} className="elite-input" /></FormControl></FormItem>
+                          )} />
+                          <FormField control={form.control} name="tutorCin" render={({ field }) => (
+                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">CIN du Tuteur</FormLabel><FormControl><Input {...field} className="elite-input" /></FormControl></FormItem>
                           )} />
                       </div>
                   </div>
