@@ -1,85 +1,51 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    /* Palette Mode Clair - Officielle */
-    --background: 220 33% 97%; /* #F4F6FA */
-    --foreground: 218 43% 14%; /* #142033 */
-    
-    --card: 0 0% 100%; /* #FFFFFF */
-    --card-foreground: 218 43% 14%;
-    
+    --background: 220 33% 98%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 218 43% 14%;
-    
-    --primary: 79 88% 62%; /* #B8F34A - Vert électrique */
-    --primary-foreground: 218 43% 14%; /* Texte sombre sur bouton vert */
-    
-    --secondary: 213 29% 94%; /* #EDF1F6 */
-    --secondary-foreground: 218 43% 14%;
-    
-    --muted: 215 16% 47%; /* #64748B */
+    --popover-foreground: 222 47% 11%;
+    --primary: 79 88% 62%;
+    --primary-foreground: 222 47% 11%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 210 40% 96%;
     --muted-foreground: 215 16% 47%;
-    
     --accent: 79 88% 62%;
-    --accent-foreground: 218 43% 14%;
-    
-    --destructive: 0 84% 60%; /* #EF4444 */
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 214 32% 85%; /* Renforcé pour Redmi 12C */
-    --input: 214 32% 85%; 
+    --accent-foreground: 222 47% 11%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
     --ring: 79 88% 62%;
     --radius: 0.75rem;
-
-    --sidebar-background: 218 43% 14%; /* #142033 */
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 79 88% 62%;
-    --sidebar-primary-foreground: 218 43% 14%;
-    --sidebar-accent: 216 43% 16%;
-    --sidebar-accent-foreground: 79 88% 62%;
-    --sidebar-border: 216 43% 20%;
-    --sidebar-ring: 79 88% 62%;
   }
 
   .dark {
-    /* Palette Mode Sombre - Officielle */
     --background: 221 48% 8%; /* #0B1220 */
-    --foreground: 210 40% 98%; /* #F8FAFC */
-    
+    --foreground: 210 40% 98%;
     --card: 216 45% 12%; /* #111C2E */
     --card-foreground: 210 40% 98%;
-    
-    --popover: 218 45% 12%;
+    --popover: 216 45% 12%;
     --popover-foreground: 210 40% 98%;
-    
     --primary: 79 88% 62%; /* #B8F34A */
-    --primary-foreground: 218 43% 14%;
-    
-    --secondary: 216 43% 16%; /* #17263A */
+    --primary-foreground: 221 48% 8%;
+    --secondary: 216 43% 16%;
     --secondary-foreground: 210 40% 98%;
-    
-    --muted: 218 20% 71%; /* #A8B3C5 */
+    --muted: 216 43% 16%;
     --muted-foreground: 218 20% 71%;
-    
     --accent: 79 88% 62%;
-    --accent-foreground: 218 43% 14%;
-    
-    --border: 215 30% 24%; /* #2B3A50 */
+    --accent-foreground: 221 48% 8%;
+    --destructive: 0 62% 30%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 215 30% 24%;
     --input: 215 30% 24%;
     --ring: 79 88% 62%;
-
-    --sidebar-background: 221 43% 7%; /* #080F1B */
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 79 88% 62%;
-    --sidebar-primary-foreground: 218 43% 14%;
-    --sidebar-accent: 216 43% 16%;
-    --sidebar-accent-foreground: 79 88% 62%;
-    --sidebar-border: 216 43% 15%;
-    --sidebar-ring: 79 88% 62%;
   }
 }
 
@@ -93,18 +59,11 @@
 }
 
 @layer components {
+  .sidebar-item-active {
+    @apply bg-white/5 text-white font-bold border-l-4 border-primary pl-3;
+  }
+  
   .glass-card {
-    @apply bg-card border-2 border-border shadow-md;
-  }
-
-  .scrollbar-premium::-webkit-scrollbar {
-    width: 5px;
-    height: 5px;
-  }
-  .scrollbar-premium::-webkit-scrollbar-track {
-    @apply bg-transparent;
-  }
-  .scrollbar-premium::-webkit-scrollbar-thumb {
-    @apply bg-muted/30 rounded-full hover:bg-primary;
+    @apply bg-card border-none shadow-xl;
   }
 }

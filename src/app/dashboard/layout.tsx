@@ -14,9 +14,8 @@ import {
   Menu, 
   Search, 
   Plus, 
-  ChevronLeft, 
-  LayoutDashboard,
-  Shield
+  ChevronRight,
+  LogOut
 } from "lucide-react";
 import {
   Sheet,
@@ -25,159 +24,132 @@ import {
 } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { signOut } from "firebase/auth";
 
 export default function DashboardAppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [user, loadingUser] = useAuthState(auth);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [clubName, setClubName] = useState("Team Manager Pro");
-  const [clubLogoUrl, setClubLogoUrl] = useState<string | null>(null);
+  const [user] = useAuthState(auth);
+  const router = useRouter();
+  const [clubName, setClubName] = useState("TEAM MANAGER");
   const pathname = usePathname();
 
   useEffect(() => {
     if (!user) return;
     const unsubscribe = onSnapshot(doc(db, "clubs", user.uid), (docSnap) => {
       if (docSnap.exists()) {
-        const data = docSnap.data();
-        setClubName(data.clubName || "Team Manager Pro");
-        setClubLogoUrl(data.logoUrl || null);
+        setClubName(docSnap.data().clubName || "TEAM MANAGER");
       }
     });
     return () => unsubscribe();
   }, [user]);
 
-  const getPageTitle = () => {
-    const segments = pathname.split('/').filter(Boolean);
-    if (segments.length <= 1) return "Tableau de bord";
-    const last = segments[segments.length - 1];
-    const titles: Record<string, string> = {
-      players: "Gestion des Joueurs",
-      coaches: "Staff Technique",
-      events: "Calendrier & Matchs",
-      opponents: "Base Adversaires",
-      rankings: "Performance & Classements",
-      payments: "Trésorerie Joueurs",
-      salaries: "Gestion des Salaires",
-      reports: "Rapports d'Activité",
-      settings: "Configuration Club",
-      add: "Nouvel Enregistrement",
-      edit: "Modification",
-      details: "Fiche Officielle"
-    };
-    return titles[last] || last.charAt(0).toUpperCase() + last.slice(1);
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push("/");
   };
 
   return (
     <div className="flex h-screen w-full bg-background overflow-hidden text-foreground">
-      {/* Desktop Sidebar */}
-      <aside 
-        className={cn(
-          "hidden md:flex flex-col bg-sidebar border-r border-sidebar-border transition-all duration-300 ease-in-out z-30",
-          isSidebarCollapsed ? "w-[80px]" : "w-[280px]"
-        )}
-      >
-        <div className="p-6 flex items-center justify-between">
-          {!isSidebarCollapsed && (
-            <Link href="/dashboard" className="flex items-center gap-3">
-              <div className="h-10 w-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20">
-                <Shield className="h-6 w-6 text-primary-foreground fill-primary-foreground" />
-              </div>
-              <span className="font-black uppercase tracking-tighter text-sidebar-foreground text-xl leading-none">
-                Team<br/><span className="text-primary">Manager</span>
+      {/* Sidebar - Direct match to photo */}
+      <aside className="hidden md:flex flex-col w-[260px] bg-[#101B2B] border-r border-white/5 z-30">
+        <div className="p-6 pb-2">
+          <Link href="/dashboard" className="flex items-center gap-3">
+            <div className="h-10 w-10 bg-primary/20 rounded-lg flex items-center justify-center border border-primary/30">
+              <span className="text-primary font-black text-xs">TMFC</span>
+            </div>
+            <div className="flex flex-col">
+              <span className="font-black uppercase tracking-tighter text-white text-sm leading-none">
+                TEAM MANAGER
               </span>
-            </Link>
-          )}
-          {isSidebarCollapsed && (
-             <div className="h-10 w-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20 mx-auto">
-                <Shield className="h-6 w-6 text-primary-foreground fill-primary-foreground" />
-             </div>
-          )}
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-            className="hidden lg:flex text-sidebar-foreground/50 hover:text-primary hover:bg-white/5"
-          >
-            <ChevronLeft className={cn("h-5 w-5 transition-transform", isSidebarCollapsed && "rotate-180")} />
-          </Button>
+              <span className="text-primary text-[10px] font-bold uppercase tracking-widest">PRO</span>
+            </div>
+          </Link>
         </div>
 
-        <div className="flex-1 overflow-y-auto scrollbar-premium py-4">
-          <SidebarNav isCollapsed={isSidebarCollapsed} />
+        <div className="flex-1 overflow-y-auto py-6">
+          <SidebarNav />
         </div>
 
-        <div className="p-4 border-t border-sidebar-border bg-black/20">
-            <div className={cn("flex items-center gap-4", isSidebarCollapsed && "justify-center")}>
-                <div className="h-10 w-10 rounded-full border-2 border-primary/20 overflow-hidden bg-sidebar-accent flex items-center justify-center shrink-0">
-                    {clubLogoUrl ? <img src={clubLogoUrl} className="h-full w-full object-contain p-1" alt="Logo" /> : <Shield className="h-5 w-5 text-primary" />}
-                </div>
-                {!isSidebarCollapsed && (
-                    <div className="min-w-0">
-                        <p className="text-xs font-black text-sidebar-foreground truncate uppercase">{clubName}</p>
-                        <p className="text-[10px] text-primary font-bold uppercase tracking-widest">Compte Premium</p>
+        <div className="p-4 mt-auto border-t border-white/5">
+            <div className="bg-white/5 p-4 rounded-xl space-y-3">
+                <div className="flex items-center gap-3">
+                    <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-xs">
+                        {user?.displayName?.charAt(0) || "U"}
                     </div>
-                )}
+                    <div className="min-w-0">
+                        <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none mb-1">{clubName} FC</p>
+                        <p className="text-xs font-bold text-white truncate">{user?.displayName || "Administrateur"}</p>
+                    </div>
+                </div>
+                <Button 
+                    variant="ghost" 
+                    onClick={handleLogout}
+                    className="w-full justify-start h-8 px-0 text-slate-400 hover:text-white hover:bg-transparent gap-2"
+                >
+                    <LogOut className="h-4 w-4" />
+                    <span className="text-[10px] font-black uppercase tracking-widest">Déconnexion</span>
+                </Button>
             </div>
         </div>
       </aside>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="h-16 border-b border-border bg-card flex items-center justify-between px-4 md:px-8 shrink-0 z-20">
+        <header className="h-16 border-b border-white/5 bg-background flex items-center justify-between px-6 shrink-0 z-20">
           <div className="flex items-center gap-4">
             <Sheet>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="md:hidden">
-                  <Menu className="h-5 w-5 text-muted-foreground" />
+                  <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="p-0 w-[280px] bg-sidebar border-none">
+              <SheetContent side="left" className="p-0 w-[260px] bg-[#101B2B] border-none">
                  <div className="p-6">
                     <Link href="/dashboard" className="flex items-center gap-3">
-                        <div className="h-10 w-10 bg-primary rounded-xl flex items-center justify-center">
-                            <Shield className="h-6 w-6 text-primary-foreground fill-primary-foreground" />
+                        <div className="h-8 w-8 bg-primary rounded-lg flex items-center justify-center">
+                            <span className="text-black font-black text-[10px]">TM</span>
                         </div>
-                        <span className="font-black uppercase tracking-tighter text-sidebar-foreground text-xl">Team Manager</span>
+                        <span className="font-black uppercase tracking-tighter text-white">Team Manager</span>
                     </Link>
                  </div>
                  <SidebarNav onLinkClick={() => {}} />
               </SheetContent>
             </Sheet>
             
-            <div className="hidden lg:flex items-center gap-2 text-sm font-bold text-muted-foreground">
-                <LayoutDashboard className="h-4 w-4" />
-                <span>/</span>
-                <span className="text-foreground">{getPageTitle()}</span>
+            <div className="hidden lg:flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-500">
+                <span>Tableau de bord</span>
+                <ChevronRight className="h-3 w-3" />
+                <span className="text-primary">Pilotage</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 md:gap-4">
-            <div className="hidden sm:flex relative w-64 lg:w-96">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <div className="flex items-center gap-4">
+            <div className="hidden sm:flex relative w-64 lg:w-80">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                 <Input 
-                    placeholder="Recherche globale..." 
-                    className="pl-10 bg-secondary/50 border-border focus-visible:ring-primary h-10 rounded-full text-foreground font-medium"
+                    placeholder="Rechercher joueur, coach, match..." 
+                    className="pl-10 bg-white/5 border-none h-10 rounded-lg text-xs"
                 />
             </div>
             
-            <div className="flex items-center gap-1 md:gap-3">
-                <ThemeToggle />
-                <NotificationCenter />
-                <Button className="hidden sm:flex bg-primary hover:bg-primary/90 text-primary-foreground font-black uppercase tracking-widest text-[10px] h-10 rounded-full px-6 shadow-md shadow-primary/20 border-none">
-                    <Plus className="h-4 w-4 mr-2" /> Action Rapide
+            <div className="flex items-center gap-2">
+                <Button className="bg-primary hover:bg-primary/90 text-black font-black uppercase tracking-widest text-[10px] h-10 rounded-lg px-4">
+                    <Plus className="h-4 w-4 mr-2" /> Ajout rapide
                 </Button>
-                <div className="h-8 w-px bg-border mx-2 hidden md:block"></div>
+                <NotificationCenter />
+                <ThemeToggle />
+                <div className="h-8 w-px bg-white/5 mx-1 hidden md:block"></div>
                 <UserNav />
             </div>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-background scrollbar-premium">
-            <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in duration-300">
+        <main className="flex-1 overflow-y-auto p-8 scrollbar-premium">
+            <div className="max-w-7xl mx-auto">
                 {children}
             </div>
         </main>
