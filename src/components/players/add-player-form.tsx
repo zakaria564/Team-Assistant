@@ -25,7 +25,9 @@ import {
     MapPin,
     Globe,
     Ruler,
-    Weight
+    Weight,
+    Shirt,
+    Star
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { db, auth } from "@/lib/firebase";
@@ -68,7 +70,7 @@ const formSchema = z.object({
   cin: z.string().optional(),
   address: z.string().optional(),
   city: z.string().optional(),
-  email: z.string().email().optional().or(z.literal('')),
+  email: z.string().email("Invalide").optional().or(z.literal('')),
   phone: z.string().optional(),
   category: z.string().min(1, "Catégorie requise."),
   positionMain: z.string().min(1, "Poste principal requis."),
@@ -88,7 +90,7 @@ const formSchema = z.object({
   tutorName: z.string().optional(),
   tutorRelation: z.string().optional(),
   tutorPhone: z.string().optional(),
-  tutorEmail: z.string().email().optional().or(z.literal('')),
+  tutorEmail: z.string().email("Invalide").optional().or(z.literal('')),
   tutorCin: z.string().optional(),
   professionalId: z.string().optional(),
 });
@@ -138,7 +140,7 @@ const DateField = ({ label, field }: { label: string, field: any }) => (
                 <PopoverContent className="w-auto p-0 z-[120]" align="end">
                     <Calendar 
                         mode="single" 
-                        selected={field.value ? parse(field.value, "dd/MM/yyyy", new Date()) : undefined} 
+                        selected={field.value && field.value.length === 10 ? parse(field.value, "dd/MM/yyyy", new Date()) : undefined} 
                         onSelect={(date) => date && field.onChange(format(date, "dd/MM/yyyy"))} 
                         initialFocus 
                     />
@@ -170,7 +172,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
   const isEditMode = !!player;
 
   const defaultValues = useMemo(() => {
-    if (!player) return {
+    const defaultData = {
         name: "", firstName: "", photoUrl: "", gender: "Masculin" as const, birthDate: "",
         birthPlace: "", nationality: "Marocaine", cin: "", address: "", city: "", email: "", phone: "",
         category: "", positionMain: "", positionSecondary: "", preferredFoot: "Droit" as const,
@@ -179,10 +181,37 @@ export function AddPlayerForm({ player }: { player?: any }) {
         bloodGroup: "Inconnu" as const, heightCm: undefined, weightKg: undefined, allergies: "", medicalNotes: "",
         emergencyContact: "", emergencyPhone: "",
     };
-    return { ...player };
+
+    if (!player) return defaultData;
+
+    // Nettoyage et conversion pour le mode édition
+    return {
+        ...defaultData,
+        ...player,
+        // Assurer que les nombres sont bien des nombres
+        number: player.number ? Number(player.number) : undefined,
+        heightCm: player.heightCm ? Number(player.heightCm) : undefined,
+        weightKg: player.weightKg ? Number(player.weightKg) : undefined,
+        // Assurer que les dates venant de Firestore (potentiellement Timestamps) sont des strings au format JJ/MM/AAAA
+        birthDate: player.birthDate || "",
+        registrationDate: player.registrationDate || format(new Date(), "dd/MM/yyyy"),
+        // Éviter les plantages sur les emails
+        email: player.email || "",
+        tutorEmail: player.tutorEmail || ""
+    };
   }, [player]);
 
-  const form = useForm<z.infer<typeof formSchema>>({ resolver: zodResolver(formSchema), defaultValues });
+  const form = useForm<z.infer<typeof formSchema>>({ 
+    resolver: zodResolver(formSchema), 
+    defaultValues 
+  });
+
+  // Re-synchronisation si player change
+  useEffect(() => {
+    if (player) {
+      form.reset(defaultValues);
+    }
+  }, [player, defaultValues, form]);
 
   const watchBirthDate = form.watch("birthDate");
 
@@ -241,7 +270,10 @@ export function AddPlayerForm({ player }: { player?: any }) {
         });
 
         toast({ title: "Enregistrement terminé !" }); router.push("/dashboard/players");
-    } catch (e) { toast({ variant: "destructive", title: "Erreur technique" }); } finally { setLoading(false); }
+    } catch (e) { 
+        console.error(e);
+        toast({ variant: "destructive", title: "Erreur technique", description: "Impossible d'enregistrer les modifications." }); 
+    } finally { setLoading(false); }
   };
 
   return (
@@ -310,7 +342,7 @@ export function AddPlayerForm({ player }: { player?: any }) {
                             <FormItem>
                                 <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Nationalité</FormLabel>
                                 <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="elite-input font-bold"><SelectValue /></SelectTrigger></FormControl>
-                                <SelectContent><ScrollArea className="h-64">{nationalities.map(n => <SelectItem key={n} value={n}>{n}</SelectItem>)}</ScrollArea></SelectContent></Select>
+                                <SelectContent><ScrollArea className="h-64">{nationalities.map(n => <SelectItem key={n} value={n}>{n}</SelectItem>)}</ScrollArea></SelectContent>
                             </FormItem>
                           )} />
                           <FormField control={form.control} name="cin" render={({ field }) => (
