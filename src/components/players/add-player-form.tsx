@@ -184,18 +184,14 @@ export function AddPlayerForm({ player }: { player?: any }) {
 
     if (!player) return defaultData;
 
-    // Nettoyage et conversion pour le mode édition
     return {
         ...defaultData,
         ...player,
-        // Assurer que les nombres sont bien des nombres
         number: player.number ? Number(player.number) : undefined,
         heightCm: player.heightCm ? Number(player.heightCm) : undefined,
         weightKg: player.weightKg ? Number(player.weightKg) : undefined,
-        // Assurer que les dates venant de Firestore (potentiellement Timestamps) sont des strings au format JJ/MM/AAAA
         birthDate: player.birthDate || "",
         registrationDate: player.registrationDate || format(new Date(), "dd/MM/yyyy"),
-        // Éviter les plantages sur les emails
         email: player.email || "",
         tutorEmail: player.tutorEmail || ""
     };
@@ -206,7 +202,6 @@ export function AddPlayerForm({ player }: { player?: any }) {
     defaultValues 
   });
 
-  // Re-synchronisation si player change
   useEffect(() => {
     if (player) {
       form.reset(defaultValues);
@@ -341,8 +336,10 @@ export function AddPlayerForm({ player }: { player?: any }) {
                           <FormField control={form.control} name="nationality" render={({ field }) => (
                             <FormItem>
                                 <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Nationalité</FormLabel>
-                                <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="elite-input font-bold"><SelectValue /></SelectTrigger></FormControl>
-                                <SelectContent><ScrollArea className="h-64">{nationalities.map(n => <SelectItem key={n} value={n}>{n}</SelectItem>)}</ScrollArea></SelectContent>
+                                <Select onValueChange={field.onChange} value={field.value}>
+                                  <FormControl><SelectTrigger className="elite-input font-bold"><SelectValue /></SelectTrigger></FormControl>
+                                  <SelectContent><ScrollArea className="h-64">{nationalities.map(n => <SelectItem key={n} value={n}>{n}</SelectItem>)}</ScrollArea></SelectContent>
+                                </Select>
                             </FormItem>
                           )} />
                           <FormField control={form.control} name="cin" render={({ field }) => (
