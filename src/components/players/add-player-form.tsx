@@ -26,7 +26,8 @@ import {
     Ruler,
     Weight,
     Shirt,
-    Star
+    Star,
+    AlertTriangle
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { db, auth } from "@/lib/firebase";
@@ -64,33 +65,33 @@ const formSchema = z.object({
   photoUrl: z.string().optional().or(z.literal('')),
   gender: z.enum(genderOptions),
   birthDate: z.string().min(1, "Date de naissance requise."),
-  birthPlace: z.string().optional(),
+  birthPlace: z.string().optional().or(z.literal('')),
   nationality: z.string().default("Marocaine"),
-  cin: z.string().optional(),
-  address: z.string().optional(),
-  city: z.string().optional(),
+  cin: z.string().optional().or(z.literal('')),
+  address: z.string().optional().or(z.literal('')),
+  city: z.string().optional().or(z.literal('')),
   email: z.string().email("Invalide").optional().or(z.literal('')),
-  phone: z.string().optional(),
+  phone: z.string().optional().or(z.literal('')),
   category: z.string().min(1, "Catégorie requise."),
   positionMain: z.string().min(1, "Poste principal requis."),
-  positionSecondary: z.string().optional(),
+  positionSecondary: z.string().optional().or(z.literal('')),
   preferredFoot: z.enum(feetOptions).default("Droit"),
   number: z.coerce.number().min(1).max(99).optional(),
-  licenseNumber: z.string().optional(),
-  registrationDate: z.string().default(format(new Date(), "dd/MM/yyyy")),
+  licenseNumber: z.string().optional().or(z.literal('')),
+  registrationDate: z.string(),
   status: z.enum(playerStatuses).default("Actif"),
   bloodGroup: z.enum(bloodGroups).default("Inconnu"),
   heightCm: z.coerce.number().min(50).max(250).optional(),
   weightKg: z.coerce.number().min(20).max(200).optional(),
-  allergies: z.string().optional(),
-  medicalNotes: z.string().optional(),
-  emergencyContact: z.string().optional(),
-  emergencyPhone: z.string().optional(),
-  tutorName: z.string().optional(),
-  tutorRelation: z.string().optional(),
-  tutorPhone: z.string().optional(),
+  allergies: z.string().optional().or(z.literal('')),
+  medicalNotes: z.string().optional().or(z.literal('')),
+  emergencyContact: z.string().optional().or(z.literal('')),
+  emergencyPhone: z.string().optional().or(z.literal('')),
+  tutorName: z.string().optional().or(z.literal('')),
+  tutorRelation: z.string().optional().or(z.literal('')),
+  tutorPhone: z.string().optional().or(z.literal('')),
   tutorEmail: z.string().email("Invalide").optional().or(z.literal('')),
-  tutorCin: z.string().optional(),
+  tutorCin: z.string().optional().or(z.literal('')),
   professionalId: z.string().optional(),
 });
 
@@ -117,7 +118,7 @@ const formatDateInput = (value: string) => {
   return `${numbers.slice(0, 2)}/${numbers.slice(2, 4)}/${numbers.slice(4, 8)}`;
 };
 
-const DateField = ({ label, field }: { label: string, field: any }) => (
+const DateField = ({ label, field, disabled = false }: { label: string, field: any, disabled?: boolean }) => (
     <FormItem className="flex flex-col">
         <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest leading-none mb-2">{label}</FormLabel>
         <div className="flex gap-2">
@@ -126,25 +127,28 @@ const DateField = ({ label, field }: { label: string, field: any }) => (
                     placeholder="JJ/MM/AAAA" 
                     {...field} 
                     value={field.value || ""} 
-                    onChange={(e) => field.onChange(formatDateInput(e.target.value))} 
-                    className="flex-1 elite-input" 
+                    onChange={(e) => !disabled && field.onChange(formatDateInput(e.target.value))} 
+                    className={cn("flex-1 elite-input", disabled && "opacity-50 cursor-not-allowed")}
+                    readOnly={disabled}
                 />
             </FormControl>
-            <Popover>
-                <PopoverTrigger asChild>
-                    <Button variant="ghost" size="icon" className="shrink-0 h-12 w-12 rounded-2xl bg-muted/30 text-primary hover:bg-muted/50 border border-border shadow-sm">
-                        <CalendarIcon className="h-5 w-5" />
-                    </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0 z-[120]" align="end">
-                    <Calendar 
-                        mode="single" 
-                        selected={field.value && field.value.length === 10 ? parse(field.value, "dd/MM/yyyy", new Date()) : undefined} 
-                        onSelect={(date) => date && field.onChange(format(date, "dd/MM/yyyy"))} 
-                        initialFocus 
-                    />
-                </PopoverContent>
-            </Popover>
+            {!disabled && (
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <Button variant="ghost" size="icon" className="shrink-0 h-12 w-12 rounded-2xl bg-muted/30 text-primary hover:bg-muted/50 border border-border shadow-sm">
+                            <CalendarIcon className="h-5 w-5" />
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0 z-[120]" align="end">
+                        <Calendar 
+                            mode="single" 
+                            selected={field.value && field.value.length === 10 ? parse(field.value, "dd/MM/yyyy", new Date()) : undefined} 
+                            onSelect={(date) => date && field.onChange(format(date, "dd/MM/yyyy"))} 
+                            initialFocus 
+                        />
+                    </PopoverContent>
+                </Popover>
+            )}
         </div>
         <FormMessage />
     </FormItem>
@@ -171,26 +175,28 @@ export function AddPlayerForm({ player }: { player?: any }) {
   const isEditMode = !!player;
 
   const defaultValues = useMemo(() => {
-    const defaultData = {
+    const baseDefaults = {
         name: "", firstName: "", photoUrl: "", gender: "Masculin" as const, birthDate: "",
         birthPlace: "", nationality: "Marocaine", cin: "", address: "", city: "", email: "", phone: "",
         category: "", positionMain: "", positionSecondary: "", preferredFoot: "Droit" as const,
-        number: undefined, licenseNumber: "", registrationDate: format(new Date(), "dd/MM/yyyy"),
+        number: undefined, licenseNumber: "", 
+        registrationDate: format(new Date(), "dd/MM/yyyy"), // Default for NEW player
         status: "Actif" as const, tutorName: "", tutorRelation: "", tutorPhone: "", tutorEmail: "", tutorCin: "",
         bloodGroup: "Inconnu" as const, heightCm: undefined, weightKg: undefined, allergies: "", medicalNotes: "",
         emergencyContact: "", emergencyPhone: "",
     };
 
-    if (!player) return defaultData;
+    if (!player) return baseDefaults;
 
+    // Convert Firestore numbers to JS numbers for form compatibility
     return {
-        ...defaultData,
+        ...baseDefaults,
         ...player,
         number: player.number ? Number(player.number) : undefined,
         heightCm: player.heightCm ? Number(player.heightCm) : undefined,
         weightKg: player.weightKg ? Number(player.weightKg) : undefined,
         birthDate: player.birthDate || "",
-        registrationDate: player.registrationDate || format(new Date(), "dd/MM/yyyy"),
+        registrationDate: player.registrationDate || baseDefaults.registrationDate, // Keep original date if exists
         email: player.email || "",
         tutorEmail: player.tutorEmail || ""
     };
@@ -249,12 +255,19 @@ export function AddPlayerForm({ player }: { player?: any }) {
     setLoading(true);
     try {
         const data = { 
-          ...values, userId: user.uid, 
+          ...values, 
+          userId: user.uid, 
           professionalId: values.professionalId || `PL-${format(new Date(), "yyyyMM")}-${Math.random().toString(36).substring(2, 6).toUpperCase()}` 
         };
+        
         let docId = "";
-        if (isEditMode) { await updateDoc(doc(db, "players", player.id), data); docId = player.id; }
-        else { const res = await addDoc(collection(db, "players"), { ...data, createdAt: new Date() }); docId = res.id; }
+        if (isEditMode) { 
+          await updateDoc(doc(db, "players", player.id), data); 
+          docId = player.id; 
+        } else { 
+          const res = await addDoc(collection(db, "players"), { ...data, createdAt: new Date() }); 
+          docId = res.id; 
+        }
 
         await createNotification({
           userId: user.uid,
@@ -263,7 +276,8 @@ export function AddPlayerForm({ player }: { player?: any }) {
           type: "success", category: "player", link: `/dashboard/players/${docId}`
         });
 
-        toast({ title: "Enregistrement terminé !" }); router.push("/dashboard/players");
+        toast({ title: "Enregistrement terminé !" }); 
+        router.push("/dashboard/players");
     } catch (e) { 
         console.error(e);
         toast({ variant: "destructive", title: "Erreur technique", description: "Impossible d'enregistrer les modifications." }); 
@@ -401,6 +415,9 @@ export function AddPlayerForm({ player }: { player?: any }) {
                           <FormField control={form.control} name="licenseNumber" render={({ field }) => (
                             <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Numéro de Licence</FormLabel><FormControl><Input {...field} className="elite-input font-mono" /></FormControl></FormItem>
                           )} />
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                          <FormField control={form.control} name="registrationDate" render={({ field }) => <DateField label="Date d'inscription" field={field} disabled={isEditMode} />} />
                       </div>
                   </div>
 
