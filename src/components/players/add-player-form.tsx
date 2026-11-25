@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -12,25 +13,18 @@ import {
     Loader2, 
     Camera, 
     RefreshCcw, 
-    PlusCircle, 
-    Fingerprint, 
+    User, 
+    Activity, 
+    HeartPulse, 
+    VenetianMask, 
     Upload, 
     Calendar as CalendarIcon, 
-    FileText, 
-    Trash2, 
-    ShieldCheck, 
-    User, 
-    Eye, 
-    RotateCw, 
-    VenetianMask,
-    Activity,
-    HeartPulse,
-    ShieldAlert,
-    Phone
+    RotateCw,
+    ShieldCheck
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { db, auth } from "@/lib/firebase";
-import { collection, addDoc, doc, updateDoc, getDocs, query, where } from "firebase/firestore";
+import { collection, addDoc, doc, updateDoc } from "firebase/firestore";
 import { createNotification } from "@/lib/notifications";
 import { useRouter } from "next/navigation";
 import { Textarea } from "@/components/ui/textarea";
@@ -40,8 +34,6 @@ import { format, parse, getYear } from "date-fns";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
 
 const playerStatuses = ["Actif", "Inactif", "Suspendu", "En attente"] as const;
 const genderOptions = ["Masculin", "Féminin"] as const;
@@ -54,12 +46,6 @@ const playerPositions = [
     "Gardien de but", "Défenseur Central", "Arrière Latéral", "Milieu Défensif", 
     "Milieu Central", "Milieu Offensif", "Ailier", "Attaquant de pointe", "Avant-centre"
 ];
-
-const documentSchema = z.object({
-  name: z.string().min(1, "Désignation requise"),
-  url: z.string().min(1, "Fichier requis"),
-  validityDate: z.string().optional(),
-});
 
 const formSchema = z.object({
   name: z.string().min(2, "Nom requis."),
@@ -78,21 +64,15 @@ const formSchema = z.object({
   number: z.coerce.number().min(1).max(99).optional(),
   licenseNumber: z.string().optional(),
   registrationDate: z.string().default(format(new Date(), "dd/MM/yyyy")),
-  season: z.string().default(`${new Date().getFullYear()}/${new Date().getFullYear() + 1}`),
   status: z.enum(playerStatuses).default("Actif"),
   tutorName: z.string().optional(),
   tutorRelation: z.string().optional(),
   tutorPhone: z.string().optional(),
-  tutorEmail: z.string().email("Email invalide").optional().or(z.literal('')),
-  tutorCin: z.string().optional(),
   bloodGroup: z.enum(bloodGroups).default("Inconnu"),
   allergies: z.string().optional(),
   medicalNotes: z.string().optional(),
   emergencyContact: z.string().optional(),
   emergencyPhone: z.string().optional(),
-  feeAmount: z.coerce.number().optional(),
-  coachId: z.string().optional(),
-  documents: z.array(documentSchema).optional(),
   professionalId: z.string().optional(),
 });
 
@@ -129,12 +109,12 @@ const DateField = ({ label, field }: { label: string, field: any }) => (
                     {...field} 
                     value={field.value || ""} 
                     onChange={(e) => field.onChange(formatDateInput(e.target.value))} 
-                    className="flex-1 rounded-2xl h-12" 
+                    className="flex-1 elite-input" 
                 />
             </FormControl>
             <Popover>
                 <PopoverTrigger asChild>
-                    <Button variant="ghost" size="icon" className="shrink-0 h-12 w-12 rounded-2xl bg-muted/30 text-primary hover:bg-muted/50 border border-border">
+                    <Button variant="ghost" size="icon" className="shrink-0 h-12 w-12 rounded-2xl bg-muted/30 text-primary hover:bg-muted/50 border border-border shadow-sm">
                         <CalendarIcon className="h-5 w-5" />
                     </Button>
                 </PopoverTrigger>
@@ -153,7 +133,7 @@ const DateField = ({ label, field }: { label: string, field: any }) => (
 );
 
 const FormSectionTitle = ({ title, icon: Icon, color = "text-primary" }: { title: string, icon: any, color?: string }) => (
-    <div className="flex items-center gap-4 mb-10">
+    <div className="flex items-center gap-4 mb-8">
         <div className={cn("h-12 w-12 rounded-2xl bg-muted/20 border border-border flex items-center justify-center shadow-sm", color)}>
             <Icon className="h-6 w-6" />
         </div>
@@ -248,13 +228,13 @@ export function AddPlayerForm({ player }: { player?: any }) {
   };
 
   return (
-    <CardContent className="p-0 bg-transparent">
+    <CardContent className="p-8 bg-transparent">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-12">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
               <div className="lg:col-span-1">
                   <div className="sticky top-8 space-y-6">
-                      <div className="aspect-[4/5] bg-muted/10 rounded-[40px] border-8 border-border/50 flex items-center justify-center relative overflow-hidden shadow-2xl">
+                      <div className="aspect-[4/5] bg-muted/10 rounded-[40px] border-8 border-border flex items-center justify-center relative overflow-hidden shadow-2xl">
                             <video ref={videoRef} className={cn("w-full h-full object-cover", facingMode === 'user' && "scale-x-[-1]", form.watch('photoUrl') && "hidden")} autoPlay muted playsInline />
                             {form.watch('photoUrl') && <img src={form.watch('photoUrl')} className="w-full h-full object-cover" alt="Capture" />}
                             {!form.watch('photoUrl') && (
@@ -331,12 +311,12 @@ export function AddPlayerForm({ player }: { player?: any }) {
                   </div>
 
                   <div className="space-y-8">
-                      <FormSectionTitle title="III. Suivi Médical & Urgence" icon={HeartPulse} color="text-destructive" />
+                      <FormSectionTitle title="III. Suivi Médical & Urgence" icon={HeartPulse} color="text-red-500" />
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                           <FormField control={form.control} name="bloodGroup" render={({ field }) => (
                             <FormItem>
                                 <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Groupe Sanguin</FormLabel>
-                                <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="elite-input font-black text-destructive"><SelectValue /></SelectTrigger></FormControl><SelectContent>{bloodGroups.map(bg => <SelectItem key={bg} value={bg}>{bg}</SelectItem>)}</SelectContent></Select>
+                                <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="elite-input font-black text-red-500"><SelectValue /></SelectTrigger></FormControl><SelectContent>{bloodGroups.map(bg => <SelectItem key={bg} value={bg}>{bg}</SelectItem>)}</SelectContent></Select>
                             </FormItem>
                           )} />
                           <FormField control={form.control} name="emergencyContact" render={({ field }) => (
@@ -350,12 +330,12 @@ export function AddPlayerForm({ player }: { player?: any }) {
                           )} />
                       </div>
                       <FormField control={form.control} name="medicalNotes" render={({ field }) => (
-                        <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Historique & Notes médicales</FormLabel><FormControl><Textarea {...field} placeholder="Antécédents, traitements en cours..." className="bg-input border border-border rounded-[32px] min-h-[120px] p-6 text-sm" /></FormControl></FormItem>
+                        <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Historique & Notes médicales</FormLabel><FormControl><Textarea {...field} placeholder="Antécédents, traitements en cours..." className="bg-input border border-border rounded-[32px] min-h-[120px] p-6 text-sm font-bold shadow-sm" /></FormControl></FormItem>
                       )} />
                   </div>
 
                   <div className="space-y-8">
-                      <FormSectionTitle title="IV. Responsable Légal" icon={VenetianMask} color="text-muted-foreground" />
+                      <FormSectionTitle title="IV. Responsable Légal" icon={VenetianMask} color="text-slate-400" />
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                           <FormField control={form.control} name="tutorName" render={({ field }) => (
                             <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Nom du tuteur</FormLabel><FormControl><Input {...field} className="elite-input" /></FormControl></FormItem>
