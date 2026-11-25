@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, Suspense, useMemo } from "react";
-import { Loader2, AlertCircle, CheckCircle2, AlertTriangle, Fingerprint } from "lucide-react";
+import { Loader2, AlertCircle, CheckCircle2, AlertTriangle, Fingerprint, DollarSign } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { collection, getDocs, query, addDoc, doc, updateDoc, arrayUnion, where, getDoc } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
@@ -61,7 +61,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
     const formSchema = z.object({
         playerId: z.string().min(1, "Le joueur est requis."),
         type: z.enum(["registration", "monthly"]),
-        totalAmount: z.preprocess((val) => (val === "" || val === 0 ? undefined : val), z.coerce.number().min(0.01, "Montant requis.")),
+        totalAmount: z.preprocess((val) => (val === "" || val === 0 ? "" : val), z.coerce.number().min(0.01, "Montant requis.")),
         description: z.string().min(3, "La description est requise."),
         newTransactionAmount: z.coerce.string().optional().or(z.literal('')),
         newTransactionMethod: z.string().optional(),
@@ -93,7 +93,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
             description: `Cotisation ${format(new Date(), "MMMM yyyy", { locale: fr })}`,
             type: "monthly",
             playerId: searchParams.get('playerId') || "",
-            totalAmount: undefined,
+            totalAmount: "",
             status: "En attente",
             newTransactionAmount: "",
             newTransactionMethod: "Espèces",
@@ -113,7 +113,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
     useEffect(() => {
         const total = parseFloat(watchTotal?.toString() || "0");
         const newVal = parseFloat(watchNewAmount || "0");
-        if (!watchTotal) return;
+        if (!watchTotal || watchTotal === "") return;
         const totalSettled = amountAlreadyPaid + newVal;
         const remaining = total - totalSettled;
         if (total > 0 && remaining < 0.01) form.setValue("status", "Payé");
@@ -170,7 +170,8 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
         } catch (e) { toast({ variant: "destructive", title: "Erreur" }); } finally { setLoading(false); }
     }
     
-    const remainingBeforeEntry = Math.max(0, (parseFloat(watchTotal?.toString() || "0")) - amountAlreadyPaid);
+    const totalVal = parseFloat(watchTotal?.toString() || "0");
+    const remainingBeforeEntry = Math.max(0, totalVal - amountAlreadyPaid);
     const entryValue = parseFloat(watchNewAmount || "0");
     const projectedRemaining = Math.max(0, remainingBeforeEntry - entryValue);
 
@@ -194,7 +195,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                     <FormField control={form.control} name="playerId" render={({ field }) => (
                         <FormItem>
                             <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Sélection du joueur</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value} disabled={isEditMode}>
+                            <Select onValueChange={field.onChange} value={field.value || ""} disabled={isEditMode}>
                                 <FormControl><SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Rechercher..." /></SelectTrigger></FormControl>
                                 <SelectContent>
                                     {players.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
@@ -206,7 +207,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                     <FormField control={form.control} name="type" render={({ field }) => (
                         <FormItem>
                             <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Type de paiement</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value} disabled={isEditMode}>
+                            <Select onValueChange={field.onChange} value={field.value || ""} disabled={isEditMode}>
                                 <FormControl><SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger></FormControl>
                                 <SelectContent>
                                     <SelectItem value="registration">01 – FRAIS D'INSCRIPTION</SelectItem>
@@ -221,13 +222,13 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                     <FormField control={form.control} name="description" render={({ field }) => (
                         <FormItem>
                             <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Motif / Période</FormLabel>
-                            <FormControl><Input {...field} placeholder="Ex: Novembre 2024" className="elite-input" /></FormControl>
+                            <FormControl><Input {...field} value={field.value || ""} placeholder="Ex: Novembre 2024" className="elite-input" /></FormControl>
                         </FormItem>
                     )} />
                     <FormField control={form.control} name="totalAmount" render={({ field }) => (
                         <FormItem>
                             <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Total Dû (DH)</FormLabel>
-                            <FormControl><Input type="number" step="0.01" {...field} className="elite-input font-black text-lg" /></FormControl>
+                            <FormControl><Input type="number" step="0.01" {...field} value={field.value || ""} className="elite-input font-black text-lg" /></FormControl>
                             <FormMessage />
                         </FormItem>
                     )} />
@@ -257,14 +258,14 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                             <FormField control={form.control} name="newTransactionAmount" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel className="font-black text-[10px] uppercase text-slate-500">Montant à verser (DH)</FormLabel>
-                                    <FormControl><Input type="number" step="0.01" {...field} className="h-14 rounded-2xl bg-white border-2 border-primary/30 focus:border-primary font-black text-2xl" /></FormControl>
+                                    <FormControl><Input type="number" step="0.01" {...field} value={field.value || ""} className="h-14 rounded-2xl bg-white border-2 border-primary/30 focus:border-primary font-black text-2xl" /></FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )} />
                             <FormField control={form.control} name="newTransactionMethod" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel className="font-black text-[10px] uppercase text-slate-500">Mode de paiement</FormLabel>
-                                    <Select onValueChange={field.onChange} value={field.value}>
+                                    <Select onValueChange={field.onChange} value={field.value || ""}>
                                         <FormControl><SelectTrigger className="h-14 rounded-2xl bg-white font-bold"><SelectValue /></SelectTrigger></FormControl>
                                         <SelectContent>{paymentMethods.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
                                     </Select>
