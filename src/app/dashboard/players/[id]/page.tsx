@@ -22,41 +22,38 @@ import {
     FileText, 
     Download, 
     Eye,
-    Stethoscope,
-    Banknote,
-    Lock,
-    ExternalLink,
-    MapPin,
     HeartPulse,
-    ShieldAlert
+    Stethoscope,
+    ShieldAlert,
+    Activity,
+    ExternalLink
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Separator } from "@/components/ui/separator";
 import { useAuthState } from "react-firebase-hooks/auth";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-const DetailItem = ({ icon: Icon, label, value, href, confidential = false }: { icon: any, label: string, value?: string | number, href?: string, confidential?: boolean }) => (
-  <div className="flex items-start gap-4 p-4 rounded-2xl bg-white border border-slate-100 shadow-sm transition-all hover:shadow-md group">
-    <div className={cn("p-2 rounded-xl transition-colors shrink-0", confidential ? "bg-red-50 text-red-500" : "bg-slate-50 text-slate-400 group-hover:bg-primary/10 group-hover:text-primary")}>
+const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { icon: any, label: string, value?: string | number, href?: string, variant?: "default" | "medical" }) => (
+  <div className={cn(
+    "flex items-start gap-4 p-5 rounded-3xl border border-white/5 transition-all group",
+    variant === "medical" ? "bg-red-500/5 hover:bg-red-500/10" : "bg-white/5 hover:bg-white/10"
+  )}>
+    <div className={cn(
+        "p-3 rounded-2xl shrink-0",
+        variant === "medical" ? "bg-red-500/20 text-red-500" : "bg-[#B8F34A]/10 text-[#B8F34A]"
+    )}>
         <Icon className="h-5 w-5" />
     </div>
-    <div className="flex-1 min-w-0">
-      <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest leading-none mb-1">{label}</p>
-      {confidential ? (
-          <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-slate-900 truncate">{value || "---"}</span>
-              <Lock className="h-3 w-3 text-red-300" />
-          </div>
-      ) : href ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className="text-sm font-black text-slate-900 hover:text-primary transition-colors flex items-center gap-2 break-all">
-          {value || "Non renseigné"} <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100" />
+    <div className="min-w-0 flex-1">
+      <p className="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em] mb-1">{label}</p>
+      {href ? (
+        <a href={href} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-white hover:text-primary flex items-center gap-2 truncate">
+          {value || "---"} <ExternalLink className="h-3 w-3" />
         </a>
       ) : (
-        <p className="text-sm font-black text-slate-900 truncate uppercase tracking-tight">{value || "Non renseigné"}</p>
+        <p className="text-sm font-bold text-white truncate uppercase tracking-tight">{value || "---"}</p>
       )}
     </div>
   </div>
@@ -80,97 +77,91 @@ export default function PlayerDetailPage(props: PageProps) {
       setLoading(true);
       try {
         const snap = await getDoc(doc(db, "players", playerId));
-        if (snap.exists()) {
-          const data = { id: snap.id, ...snap.data() };
-          if(data.coachId && data.coachId !== 'none') {
-            const cSnap = await getDoc(doc(db, "coaches", data.coachId));
-            if(cSnap.exists()) data.coachName = cSnap.data().name;
-          }
-          setPlayer(data);
-        } else router.push('/dashboard/players');
+        if (snap.exists()) setPlayer({ id: snap.id, ...snap.data() });
+        else router.push('/dashboard/players');
       } catch (e) { console.error(e); } finally { setLoading(false); }
     };
     fetchPlayer();
   }, [playerId, router, loadingUser]);
 
-  if (loading || loadingUser) return <div className="flex flex-col items-center justify-center py-24"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
+  if (loading || loadingUser) return (
+    <div className="flex flex-col items-center justify-center py-40">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 animate-pulse">Chargement du dossier...</p>
+    </div>
+  );
+  
   if (!player) return null;
 
   return (
-    <div className="space-y-8 max-w-6xl mx-auto px-4 sm:px-0 animate-in fade-in duration-500">
+    <div className="space-y-10 animate-in fade-in duration-500 max-w-6xl mx-auto">
       {/* Action Bar */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full bg-white shadow-sm border h-10 w-10">
-            <ArrowLeft className="h-5 w-5" />
+        <div className="flex items-center gap-6">
+          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-2xl bg-white/5 border border-white/5 h-12 w-12 hover:bg-white/10">
+            <ArrowLeft className="h-6 w-6 text-white" />
           </Button>
           <div>
-            <h1 className="text-3xl font-black uppercase tracking-tighter italic">Fiche Joueur Pro</h1>
-            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Saison {player.season}</p>
+            <h1 className="text-4xl font-black uppercase tracking-tighter italic text-white leading-none">Profil Athlète</h1>
+            <div className="flex items-center gap-3 mt-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">
+                <div className="h-2 w-2 rounded-full bg-primary" />
+                Dossier technique : {player.id.substring(0, 8)}
+            </div>
           </div>
         </div>
-        <div className="flex gap-2">
-            <Button size="icon" variant="outline" className="h-11 w-11 rounded-xl bg-white hover:bg-slate-50 border-2" onClick={() => router.push(`/dashboard/players/${player.id}/details`)}>
-                <Download className="h-5 w-5" />
+        <div className="flex gap-3">
+            <Button variant="outline" className="bg-white/5 border-white/5 rounded-2xl h-14 px-8 font-black uppercase tracking-widest text-[10px] text-white hover:bg-white/10" onClick={() => router.push(`/dashboard/players/${player.id}/details`)}>
+                <Download className="mr-3 h-5 w-5 text-primary" /> EXPORTER FICHE
             </Button>
-            <Button className="h-11 px-8 rounded-xl font-black uppercase tracking-widest text-[10px] shadow-lg shadow-primary/20" onClick={() => router.push(`/dashboard/players/${player.id}/edit`)}>
-                Modifier
+            <Button className="bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-2xl h-14 px-10 font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-primary/20" onClick={() => router.push(`/dashboard/players/${player.id}/edit`)}>
+                MODIFIER DOSSIER
             </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">
         {/* Profile Card */}
         <div className="lg:col-span-1 space-y-6">
-            <Card className="border-none shadow-2xl overflow-hidden rounded-[32px] bg-slate-900 text-white">
-                <CardContent className="pt-10 flex flex-col items-center gap-6">
+            <Card className="border-none shadow-2xl overflow-hidden rounded-[48px] bg-[#111C2E]">
+                <CardContent className="pt-12 flex flex-col items-center gap-8">
                     <div className="relative">
-                        <div className="h-48 w-48 border-4 border-primary rounded-[40px] overflow-hidden bg-slate-800 shadow-2xl relative">
+                        <div className="h-56 w-56 border-8 border-[#17263A] rounded-[56px] overflow-hidden bg-[#0B1220] shadow-2xl">
                             {player.photoUrl ? (
                                 <img src={player.photoUrl} className="h-full w-full object-cover" alt={player.name} />
                             ) : (
-                                <div className="h-full w-full flex items-center justify-center text-5xl font-black text-slate-700">{player.name.charAt(0)}</div>
+                                <div className="h-full w-full flex items-center justify-center text-6xl font-black text-slate-800">{player.name.charAt(0)}</div>
                             )}
                         </div>
-                        <div className="absolute -bottom-4 -right-4 bg-primary text-slate-900 h-14 w-14 rounded-2xl flex items-center justify-center font-black text-2xl italic shadow-xl border-4 border-slate-900">
+                        <div className="absolute -bottom-4 -right-4 bg-primary text-[#0B1220] h-16 w-16 rounded-3xl flex items-center justify-center font-black text-3xl italic shadow-2xl border-4 border-[#111C2E]">
                             #{player.number || '--'}
                         </div>
                     </div>
-                    <div className="text-center space-y-2 pb-8">
-                        <h2 className="text-3xl font-black uppercase tracking-tighter italic leading-none">{player.firstName} {player.name}</h2>
-                        <Badge className="bg-primary/20 text-primary border-none text-[10px] font-black tracking-[0.2em] uppercase py-1 px-4">
-                            {player.status}
+                    <div className="text-center space-y-3 pb-10">
+                        <h2 className="text-3xl font-black uppercase tracking-tighter italic text-white leading-none">{player.name}</h2>
+                        <Badge className="bg-primary/10 text-primary border-none text-[10px] font-black tracking-[0.3em] uppercase py-1.5 px-6">
+                            STATUT: {player.status}
                         </Badge>
-                        <div className="pt-4 flex flex-col items-center gap-2">
-                            <span className="text-[10px] font-black uppercase text-slate-500 tracking-[0.3em]">Identification</span>
-                            <div className="px-4 py-1.5 rounded-full bg-slate-800 border border-slate-700 flex items-center gap-3">
-                                <Fingerprint className="h-3.5 w-3.5 text-primary" />
-                                <span className="font-mono text-[10px] font-bold tracking-widest">{player.professionalId || "PL-REF-N/A"}</span>
-                            </div>
-                        </div>
                     </div>
                 </CardContent>
             </Card>
 
-            <div className="bg-primary p-6 rounded-[32px] shadow-xl shadow-primary/20">
-                <div className="flex items-center justify-between text-slate-900">
-                    <div className="flex flex-col">
-                        <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Pied Préféré</span>
-                        <span className="text-xl font-black italic">{player.preferredFoot || 'Droit'}</span>
-                    </div>
-                    <Star className="h-8 w-8 opacity-40" />
+            <div className="bg-[#B8F34A] p-8 rounded-[40px] shadow-2xl shadow-primary/20 flex items-center justify-between text-[#0B1220]">
+                <div className="space-y-1">
+                    <span className="text-[10px] font-black uppercase tracking-widest opacity-60">Pied Préféré</span>
+                    <p className="text-2xl font-black italic leading-none">{player.preferredFoot || 'DROIT'}</p>
                 </div>
+                <Activity className="h-10 w-10 opacity-30" />
             </div>
         </div>
 
         {/* Content Tabs */}
         <div className="lg:col-span-3">
             <Tabs defaultValue="sportif" className="w-full">
-                <TabsList className="grid w-full grid-cols-4 h-14 bg-slate-100 p-1 rounded-2xl mb-8">
-                    <TabsTrigger value="sportif" className="rounded-xl font-black uppercase text-[10px] tracking-widest">Sportif</TabsTrigger>
-                    <TabsTrigger value="civil" className="rounded-xl font-black uppercase text-[10px] tracking-widest">Identité</TabsTrigger>
-                    <TabsTrigger value="legal" className="rounded-xl font-black uppercase text-[10px] tracking-widest">Tuteur</TabsTrigger>
-                    <TabsTrigger value="admin" className="rounded-xl font-black uppercase text-[10px] tracking-widest">Admin</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-4 h-16 bg-[#111C2E] p-2 rounded-[32px] mb-10 border border-white/5">
+                    <TabsTrigger value="sportif" className="rounded-2xl font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-primary data-[state=active]:text-[#0B1220]">Sportif</TabsTrigger>
+                    <TabsTrigger value="medical" className="rounded-2xl font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-red-500 data-[state=active]:text-white">Médical</TabsTrigger>
+                    <TabsTrigger value="civil" className="rounded-2xl font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-white data-[state=active]:text-[#0B1220]">Identité</TabsTrigger>
+                    <TabsTrigger value="legal" className="rounded-2xl font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-white data-[state=active]:text-[#0B1220]">Tuteur</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="sportif" className="space-y-6 outline-none">
@@ -184,12 +175,41 @@ export default function PlayerDetailPage(props: PageProps) {
                     </div>
                 </TabsContent>
 
+                <TabsContent value="medical" className="space-y-8 outline-none">
+                    <div className="grid sm:grid-cols-2 gap-6">
+                        <DetailItem icon={HeartPulse} label="Groupe Sanguin" value={player.bloodGroup} variant="medical" />
+                        <DetailItem icon={Phone} label="Contact d'Urgence" value={player.emergencyContact} variant="medical" />
+                        <DetailItem icon={Phone} label="Tél. Urgence" value={player.emergencyPhone} variant="medical" href={player.emergencyPhone ? `tel:${player.emergencyPhone}` : undefined} />
+                    </div>
+                    <Card className="bg-red-500/5 border-red-500/10 rounded-[32px] overflow-hidden">
+                        <CardHeader className="bg-red-500/10 pb-4">
+                            <CardTitle className="text-xs font-black uppercase tracking-widest text-red-500 flex items-center gap-3">
+                                <ShieldAlert className="h-5 w-5" /> Observations Médicales & Allergies
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="pt-6 space-y-6">
+                            <div className="space-y-2">
+                                <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Allergies connues</p>
+                                <p className="text-sm font-bold text-white bg-white/5 p-4 rounded-2xl border border-white/5">
+                                    {player.allergies || "Aucune allergie signalée."}
+                                </p>
+                            </div>
+                            <div className="space-y-2">
+                                <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Détails de l'historique</p>
+                                <div className="text-sm font-medium text-slate-400 leading-relaxed bg-white/5 p-6 rounded-[24px] border border-white/5">
+                                    {player.medicalNotes || "Aucune note complémentaire."}
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
                 <TabsContent value="civil" className="space-y-6 outline-none">
                     <div className="grid sm:grid-cols-2 gap-6">
                         <DetailItem icon={VenetianMask} label="Genre" value={player.gender} />
                         <DetailItem icon={Cake} label="Date de naissance" value={player.birthDate} />
-                        <DetailItem icon={MapPin} label="Lieu de naissance" value={player.birthPlace} />
                         <DetailItem icon={Flag} label="Nationalité" value={player.nationality} />
+                        <DetailItem icon={Home} label="Lieu de naissance" value={player.birthPlace} />
                         <div className="sm:col-span-2">
                              <DetailItem 
                                 icon={Home} 
@@ -207,67 +227,7 @@ export default function PlayerDetailPage(props: PageProps) {
                         <DetailItem icon={VenetianMask} label="Lien de parenté" value={player.tutorRelation} />
                         <DetailItem icon={Phone} label="Téléphone Tuteur" value={player.tutorPhone} href={player.tutorPhone ? `tel:${player.tutorPhone}` : undefined} />
                         <DetailItem icon={Mail} label="Email Tuteur" value={player.tutorEmail} href={player.tutorEmail ? `mailto:${player.tutorEmail}` : undefined} />
-                        <DetailItem icon={Fingerprint} label="N° CIN Tuteur" value={player.tutorCin || "--"} />
                     </div>
-                </TabsContent>
-
-                <TabsContent value="admin" className="space-y-8 outline-none">
-                    {/* Finance Card */}
-                    <Card className="border-none shadow-lg bg-green-50/50 rounded-3xl">
-                        <CardHeader className="pb-2"><CardTitle className="text-sm font-black uppercase tracking-widest text-green-700 flex items-center gap-2"><Banknote className="h-4 w-4" /> Suivi Financier</CardTitle></CardHeader>
-                        <CardContent className="grid sm:grid-cols-3 gap-6 pt-4">
-                            <div className="flex flex-col"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Cotisation</span><span className="text-2xl font-black text-green-600">{player.feeAmount || '0'} MAD</span></div>
-                            <div className="flex flex-col"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Fréquence</span><span className="text-xl font-bold text-slate-900">{player.paymentFrequency}</span></div>
-                            <div className="flex flex-col"><span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Réduction</span><span className="text-xl font-bold text-slate-900">{player.discount || '--'}</span></div>
-                        </CardContent>
-                    </Card>
-
-                    {/* Medical Card - Confidential */}
-                    <Card className="border-none shadow-lg bg-red-50/50 rounded-3xl">
-                        <CardHeader className="pb-2"><CardTitle className="text-sm font-black uppercase tracking-widest text-red-700 flex items-center gap-2"><HeartPulse className="h-4 w-4" /> Médical (Confidentiel)</CardTitle></CardHeader>
-                        <CardContent className="grid sm:grid-cols-2 gap-6 pt-4">
-                            <DetailItem icon={HeartPulse} label="Groupe Sanguin" value={player.bloodGroup} confidential />
-                            <DetailItem icon={Stethoscope} label="Contact d'urgence" value={player.emergencyContact} confidential />
-                            <div className="sm:col-span-2">
-                                <DetailItem icon={ShieldAlert} label="Historique & Allergies" value={player.medicalNotes} confidential />
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    {/* Documents */}
-                    {player.documents && player.documents.length > 0 && (
-                        <div className="space-y-4">
-                            <h3 className="text-sm font-black uppercase tracking-widest flex items-center gap-2 text-slate-500"><FileText className="h-4 w-4" /> Archives Documentaires</h3>
-                            <div className="grid sm:grid-cols-2 gap-4">
-                                {player.documents.map((doc: any, i: number) => (
-                                    <div key={i} className="flex items-center justify-between p-4 rounded-2xl bg-white border border-slate-100 shadow-sm group">
-                                        <div className="flex items-center gap-4 min-w-0">
-                                            <div className="bg-slate-100 p-2 rounded-xl text-slate-400 group-hover:text-primary transition-colors">
-                                                <FileText className="h-5 w-5" />
-                                            </div>
-                                            <div className="min-w-0">
-                                                <p className="text-xs font-black uppercase tracking-tight truncate">{doc.name}</p>
-                                                {doc.validityDate && <p className="text-[9px] text-muted-foreground font-bold uppercase">Exp: {doc.validityDate}</p>}
-                                            </div>
-                                        </div>
-                                        <div className="flex gap-1">
-                                            <Dialog>
-                                                <DialogTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-slate-50" title="Aperçu"><Eye className="h-4 w-4 text-slate-400" /></Button>
-                                                </DialogTrigger>
-                                                <DialogContent className="max-w-4xl z-[150]">
-                                                    <DialogHeader><DialogTitle>{doc.name}</DialogTitle></DialogHeader>
-                                                    <div className="mt-4 flex justify-center bg-slate-50 rounded-2xl overflow-hidden border p-4">
-                                                        <img src={doc.url} alt={doc.name} className="max-w-full h-auto max-h-[75vh] object-contain shadow-2xl" />
-                                                    </div>
-                                                </DialogContent>
-                                            </Dialog>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
                 </TabsContent>
             </Tabs>
         </div>
