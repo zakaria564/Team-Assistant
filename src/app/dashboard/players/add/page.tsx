@@ -1,8 +1,8 @@
+
 "use client";
 
-import { AddPlayerForm } from "@/components/players/add-player-form";
+import { RegistrationWizard } from "@/components/players/registration-wizard";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -10,26 +10,25 @@ export default function AddPlayerPage() {
   const router = useRouter();
 
   return (
-    <div>
-      <div className="flex items-center gap-4 mb-6">
-         <Button variant="ghost" size="icon" onClick={() => router.back()}>
-          <ArrowLeft className="h-6 w-6" />
-          <span className="sr-only">Retour</span>
+    <div className="space-y-6">
+      <div className="flex items-center gap-6 mb-2">
+         <Button 
+          variant="ghost" 
+          size="icon" 
+          onClick={() => router.back()} 
+          className="rounded-2xl bg-white/5 border border-white/5 h-12 w-12 hover:bg-white/10"
+        >
+          <ArrowLeft className="h-6 w-6 text-white" />
         </Button>
         <div>
-            <h1 className="text-3xl font-bold tracking-tight">Ajouter un joueur</h1>
-            <p className="text-muted-foreground">
-            Remplissez les informations ci-dessous pour ajouter un nouveau joueur à votre club.
+            <h1 className="text-4xl font-black uppercase tracking-tighter italic text-white leading-none">Nouvelle Inscription</h1>
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 mt-2">
+                Parcours sécurisé : Administratif > Financier > Validation
             </p>
         </div>
       </div>
-      <Card>
-        <CardHeader>
-            <CardTitle>Informations du Joueur</CardTitle>
-            <CardDescription>Vous pouvez prendre une photo avec la webcam ou en télécharger une.</CardDescription>
-        </CardHeader>
-        <AddPlayerForm />
-      </Card>
+      
+      <RegistrationWizard />
     </div>
   );
 }

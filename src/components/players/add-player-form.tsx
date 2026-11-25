@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -27,12 +28,11 @@ import {
     Weight,
     Shirt,
     Star,
-    AlertTriangle
+    ArrowRight
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { db, auth } from "@/lib/firebase";
-import { collection, addDoc, doc, updateDoc } from "firebase/firestore";
-import { createNotification } from "@/lib/notifications";
+import { doc, updateDoc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -163,7 +163,14 @@ const FormSectionTitle = ({ title, icon: Icon, color = "text-primary" }: { title
     </div>
 );
 
-export function AddPlayerForm({ player }: { player?: any }) {
+interface AddPlayerFormProps {
+    player?: any;
+    onNext?: (data: any) => void;
+    initialData?: any;
+    isWizard?: boolean;
+}
+
+export function AddPlayerForm({ player, onNext, initialData, isWizard }: AddPlayerFormProps) {
   const [user] = useAuthState(auth);
   const [loading, setLoading] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -180,27 +187,22 @@ export function AddPlayerForm({ player }: { player?: any }) {
         birthPlace: "", nationality: "Marocaine", cin: "", address: "", city: "", email: "", phone: "",
         category: "", positionMain: "", positionSecondary: "", preferredFoot: "Droit" as const,
         number: undefined, licenseNumber: "", 
-        registrationDate: format(new Date(), "dd/MM/yyyy"), // Default for NEW player
+        registrationDate: format(new Date(), "dd/MM/yyyy"),
         status: "Actif" as const, tutorName: "", tutorRelation: "", tutorPhone: "", tutorEmail: "", tutorCin: "",
         bloodGroup: "Inconnu" as const, heightCm: undefined, weightKg: undefined, allergies: "", medicalNotes: "",
         emergencyContact: "", emergencyPhone: "",
     };
 
-    if (!player) return baseDefaults;
+    const dataToUse = player || initialData || baseDefaults;
 
-    // Convert Firestore numbers to JS numbers for form compatibility
     return {
         ...baseDefaults,
-        ...player,
-        number: player.number ? Number(player.number) : undefined,
-        heightCm: player.heightCm ? Number(player.heightCm) : undefined,
-        weightKg: player.weightKg ? Number(player.weightKg) : undefined,
-        birthDate: player.birthDate || "",
-        registrationDate: player.registrationDate || baseDefaults.registrationDate, // Keep original date if exists
-        email: player.email || "",
-        tutorEmail: player.tutorEmail || ""
+        ...dataToUse,
+        number: dataToUse.number ? Number(dataToUse.number) : undefined,
+        heightCm: dataToUse.heightCm ? Number(dataToUse.heightCm) : undefined,
+        weightKg: dataToUse.weightKg ? Number(dataToUse.weightKg) : undefined,
     };
-  }, [player]);
+  }, [player, initialData]);
 
   const form = useForm<z.infer<typeof formSchema>>({ 
     resolver: zodResolver(formSchema), 
@@ -208,10 +210,10 @@ export function AddPlayerForm({ player }: { player?: any }) {
   });
 
   useEffect(() => {
-    if (player) {
+    if (player || initialData) {
       form.reset(defaultValues);
     }
-  }, [player, defaultValues, form]);
+  }, [player, initialData, defaultValues, form]);
 
   const watchBirthDate = form.watch("birthDate");
 
@@ -251,36 +253,21 @@ export function AddPlayerForm({ player }: { player?: any }) {
   useEffect(() => { if (!form.watch('photoUrl')) getCamera(); return () => stopCamera(); }, [getCamera, stopCamera, form.watch('photoUrl')]);
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    if (isWizard && onNext) {
+        onNext(values);
+        return;
+    }
+
     if (!user) return;
     setLoading(true);
     try {
-        const data = { 
-          ...values, 
-          userId: user.uid, 
-          professionalId: values.professionalId || `PL-${format(new Date(), "yyyyMM")}-${Math.random().toString(36).substring(2, 6).toUpperCase()}` 
-        };
-        
-        let docId = "";
         if (isEditMode) { 
-          await updateDoc(doc(db, "players", player.id), data); 
-          docId = player.id; 
-        } else { 
-          const res = await addDoc(collection(db, "players"), { ...data, createdAt: new Date() }); 
-          docId = res.id; 
+          await updateDoc(doc(db, "players", player.id), values); 
+          toast({ title: "Modifications enregistrées" });
+          router.push("/dashboard/players");
         }
-
-        await createNotification({
-          userId: user.uid,
-          title: isEditMode ? "Dossier Mis à Jour" : "Nouveau Joueur",
-          message: `${values.firstName} ${values.name} a été enregistré avec succès.`,
-          type: "success", category: "player", link: `/dashboard/players/${docId}`
-        });
-
-        toast({ title: "Enregistrement terminé !" }); 
-        router.push("/dashboard/players");
     } catch (e) { 
-        console.error(e);
-        toast({ variant: "destructive", title: "Erreur technique", description: "Impossible d'enregistrer les modifications." }); 
+        toast({ variant: "destructive", title: "Erreur technique" }); 
     } finally { setLoading(false); }
   };
 
@@ -312,8 +299,8 @@ export function AddPlayerForm({ player }: { player?: any }) {
                                       stopCamera();
                                   }
                               } else getCamera();
-                          }} disabled={!!form.watch('photoUrl')} className="h-14 bg-muted/20 border-none rounded-2xl text-[10px] font-black uppercase tracking-widest text-foreground"><Camera className="mr-3 h-5 w-5 text-primary"/>Capturer</Button>
-                          <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()} disabled={!!form.watch('photoUrl')} className="h-14 bg-muted/20 border-none rounded-2xl text-[10px] font-black uppercase tracking-widest text-foreground"><Upload className="mr-3 h-5 w-5 text-primary"/>Importer</Button>
+                          }} disabled={!!form.watch('photoUrl')} className="h-14 bg-muted/20 border-none rounded-2xl text-[10px] font-black uppercase tracking-widest text-foreground hover:bg-muted/30 transition-all"><Camera className="mr-3 h-5 w-5 text-primary"/>Capturer</Button>
+                          <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()} disabled={!!form.watch('photoUrl')} className="h-14 bg-muted/20 border-none rounded-2xl text-[10px] font-black uppercase tracking-widest text-foreground hover:bg-muted/30 transition-all"><Upload className="mr-3 h-5 w-5 text-primary"/>Importer</Button>
                           <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={async (e) => {
                               const f = e.target.files?.[0]; if (f) {
                                   const reader = new FileReader(); reader.onload = async (ev) => { form.setValue('photoUrl', await compressImage(ev.target?.result as string)); };
@@ -350,8 +337,8 @@ export function AddPlayerForm({ player }: { player?: any }) {
                             <FormItem>
                                 <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Nationalité</FormLabel>
                                 <Select onValueChange={field.onChange} value={field.value}>
-                                  <FormControl><SelectTrigger className="elite-input font-bold"><SelectValue /></SelectTrigger></FormControl>
-                                  <SelectContent><ScrollArea className="h-64">{nationalities.map(n => <SelectItem key={n} value={n}>{n}</SelectItem>)}</ScrollArea></SelectContent>
+                                    <FormControl><SelectTrigger className="elite-input font-bold"><SelectValue /></SelectTrigger></FormControl>
+                                    <SelectContent><ScrollArea className="h-64">{nationalities.map(n => <SelectItem key={n} value={n}>{n}</SelectItem>)}</ScrollArea></SelectContent>
                                 </Select>
                             </FormItem>
                           )} />
@@ -483,8 +470,8 @@ export function AddPlayerForm({ player }: { player?: any }) {
                       </div>
                   </div>
 
-                  <Button type="submit" disabled={loading} className="w-full h-20 bg-primary hover:bg-primary/90 text-primary-foreground rounded-[32px] font-black uppercase text-xl italic tracking-tighter shadow-2xl shadow-primary/20">
-                    {loading ? <Loader2 className="mr-3 h-8 w-8 animate-spin" /> : isEditMode ? "Enregistrer les modifications" : "Valider l'Inscription"}
+                  <Button type="submit" disabled={loading} className="w-full h-20 bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-[32px] font-black uppercase text-xl italic tracking-tighter shadow-2xl shadow-primary/20 transition-all">
+                    {loading ? <Loader2 className="mr-3 h-8 w-8 animate-spin" /> : isWizard ? (<>Continuer vers les paiements <ArrowRight className="ml-3 h-6 w-6" /></>) : "Enregistrer les modifications"}
                   </Button>
               </div>
           </div>
