@@ -2,17 +2,29 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { collection, query, where, getDocs, doc, getDoc } from "firebase/firestore";
+import { collection, query, where, getDocs, doc, getDoc, writeBatch, deleteField } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Loader2, ArrowLeft, Trophy, UserPlus, Star, Award } from "lucide-react";
+import { Loader2, ArrowLeft, Trophy, UserPlus, Star, Award, Trash2, AlertTriangle, RefreshCcw } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface TeamStats {
     name: string;
@@ -135,21 +147,24 @@ const PlayerStatsTable = ({ stats, label }: { stats: PlayerStat[], label: string
 export default function RankingsPage() {
     const [user] = useAuthState(auth);
     const router = useRouter();
+    const { toast } = useToast();
     const [data, setData] = useState<{ general: TeamStats[], scorers: PlayerStat[], assisters: PlayerStat[] }>({ 
         general: [], 
         scorers: [],
         assisters: []
     });
     const [loading, setLoading] = useState(false);
+    const [isResetting, setIsResetting] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState<string>("");
     const [selectedCompetition, setSelectedCompetition] = useState<string>("Match de Championnat");
     const [clubName, setClubName] = useState("Votre Club");
+    const [refreshKey, setRefreshKey] = useState(0);
 
     useEffect(() => {
         if (!user || !selectedCategory) return;
         
         const fetchRankings = async () => {
-            setLoading(true);
+            setLoading(refreshKey === 0); // Only show main loader on first fetch or cat change
             try {
                 // 1. Infos Club
                 const clubDoc = await getDoc(doc(db, "clubs", user.uid));
@@ -250,13 +265,87 @@ export default function RankingsPage() {
             }
         };
         fetchRankings();
-    }, [user, selectedCategory, selectedCompetition]);
+    }, [user, selectedCategory, selectedCompetition, refreshKey]);
+
+    const handleResetRankings = async () => {
+        if (!user || !selectedCategory || !selectedCompetition) return;
+        
+        setIsResetting(true);
+        try {
+            const q = query(
+                collection(db, "events"), 
+                where("userId", "==", user.uid), 
+                where("category", "==", selectedCategory), 
+                where("type", "==", selectedCompetition)
+            );
+            
+            const snap = await getDocs(q);
+            if (snap.empty) {
+                toast({ title: "Aucune donnée à effacer." });
+                setIsResetting(false);
+                return;
+            }
+
+            const batch = writeBatch(db);
+            snap.docs.forEach(docSnap => {
+                batch.update(docSnap.ref, {
+                    scoreHome: deleteField(),
+                    scoreAway: deleteField(),
+                    scorers: deleteField(),
+                    assisters: deleteField(),
+                    status: "Prévu"
+                });
+            });
+
+            await batch.commit();
+            toast({ title: "Classement réinitialisé", description: "Les scores et statistiques ont été effacés pour ce groupe." });
+            setRefreshKey(prev => prev + 1);
+        } catch (error) {
+            console.error(error);
+            toast({ variant: "destructive", title: "Erreur technique", description: "Impossible d'effacer les données." });
+        } finally {
+            setIsResetting(false);
+        }
+    };
 
     return (
         <div className="space-y-6 px-2 sm:px-0">
-            <div className="flex items-center gap-4">
-                <Button variant="ghost" size="icon" onClick={() => router.back()} className="shrink-0"><ArrowLeft className="h-5 w-5 sm:h-6 sm:w-6" /></Button>
-                <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tighter italic text-primary truncate">Classements & Stats</h1>
+            <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                    <Button variant="ghost" size="icon" onClick={() => router.back()} className="shrink-0"><ArrowLeft className="h-5 w-5 sm:h-6 sm:w-6" /></Button>
+                    <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tighter italic text-primary truncate">Classements & Stats</h1>
+                </div>
+
+                {selectedCategory && (data.general.length > 0 || data.scorers.length > 0) && (
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="outline" size="sm" className="h-9 px-4 border-red-500/20 text-red-500 hover:bg-red-500/10 font-black uppercase text-[9px] tracking-widest gap-2">
+                                <Trash2 className="h-4 w-4" /> <span className="hidden sm:inline">Effacer les résultats</span>
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="rounded-3xl border-none shadow-2xl p-8 bg-[#111C2E] text-white">
+                            <AlertDialogHeader>
+                                <AlertDialogTitle className="text-2xl font-black uppercase italic tracking-tighter text-red-500 flex items-center gap-3">
+                                    <AlertTriangle className="h-6 w-6" /> Action Irréversible
+                                </AlertDialogTitle>
+                                <AlertDialogDescription className="text-slate-400 font-bold mt-4">
+                                    Vous allez effacer définitivement tous les scores, buteurs et passeurs pour la catégorie <span className="text-white font-black">{selectedCategory}</span> en <span className="text-white font-black">{selectedCompetition}</span>.
+                                    <br /><br />
+                                    Les matchs resteront dans le calendrier mais repasseront au statut "Prévu".
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter className="mt-8 gap-4">
+                                <AlertDialogCancel className="bg-white/5 border-none rounded-xl font-bold h-12 uppercase text-[10px] tracking-widest text-white hover:bg-white/10">Annuler</AlertDialogCancel>
+                                <AlertDialogAction 
+                                    onClick={handleResetRankings}
+                                    className="bg-red-600 hover:bg-red-700 text-white rounded-xl font-black h-12 uppercase text-[10px] tracking-widest border-none shadow-xl shadow-red-500/20"
+                                >
+                                    {isResetting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirmer la suppression"}
+                                </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -340,3 +429,4 @@ export default function RankingsPage() {
         </div>
     );
 }
+
