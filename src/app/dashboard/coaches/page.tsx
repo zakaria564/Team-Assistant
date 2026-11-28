@@ -3,12 +3,11 @@
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, Loader2, Search, MoreHorizontal, Trash2, Pencil, FileText, FileDown, Fingerprint, ClipboardList, Filter, AlertTriangle, RefreshCcw } from "lucide-react";
+import { PlusCircle, Loader2, Search, MoreHorizontal, Trash2, Pencil, FileText, FileDown, Fingerprint, ClipboardList, AlertTriangle, RefreshCcw } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
-import { collection, getDocs, query, doc, updateDoc, where, deleteDoc, onSnapshot } from "firebase/firestore";
+import { collection, query, doc, updateDoc, where, deleteDoc, onSnapshot } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
@@ -55,8 +54,8 @@ interface Coach {
 
 const getStatusBadgeClass = (status?: CoachStatus) => {
     switch (status) {
-        case 'Actif': return 'bg-green-100 text-green-800 border-green-300 hover:bg-green-200';
-        case 'Inactif': return 'bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200';
+        case 'Actif': return 'bg-green-500/10 text-green-500 border-green-500/20 hover:bg-green-500/20';
+        case 'Inactif': return 'bg-slate-500/10 text-slate-400 border-slate-500/20 hover:bg-slate-500/20';
         default: return '';
     }
 }
@@ -96,9 +95,9 @@ export default function CoachesPage() {
       console.error("Firestore Error (Coaches):", err);
       setLoading(false);
       if (err.code === 'failed-precondition') {
-          setError("Indexation Firestore nécessaire. Veuillez réessayer dans un instant.");
+          setError("INDEX_REQUIRED");
       } else {
-          setError("Erreur de synchronisation avec la base de données.");
+          setError("Erreur de synchronisation.");
       }
     });
 
@@ -156,29 +155,30 @@ export default function CoachesPage() {
     </div>
   );
 
-  if (error) return (
-      <div className="flex flex-col items-center justify-center min-h-[500px] gap-6 text-center">
+  if (error === "INDEX_REQUIRED") return (
+      <div className="flex flex-col items-center justify-center min-h-[500px] gap-6 text-center bg-[#111C2E] rounded-[40px] border-2 border-red-500/20 p-8">
           <AlertTriangle className="h-16 w-16 text-orange-400" />
           <div className="space-y-2">
-              <h2 className="text-2xl font-black uppercase italic tracking-tighter">Erreur de Flux</h2>
-              <p className="text-slate-500 font-bold max-w-md">{error}</p>
+              <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white">Indexation Firestore Nécessaire</h2>
+              <p className="text-slate-500 font-bold max-w-md">Firebase doit construire un index pour trier ces données. Cliquez sur le lien dans votre console.</p>
           </div>
-          <Button onClick={() => fetchCoaches()} className="font-black uppercase tracking-widest gap-3 h-12 px-10">
-              <RefreshCcw className="h-5 w-5" /> Réessayer la connexion
+          <Button onClick={() => fetchCoaches()} className="bg-primary text-[#0B1220] font-black uppercase tracking-widest gap-3 h-14 px-10 rounded-2xl shadow-xl">
+              <RefreshCcw className="h-5 w-5" /> Réessayer
           </Button>
       </div>
   );
 
   return (
-    <div className="space-y-10 animate-in fade-in duration-700 bg-slate-100 -m-4 p-4 md:-m-8 md:p-8">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
+    <div className="space-y-10 animate-in fade-in duration-700">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
           <div className="space-y-2">
-            <h1 className="text-4xl font-black uppercase tracking-tighter italic leading-none text-slate-900">Staff Technique</h1>
-            <div className="text-slate-500 font-bold text-sm flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-primary" /> <span>Gestion des entraîneurs et cadres techniques.</span>
+            <h1 className="text-5xl font-black uppercase tracking-tighter italic text-white leading-none">Staff Technique</h1>
+            <div className="text-[#64748B] font-bold text-sm flex items-center gap-3">
+                <div className="h-2 w-2 rounded-full bg-primary" />
+                <span>Gestion administrative et technique des cadres du club.</span>
             </div>
           </div>
-          <Button asChild className="rounded-2xl font-black uppercase tracking-widest text-[10px] h-12 px-10 shadow-2xl shadow-primary/30 hover:scale-[1.02] transition-all">
+          <Button asChild className="rounded-2xl font-black uppercase tracking-widest text-[10px] h-14 px-10 shadow-2xl shadow-primary/20 hover:scale-[1.02] transition-all bg-primary text-[#0B1220]">
             <Link href="/dashboard/coaches/add">
               <PlusCircle className="mr-3 h-5 w-5" /> Nouveau Membre
             </Link>
@@ -187,19 +187,19 @@ export default function CoachesPage() {
 
         <div className="flex flex-col md:flex-row items-center gap-6">
               <div className="relative flex-1 w-full">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
                   <Input 
                       placeholder="Rechercher par nom, spécialité, ID..."
-                      className="pl-12 h-14 bg-white shadow-xl border-2 border-slate-400 rounded-2xl focus-visible:ring-primary font-bold text-slate-900"
+                      className="pl-12 h-14 bg-[#111C2E] border-none rounded-2xl focus-visible:ring-primary font-bold text-white shadow-xl"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                   />
               </div>
               <Select value={searchCategory} onValueChange={setSearchCategory}>
-                  <SelectTrigger className="w-full md:w-[200px] h-14 rounded-2xl border-2 border-slate-400 bg-white font-bold text-slate-900 shadow-xl">
+                  <SelectTrigger className="w-full md:w-[200px] h-14 rounded-2xl border-none bg-[#111C2E] font-bold text-white shadow-xl">
                       <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="bg-[#111C2E] border-white/10 text-white">
                       <SelectItem value="name">Nom</SelectItem>
                       <SelectItem value="professionalId">ID Unique</SelectItem>
                       <SelectItem value="specialty">Spécialité</SelectItem>
@@ -209,60 +209,60 @@ export default function CoachesPage() {
               </Select>
           </div>
 
-        <div className="rounded-2xl border-2 border-slate-300 bg-white overflow-hidden shadow-xl">
+        <div className="bg-[#111C2E] rounded-[40px] overflow-hidden shadow-2xl border border-white/5">
             <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader className="bg-[#111C2E] text-white">
-                    <TableRow className="hover:bg-[#111C2E] border-none">
-                      <TableHead className="font-black uppercase text-[10px] tracking-widest pl-6 text-slate-300">Entraîneur</TableHead>
-                      <TableHead className="hidden lg:table-cell font-black uppercase text-[10px] tracking-widest text-slate-300">ID Unique</TableHead>
-                      <TableHead className="hidden md:table-cell font-black uppercase text-[10px] tracking-widest text-slate-300">Spécialité</TableHead>
-                      <TableHead className="hidden sm:table-cell font-black uppercase text-[10px] tracking-widest text-slate-300">Statut</TableHead>
-                      <TableHead className="text-right pr-6 font-black uppercase text-[10px] tracking-widest text-slate-300">Actions</TableHead>
+                <Table className="border-none">
+                  <TableHeader className="bg-[#17263A] text-[#64748B]">
+                    <TableRow className="hover:bg-[#17263A] border-none h-16">
+                      <TableHead className="font-black uppercase text-[10px] tracking-[0.3em] pl-10">Entraîneur</TableHead>
+                      <TableHead className="hidden lg:table-cell font-black uppercase text-[10px] tracking-[0.3em]">ID Unique</TableHead>
+                      <TableHead className="hidden md:table-cell font-black uppercase text-[10px] tracking-[0.3em]">Spécialité</TableHead>
+                      <TableHead className="hidden sm:table-cell font-black uppercase text-[10px] tracking-[0.3em]">Statut</TableHead>
+                      <TableHead className="text-right pr-10 font-black uppercase text-[10px] tracking-[0.3em]">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
-                  <TableBody>
+                  <TableBody className="divide-y divide-white/5">
                     {filteredCoaches.length > 0 ? (
                       filteredCoaches.map((coach) => (
-                        <TableRow key={coach.id} className="group transition-colors hover:bg-slate-50 h-20 border-b-2 border-slate-100 last:border-0">
-                           <TableCell className="pl-6">
-                                <div className="flex items-center gap-4">
-                                    <Avatar className="h-12 w-12 border-2 border-slate-200 shadow-md ring-2 ring-white">
+                        <TableRow key={coach.id} className="group transition-colors hover:bg-white/5 h-24 border-none">
+                           <TableCell className="pl-10">
+                                <div className="flex items-center gap-6">
+                                    <Avatar className="h-16 w-16 border-4 border-[#17263A] shadow-xl ring-2 ring-white/5">
                                       <AvatarImage src={coach.photoUrl} className="object-cover" />
-                                      <AvatarFallback className="bg-primary/20 text-primary font-black text-sm">{coach.name?.charAt(0)}</AvatarFallback>
+                                      <AvatarFallback className="bg-primary/20 text-primary font-black text-xl italic">{coach.name?.charAt(0)}</AvatarFallback>
                                     </Avatar>
                                     <div className="flex flex-col min-w-0">
-                                        <span className="font-black text-sm text-slate-900 truncate uppercase tracking-tight">{toTitleCase(coach.name)}</span>
-                                        <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest lg:hidden">{coach.professionalId || "N/A"}</span>
+                                        <span className="font-black text-white truncate uppercase tracking-tighter text-lg leading-none mb-1">{toTitleCase(coach.name)}</span>
+                                        <span className="text-[10px] text-[#64748B] font-black uppercase tracking-[0.2em] lg:hidden">{coach.professionalId || "N/A"}</span>
                                     </div>
                                 </div>
                           </TableCell>
-                          <TableCell className="hidden lg:table-cell font-mono text-xs font-bold text-slate-600">
+                          <TableCell className="hidden lg:table-cell font-mono text-xs font-bold text-slate-400">
                               <div className="flex items-center gap-2">
-                                  <Fingerprint className="h-3.5 w-3.5 text-slate-400" />
+                                  <Fingerprint className="h-3.5 w-3.5 text-primary" />
                                   {coach.professionalId || "N/A"}
                               </div>
                           </TableCell>
                           <TableCell className="hidden md:table-cell">
-                              <Badge variant="outline" className="font-black uppercase text-[10px] border-primary/30 text-primary bg-primary/5 shadow-sm">
+                              <Badge variant="outline" className="font-black uppercase text-[10px] border-primary/20 text-primary bg-primary/5 px-4 py-1.5 rounded-full tracking-widest">
                                 {coach.specialty}
                               </Badge>
                           </TableCell>
                           <TableCell className="hidden sm:table-cell">
                              <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                 <Button variant="outline" className={cn("text-xs font-black uppercase px-3 py-1 h-auto border-2 rounded-full", getStatusBadgeClass(coach.status))}>
+                                 <Button variant="outline" className={cn("text-[10px] font-black uppercase px-4 py-1.5 h-auto border-2 rounded-full shadow-sm", getStatusBadgeClass(coach.status))}>
                                     {coach.status || "N/A"}
                                  </Button>
                               </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" className="rounded-xl shadow-2xl border-none glass-card">
-                                  <DropdownMenuLabel className="text-[10px] uppercase font-black text-slate-400">Changer le statut</DropdownMenuLabel>
+                              <DropdownMenuContent align="end" className="rounded-2xl shadow-2xl border-none glass-card p-2 w-48">
+                                  <DropdownMenuLabel className="text-[10px] uppercase font-black text-slate-500 px-3 py-2">Changer le statut</DropdownMenuLabel>
                                   <DropdownMenuRadioGroup 
                                       value={coach.status} 
                                       onValueChange={(newStatus) => handleUpdateStatus(coach.id, newStatus as CoachStatus)}
                                   >
                                       {coachStatuses.map(status => (
-                                          <DropdownMenuRadioItem key={status} value={status} className="font-bold text-xs uppercase cursor-pointer">
+                                          <DropdownMenuRadioItem key={status} value={status} className="font-bold text-xs uppercase cursor-pointer rounded-xl h-10">
                                               {status}
                                           </DropdownMenuRadioItem>
                                       ))}
@@ -270,39 +270,39 @@ export default function CoachesPage() {
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </TableCell>
-                          <TableCell className="text-right pr-6">
+                          <TableCell className="text-right pr-10">
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-white hover:shadow-lg border-2 border-transparent hover:border-slate-200 transition-all">
-                                    <MoreHorizontal className="h-5 w-5 text-slate-400" />
+                                  <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-white/10 transition-all">
+                                    <MoreHorizontal className="h-6 w-6 text-slate-500" />
                                   </Button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-52 p-2 rounded-2xl shadow-2xl border-none glass-card">
-                                  <DropdownMenuLabel className="text-[10px] uppercase font-black text-slate-400 px-4 py-2">Options Membre</DropdownMenuLabel>
+                                <DropdownMenuContent align="end" className="w-56 p-3 rounded-3xl border-none shadow-2xl bg-[#111C2E]">
+                                  <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-[#64748B] mb-2 px-3">Options Membre</DropdownMenuLabel>
                                   <Link href={`/dashboard/coaches/${coach.id}`} passHref>
-                                    <DropdownMenuItem className="cursor-pointer rounded-xl h-10 gap-3 font-bold text-xs">
-                                        <FileText className="h-4 w-4 text-primary" />
+                                    <DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs text-white focus:bg-primary focus:text-[#0B1220]">
+                                        <FileText className="h-5 w-5 text-primary group-focus:text-inherit" />
                                         Consulter Profil
                                     </DropdownMenuItem>
                                   </Link>
                                   <Link href={`/dashboard/coaches/${coach.id}/edit`} passHref>
-                                    <DropdownMenuItem className="cursor-pointer rounded-xl h-10 gap-3 font-bold text-xs">
-                                        <Pencil className="h-4 w-4 text-primary" />
+                                    <DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs text-white focus:bg-primary focus:text-[#0B1220]">
+                                        <Pencil className="h-5 w-5 text-primary group-focus:text-inherit" />
                                         Modifier
                                     </DropdownMenuItem>
                                   </Link>
                                    <Link href={`/dashboard/coaches/${coach.id}/details`} passHref>
-                                    <DropdownMenuItem className="cursor-pointer rounded-xl h-10 gap-3 font-bold text-xs">
-                                        <FileDown className="h-4 w-4 text-primary" />
+                                    <DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs text-white focus:bg-primary focus:text-[#0B1220]">
+                                        <FileDown className="h-5 w-5 text-primary group-focus:text-inherit" />
                                         Exporter Fiche
                                     </DropdownMenuItem>
                                   </Link>
-                                  <DropdownMenuSeparator className="bg-slate-100" />
+                                  <DropdownMenuSeparator className="bg-white/5 my-2" />
                                   <DropdownMenuItem
-                                    className="text-red-600 focus:bg-red-50 cursor-pointer rounded-xl h-10 gap-3 font-black text-xs"
+                                    className="text-red-500 focus:bg-red-500/10 focus:text-red-500 cursor-pointer rounded-2xl h-12 gap-4 font-black text-xs"
                                     onClick={() => setCoachToDelete(coach)}
                                   >
-                                    <Trash2 className="h-4 w-4" />
+                                    <Trash2 className="h-5 w-5" />
                                     Désinscrire
                                   </DropdownMenuItem>
                                 </DropdownMenuContent>
@@ -312,10 +312,10 @@ export default function CoachesPage() {
                       ))
                     ) : (
                       <TableRow>
-                          <TableCell colSpan={5} className="py-20 text-center text-slate-400 italic text-sm">
-                            <div className="flex flex-col items-center gap-4">
-                                <ClipboardList className="h-12 w-12 opacity-10" />
-                                <p>{searchTerm ? "Aucun membre ne correspond à votre recherche." : "Aucun entraîneur trouvé. Commencez par en ajouter un !"}</p>
+                          <TableCell colSpan={5} className="py-32 text-center text-slate-500 italic text-sm border-none">
+                            <div className="flex flex-col items-center gap-6 opacity-20">
+                                <ClipboardList className="h-20 w-20 text-white" />
+                                <p className="text-xl font-black uppercase italic tracking-tighter text-white">{searchTerm ? "Aucun membre correspondant." : "Aucun entraîneur trouvé."}</p>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -326,20 +326,20 @@ export default function CoachesPage() {
         </div>
 
        <AlertDialog open={!!coachToDelete} onOpenChange={(isOpen) => !isOpen && setCoachToDelete(null)}>
-        <AlertDialogContent className="rounded-[32px] border-none shadow-2xl p-8">
+        <AlertDialogContent className="rounded-[40px] border-none shadow-2xl p-10 bg-[#111C2E]">
             <AlertDialogHeader>
-                <AlertDialogTitle className="text-2xl font-black uppercase tracking-tighter italic text-red-600">Confirmation Critique</AlertDialogTitle>
-                <AlertDialogDescription className="text-sm font-bold text-slate-600 mt-2">
-                  Cette action est irréversible. Toutes les données associées à <span className="text-slate-900 font-black">{toTitleCase(coachToDelete?.name || '')}</span> seront définitivement supprimées.
+                <AlertDialogTitle className="text-3xl font-black uppercase tracking-tighter italic text-red-600">Confirmation Critique</AlertDialogTitle>
+                <AlertDialogDescription className="text-slate-400 font-bold text-base mt-4">
+                  Cette action est irréversible. Toutes les données de <span className="text-white font-black">{toTitleCase(coachToDelete?.name || '')}</span> seront définitivement supprimées de la base.
                 </AlertDialogDescription>
             </AlertDialogHeader>
-            <AlertDialogFooter className="mt-8 gap-4">
-                <AlertDialogCancel onClick={() => setCoachToDelete(null)} className="rounded-2xl font-black uppercase text-[10px] tracking-widest border-2 border-slate-100 h-12 px-8">Annuler</AlertDialogCancel>
+            <AlertDialogFooter className="mt-10 gap-4">
+                <AlertDialogCancel onClick={() => setCoachToDelete(null)} className="h-14 rounded-2xl px-8 font-black uppercase tracking-widest text-[10px] bg-white/5 text-white border-none hover:bg-white/10">Annuler</AlertDialogCancel>
                 <AlertDialogAction 
                     onClick={confirmDeleteCoach}
-                    className="bg-red-600 hover:bg-red-700 text-white rounded-2xl font-black uppercase text-[10px] tracking-widest h-12 px-10 shadow-xl shadow-red-200"
+                    className="bg-red-600 hover:bg-red-700 text-white h-14 rounded-2xl px-10 font-black uppercase tracking-widest text-[10px] border-none shadow-xl shadow-red-500/20"
                 >
-                    Confirmer la suppression
+                    Désactiver l'accès
                 </AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
