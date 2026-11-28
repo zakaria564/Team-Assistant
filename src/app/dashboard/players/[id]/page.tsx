@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, use } from "react";
 import { useRouter } from "next/navigation";
 import { doc, getDoc, collection, query, where, onSnapshot } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
@@ -74,10 +74,12 @@ const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { i
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
 export default function PlayerDetailPage(props: PageProps) {
-  const params = React.use(props.params);
+  const params = use(props.params);
+  const searchParams = use(props.searchParams);
   const playerId = params.id;
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);

@@ -1,6 +1,7 @@
+
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -15,7 +16,8 @@ type PageProps = {
 };
 
 export default function EditPaymentPage(props: PageProps) {
-  const params = React.use(props.params);
+  const params = use(props.params);
+  const searchParams = use(props.searchParams);
   const paymentId = params.id;
   
   const router = useRouter();

@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, use } from "react";
 import { useRouter } from "next/navigation";
 import { doc, getDoc, collection, query, where, getDocs } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
@@ -21,7 +21,8 @@ type PageProps = {
 };
 
 export default function EventDetailPage(props: PageProps) {
-  const params = React.use(props.params);
+  const params = use(props.params);
+  const searchParams = use(props.searchParams);
   const eventId = params.id;
   
   const router = useRouter();
