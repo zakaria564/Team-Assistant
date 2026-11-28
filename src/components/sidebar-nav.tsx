@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -14,7 +15,8 @@ import {
     Banknote, 
     Trophy,
     FileText,
-    ChevronDown
+    ChevronDown,
+    Home
 } from "lucide-react";
 
 interface SidebarNavProps {
@@ -30,6 +32,7 @@ export function SidebarNav({ onLinkClick }: SidebarNavProps) {
       links: [
         { href: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
         { href: "/dashboard/players", label: "Joueurs", icon: Users },
+        { href: "/dashboard/families", label: "Familles & Tuteurs", icon: Home },
         { href: "/dashboard/coaches", label: "Entraîneurs", icon: ClipboardList },
         { href: "/dashboard/events", label: "Événements", icon: Calendar },
         { href: "/dashboard/opponents", label: "Adversaires", icon: Shield },

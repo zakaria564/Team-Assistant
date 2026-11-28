@@ -10,9 +10,10 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { Check, User, CreditCard, ShieldCheck, Loader2 } from "lucide-react";
 import { db, auth } from "@/lib/firebase";
-import { doc, getDoc, writeBatch, collection, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, writeBatch, collection, serverTimestamp, getDocs, query, where } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useToast } from "@/hooks/use-toast";
+import { format } from "date-fns";
 
 type Step = 1 | 2 | 3;
 
@@ -53,21 +54,47 @@ export function RegistrationWizard() {
         try {
             const batch = writeBatch(db);
             
-            // 1. Dossier Joueur
+            // 1. Gestion du Tuteur (Guardian)
+            let finalGuardianId = playerData.guardianId;
+            
+            if (!finalGuardianId) {
+                // Créer un nouveau tuteur
+                const guardianRef = doc(collection(db, "guardians"));
+                finalGuardianId = guardianRef.id;
+                batch.set(guardianRef, {
+                    userId: user.uid,
+                    firstName: playerData.guardianFirstName,
+                    lastName: playerData.guardianLastName,
+                    cin: playerData.guardianCin,
+                    phone: playerData.guardianPhone,
+                    email: playerData.guardianEmail,
+                    address: playerData.guardianAddress,
+                    createdAt: serverTimestamp(),
+                });
+            }
+
+            // 2. Dossier Joueur
             const playerRef = doc(collection(db, "players"));
             const playerId = playerRef.id;
             
+            // Nettoyage des données du formulaire avant enregistrement
+            const { 
+                guardianFirstName, guardianLastName, guardianCin, guardianPhone, 
+                guardianEmail, guardianAddress, ...sanitizedPlayerData 
+            } = playerData;
+
             const finalPlayerData = {
-                ...playerData,
+                ...sanitizedPlayerData,
                 id: playerId,
                 userId: user.uid,
+                guardianId: finalGuardianId, // Lien vital
                 createdAt: serverTimestamp(),
                 status: "Actif",
-                registrationDate: playerData.registrationDate || format(new Date(), "dd/MM/yyyy")
+                registrationDate: sanitizedPlayerData.registrationDate || format(new Date(), "dd/MM/yyyy")
             };
             batch.set(playerRef, finalPlayerData);
 
-            // 2. Frais d'Inscription (Type: registration)
+            // 3. Frais d'Inscription (Type: registration)
             const regFeeRef = doc(collection(db, "payments"));
             const regTotal = parseFloat(financialData.regFee.total || 0);
             if (regTotal > 0) {
@@ -89,7 +116,7 @@ export function RegistrationWizard() {
                 });
             }
 
-            // 3. Première Cotisation (Type: monthly)
+            // 4. Première Cotisation (Type: monthly)
             const monthFeeRef = doc(collection(db, "payments"));
             const monthTotal = parseFloat(financialData.monthFee.total || 0);
             if (monthTotal > 0) {
@@ -111,40 +138,39 @@ export function RegistrationWizard() {
                 });
             }
 
-            // 4. Audit & Notification
+            // 5. Audit & Notification
             const notifRef = doc(collection(db, "notifications"));
             batch.set(notifRef, {
                 userId: user.uid,
-                title: "Validation Inscription",
-                message: `${playerData.firstName} ${playerData.name} inscrit avec succès. Dossier comptable 01/02 initialisé.`,
+                title: "Dossier Familial Mis à Jour",
+                message: `${playerData.firstName} ${playerData.name} ajouté à la fratrie. Dossier financier activé.`,
                 type: "success",
                 category: "finance",
-                link: `/dashboard/players/${playerId}`,
+                link: `/dashboard/families/${finalGuardianId}`,
                 read: false,
                 createdAt: serverTimestamp()
             });
 
             await batch.commit();
             
-            toast({ title: "Inscription Finalisée", description: "Le dossier sportif et comptable est maintenant actif." });
-            router.push(`/dashboard/players/${playerId}`);
+            toast({ title: "Inscription Finalisée", description: "Le dossier familial et sportif est maintenant actif." });
+            router.push(`/dashboard/families/${finalGuardianId}`);
         } catch (e) {
             console.error(e);
-            toast({ variant: "destructive", title: "Échec Enregistrement", description: "Une erreur est survenue lors de la validation finale." });
+            toast({ variant: "destructive", title: "Échec Enregistrement", description: "Une erreur est survenue lors de la validation." });
         } finally {
             setLoading(false);
         }
     };
 
     const steps = [
-        { id: 1, label: "Dossier Sportif", icon: User },
+        { id: 1, label: "Athlète & Tuteur", icon: User },
         { id: 2, label: "Gestion Financière", icon: CreditCard },
         { id: 3, label: "Validation Finale", icon: ShieldCheck },
     ];
 
     return (
         <div className="max-w-6xl mx-auto space-y-10 pb-20">
-            {/* Indicateur de Progression Elite */}
             <div className="flex items-center justify-between px-12 py-8 bg-[#111C2E] rounded-[40px] border border-white/5 shadow-2xl relative overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-1.5 bg-white/5" />
                 <div 
@@ -206,7 +232,7 @@ export function RegistrationWizard() {
             {loading && (
                 <div className="fixed inset-0 bg-[#0B1220]/90 backdrop-blur-md z-[200] flex flex-col items-center justify-center">
                     <Loader2 className="h-20 w-20 animate-spin text-primary mb-8" />
-                    <h2 className="text-2xl font-black uppercase tracking-tighter italic text-white">Sécurisation des données financières...</h2>
+                    <h2 className="text-2xl font-black uppercase tracking-tighter italic text-white">Sécurisation du dossier familial...</h2>
                     <p className="text-[#64748B] font-bold text-xs uppercase tracking-widest mt-4">Veuillez ne pas fermer cette fenêtre</p>
                 </div>
             )}
