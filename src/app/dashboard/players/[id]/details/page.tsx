@@ -7,7 +7,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { Button } from "@/components/ui/button";
-import { Loader2, ArrowLeft, User, Phone, Mail, Flag, Star, ClipboardList, LogIn, LogOut, FileDown, Fingerprint, MapPin, ShieldCheck, Cake, Shield, VenetianMask, Shirt } from "lucide-react";
+import { Loader2, ArrowLeft, User, Phone, Mail, Flag, Star, ClipboardList, LogIn, LogOut, FileDown, Fingerprint, MapPin, ShieldCheck, Cake, Shield, VenetianMask, Shirt, History } from "lucide-react";
 import { format } from 'date-fns';
 import jspdf from "jspdf";
 import html2canvas from "html2canvas";
@@ -185,6 +185,7 @@ export default function PlayerDetailsPdfPage(props: PageProps) {
                                 <DetailItem icon={ClipboardList} label="Coach" value={player.coachName || "Non assigné"} />
                                 <DetailItem icon={LogIn} label="Date d'entrée" value={player.entryDate} />
                                 <DetailItem icon={LogOut} label="Fin de mission" value={player.exitDate || "Actif"} />
+                                <DetailItem icon={History} label="Clubs précédents" value={player.previousClubs} />
                             </div>
                             {player.tutorName && (
                                 <div className="pt-2">

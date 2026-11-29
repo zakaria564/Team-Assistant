@@ -35,7 +35,8 @@ import {
     CreditCard,
     TrendingUp,
     PlusCircle,
-    MoreHorizontal
+    MoreHorizontal,
+    History
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -224,6 +225,20 @@ export default function PlayerDetailPage(props: PageProps) {
                         <DetailItem icon={CalendarIcon} label="Date d'inscription" value={player.registrationDate} />
                         <DetailItem icon={Activity} label="Pied Préféré" value={player.preferredFoot} />
                     </div>
+                    {player.previousClubs && (
+                        <Card className="bg-white/5 border-white/10 rounded-[32px] overflow-hidden mt-6">
+                            <CardHeader className="bg-white/5 pb-4">
+                                <CardTitle className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-3">
+                                    <History className="h-4 w-4" /> Clubs Précédents / Historique
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="pt-6">
+                                <p className="text-sm font-bold text-slate-300 leading-relaxed whitespace-pre-wrap">
+                                    {player.previousClubs}
+                                </p>
+                            </CardContent>
+                        </Card>
+                    )}
                 </TabsContent>
 
                 <TabsContent value="finances" className="space-y-8 outline-none">

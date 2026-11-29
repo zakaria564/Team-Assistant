@@ -35,7 +35,8 @@ import {
     CheckCircle2,
     ShieldAlert,
     PhoneCall,
-    Mail
+    Mail,
+    History
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { db, auth } from "@/lib/firebase";
@@ -94,6 +95,7 @@ const formSchema = z.object({
   licenseNumber: z.string().optional().or(z.literal('')),
   registrationDate: z.string(),
   status: z.enum(playerStatuses).default("Actif"),
+  previousClubs: z.string().optional().or(z.literal('')),
   bloodGroup: z.enum(bloodGroups).default("Inconnu"),
   heightCm: z.coerce.string().optional(),
   weightKg: z.coerce.string().optional(),
@@ -177,6 +179,7 @@ interface PlayerData {
   number?: string | number;
   heightCm?: string | number;
   weightKg?: string | number;
+  previousClubs?: string;
   [key: string]: any;
 }
 
@@ -213,7 +216,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: AddPlay
         category: "", positionMain: "", positionSecondary: "", preferredFoot: "Droit" as const,
         number: "", licenseNumber: "", 
         registrationDate: initialData?.registrationDate || player?.registrationDate || format(new Date(), "dd/MM/yyyy"),
-        status: "Actif" as const, bloodGroup: "Inconnu" as const, heightCm: "", weightKg: "", allergies: "", medicalNotes: "",
+        status: "Actif" as const, previousClubs: "", bloodGroup: "Inconnu" as const, heightCm: "", weightKg: "", allergies: "", medicalNotes: "",
         emergencyContact: "", emergencyPhone: "",
     };
 
@@ -225,6 +228,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: AddPlay
         number: dataToUse.number?.toString() || "",
         heightCm: dataToUse.heightCm?.toString() || "",
         weightKg: dataToUse.weightKg?.toString() || "",
+        previousClubs: dataToUse.previousClubs || "",
     };
   }, [player, initialData]);
 
@@ -561,6 +565,22 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: AddPlay
                             <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Numéro de Licence</FormLabel><FormControl><Input {...field} value={field.value || ""} className="elite-input font-mono" /></FormControl></FormItem>
                           )} />
                       </div>
+
+                      <FormField control={form.control} name="previousClubs" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                                <History className="h-3 w-3 text-primary" /> Historique des clubs précédents
+                            </FormLabel>
+                            <FormControl>
+                                <Textarea 
+                                    {...field} 
+                                    value={field.value || ""} 
+                                    placeholder="Ex: 2021-2023 : Club A, 2023-2024 : Club B..." 
+                                    className="min-h-[100px] rounded-2xl bg-input border-2 font-bold" 
+                                />
+                            </FormControl>
+                        </FormItem>
+                      )} />
                   </div>
 
                   {/* Medical Section */}
