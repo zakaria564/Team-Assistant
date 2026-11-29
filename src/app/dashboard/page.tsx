@@ -18,7 +18,7 @@ import {
     TrendingUp
 } from "lucide-react";
 import Link from 'next/link';
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { startOfDay } from "date-fns";
@@ -64,35 +64,20 @@ export default function Dashboard() {
     setMounted(true);
   }, []);
 
-  const initializeDashboard = useCallback(() => {
+  useEffect(() => {
     if (!user || !mounted) return;
 
     setLoading(true);
-    
-    // On conserve les IDs des joueurs actifs pour filtrer les impayés (une dette sur un joueur supprimé ne compte plus)
-    let activePlayerIds = new Set<string>();
 
-    // Listener Joueurs
-    const unsubPlayers = onSnapshot(query(collection(db, "players"), where("userId", "==", user.uid)), (snap) => {
-        if (snap.empty) {
-            activePlayerIds = new Set();
-            setStats(prev => ({ 
-                ...prev, 
-                players: 0, male: 0, female: 0,
-                // Si plus aucun joueur, on remet tout à zéro comme demandé pour l'état "vierge"
-                totalRevenue: 0, regFeesCollected: 0, regFeesPending: 0, monthlyFeesCollected: 0, monthlyFeesPending: 0
-            }));
-            setChartData([]);
-            setLoading(false);
-            return;
-        }
-
-        const playersData = snap.docs.map(d => d.data() as Player);
-        activePlayerIds = new Set(snap.docs.map(d => d.id));
+    // Un seul effet coordonné pour éviter les désynchronisations de calcul
+    const unsubPlayers = onSnapshot(query(collection(db, "players"), where("userId", "==", user.uid)), (playerSnap) => {
+        const playersData = playerSnap.docs.map(d => ({ id: d.id, ...d.data() } as any));
+        const activeIds = new Set(playersData.map(p => p.id));
         
-        const male = playersData.filter(p => p.gender !== "Féminin").length;
+        const male = playersData.filter(p => p.gender === "Masculin").length;
         const female = playersData.filter(p => p.gender === "Féminin").length;
         
+        // Mise à jour du graphique
         const catMap = playersData.reduce((acc, p) => {
             const cat = p.category || "Inconnue";
             acc[cat] = (acc[cat] || 0) + 1;
@@ -103,62 +88,55 @@ export default function Dashboard() {
         setChartData(Object.entries(catMap).map(([name, value], i) => ({
             name, value, fill: colors[i % colors.length]
         })));
-        
-        setStats(prev => ({ ...prev, players: snap.size, male, female }));
-    });
 
-    // Listener Paiements
-    const unsubPayments = onSnapshot(query(collection(db, "payments"), where("userId", "==", user.uid)), (snap) => {
-        if (snap.empty) {
+        // On lance le calcul financier basé sur les joueurs actifs
+        const unsubPayments = onSnapshot(query(collection(db, "payments"), where("userId", "==", user.uid)), (paySnap) => {
+            let regCollected = 0;
+            let regTotalForActive = 0;
+            let monCollected = 0;
+            let monTotalForActive = 0;
+
+            paySnap.docs.forEach(doc => {
+                const data = doc.data() as Payment;
+                const isPlayerActive = activeIds.has(data.playerId);
+
+                // IMPORTANT : On ne comptabilise que les paiements des joueurs encore présents
+                // pour éviter de polluer le tableau de bord avec des données de test supprimées.
+                if (isPlayerActive) {
+                    const paid = data.transactions?.reduce((sum, t) => sum + (Number(t.amount) || 0), 0) || 0;
+                    const total = Number(data.totalAmount) || 0;
+
+                    if (data.type === 'registration') {
+                        regCollected += paid;
+                        regTotalForActive += total;
+                    } else {
+                        monCollected += paid;
+                        monTotalForActive += total;
+                    }
+                }
+            });
+
             setStats(prev => ({ 
-                ...prev, 
-                regFeesCollected: 0, regFeesPending: 0, 
-                monthlyFeesCollected: 0, monthlyFeesPending: 0, 
-                totalRevenue: 0 
+                ...prev,
+                players: playerSnap.size,
+                male,
+                female,
+                regFeesCollected: regCollected,
+                regFeesPending: Math.max(0, regTotalForActive - regCollected),
+                monthlyFeesCollected: monCollected,
+                monthlyFeesPending: Math.max(0, monTotalForActive - monCollected),
+                totalRevenue: regCollected + monCollected
             }));
             setLoading(false);
-            return;
-        }
-
-        let regCollected = 0;
-        let regTotalForActive = 0;
-        let monCollected = 0;
-        let monTotalForActive = 0;
-
-        snap.docs.forEach(doc => {
-            const data = doc.data() as Payment;
-            const paid = data.transactions?.reduce((sum, t) => sum + (Number(t.amount) || 0), 0) || 0;
-            const total = Number(data.totalAmount) || 0;
-            const isPlayerActive = activePlayerIds.has(data.playerId);
-
-            if (data.type === 'registration') {
-                regCollected += paid;
-                if (isPlayerActive) regTotalForActive += total;
-            } else {
-                monCollected += paid;
-                if (isPlayerActive) monTotalForActive += total;
-            }
         });
 
-        // Les impayés (Pending) ne sont calculés que sur les joueurs encore présents
-        // L'encaissé (Collected) reste comptabilisé même si le joueur a été supprimé (historique comptable)
-        setStats(prev => ({ 
-            ...prev, 
-            regFeesCollected: regCollected,
-            regFeesPending: Math.max(0, regTotalForActive - regCollected),
-            monthlyFeesCollected: monCollected,
-            monthlyFeesPending: Math.max(0, monTotalForActive - monCollected),
-            totalRevenue: regCollected + monCollected
-        }));
-        setLoading(false);
+        return () => unsubPayments();
     });
 
-    // Listener Coachs
     const unsubCoaches = onSnapshot(query(collection(db, "coaches"), where("userId", "==", user.uid)), (snap) => {
         setStats(prev => ({ ...prev, coaches: snap.size }));
     });
 
-    // Listener Événements
     const unsubEvents = onSnapshot(query(collection(db, "events"), where("userId", "==", user.uid)), (snap) => {
         const now = new Date();
         const eventsCount = snap.docs.filter(d => {
@@ -169,17 +147,13 @@ export default function Dashboard() {
         setStats(prev => ({ ...prev, upcomingEvents: eventsCount }));
     });
 
-    return () => { unsubPlayers(); unsubPayments(); unsubCoaches(); unsubEvents(); };
+    return () => { unsubPlayers(); unsubCoaches(); unsubEvents(); };
   }, [user, mounted]);
-
-  useEffect(() => {
-    const unsub = initializeDashboard();
-    return () => { if (unsub) unsub(); };
-  }, [initializeDashboard]);
 
   if (!mounted || loading) return (
     <div className="flex flex-col items-center justify-center min-h-[400px]">
         <Loader2 className="h-12 w-12 animate-spin text-[#B8F34A]" />
+        <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">Calcul des statistiques en cours...</p>
     </div>
   );
 
@@ -187,7 +161,6 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-12 animate-in fade-in duration-1000">
-      {/* Page Title & Quick Actions */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
           <div className="space-y-3">
             <h1 className="text-6xl font-black text-white uppercase tracking-tighter leading-none italic">
@@ -208,7 +181,6 @@ export default function Dashboard() {
           </div>
       </div>
 
-      {/* KPI Section */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <KpiCard 
             title="ADHÉSIONS ENCAISSÉES" 
@@ -261,7 +233,6 @@ export default function Dashboard() {
           />
       </div>
 
-      {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
           <div className="bg-[#111C2E] p-10 rounded-[40px] shadow-2xl border border-white/5 space-y-8 relative overflow-hidden group">
               <div className="absolute top-0 right-0 w-32 h-32 bg-[#B8F34A]/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl group-hover:bg-[#B8F34A]/10 transition-all" />
