@@ -15,16 +15,26 @@ import {
   Plus, 
   ChevronRight,
   LogOut,
-  AlertCircle,
-  X
+  Users,
+  ClipboardList,
+  CreditCard,
+  Calendar,
+  ChevronDown
 } from "lucide-react";
 import {
   Sheet,
   SheetContent,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -61,7 +71,7 @@ export default function DashboardAppLayout({
 
   return (
     <div className="flex h-screen w-full bg-[#0B1220] overflow-hidden text-foreground">
-      {/* Sidebar - Matches the photo style */}
+      {/* Sidebar - Cobalt Style */}
       <aside className="hidden md:flex flex-col w-[280px] bg-[#101B2B] border-r border-white/5 z-30">
         <div className="p-8 pb-4">
           <Link href="/dashboard" className="flex items-center gap-4">
@@ -81,7 +91,7 @@ export default function DashboardAppLayout({
           <SidebarNav />
         </div>
 
-        {/* User Profile Card at Bottom - From Photo */}
+        {/* User Profile Card at Bottom */}
         <div className="p-6 mt-auto">
             <div className="bg-[#17263A] p-4 rounded-2xl border border-white/5 space-y-4 shadow-xl">
                 <div className="flex items-center gap-4">
@@ -151,9 +161,38 @@ export default function DashboardAppLayout({
             </div>
             
             <div className="flex items-center gap-3">
-                <Button className="bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] font-black uppercase tracking-widest text-[10px] h-12 rounded-2xl px-6 shadow-xl shadow-[#B8F34A]/20">
-                    <Plus className="h-4 w-4 mr-2" /> AJOUT RAPIDE
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button className="bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] font-black uppercase tracking-widest text-[10px] h-12 rounded-2xl px-6 shadow-xl shadow-[#B8F34A]/20">
+                        <Plus className="h-4 w-4 mr-2" /> AJOUT RAPIDE <ChevronDown className="h-3 w-3 ml-2" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-64 p-2 rounded-2xl border-none shadow-2xl bg-[#111C2E] text-white">
+                    <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-[0.2em] text-[#64748B] px-3 py-2">Raccourcis Création</DropdownMenuLabel>
+                    <DropdownMenuSeparator className="bg-white/5" />
+                    <Link href="/dashboard/players/add" passHref>
+                      <DropdownMenuItem className="cursor-pointer rounded-xl h-11 gap-3 font-bold text-xs hover:bg-[#B8F34A] hover:text-[#0B1220] transition-colors">
+                        <Users className="h-4 w-4" /> Nouveau Joueur
+                      </DropdownMenuItem>
+                    </Link>
+                    <Link href="/dashboard/coaches/add" passHref>
+                      <DropdownMenuItem className="cursor-pointer rounded-xl h-11 gap-3 font-bold text-xs hover:bg-[#B8F34A] hover:text-[#0B1220] transition-colors">
+                        <ClipboardList className="h-4 w-4" /> Nouvel Entraîneur
+                      </DropdownMenuItem>
+                    </Link>
+                    <Link href="/dashboard/payments/add" passHref>
+                      <DropdownMenuItem className="cursor-pointer rounded-xl h-11 gap-3 font-bold text-xs hover:bg-[#B8F34A] hover:text-[#0B1220] transition-colors">
+                        <CreditCard className="h-4 w-4" /> Nouveau Paiement
+                      </DropdownMenuItem>
+                    </Link>
+                    <Link href="/dashboard/events/add" passHref>
+                      <DropdownMenuItem className="cursor-pointer rounded-xl h-11 gap-3 font-bold text-xs hover:bg-[#B8F34A] hover:text-[#0B1220] transition-colors">
+                        <Calendar className="h-4 w-4" /> Nouvel Événement
+                      </DropdownMenuItem>
+                    </Link>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
                 <NotificationCenter />
                 <ThemeToggle />
                 <div className="h-10 w-px bg-white/5 mx-2 hidden md:block"></div>
