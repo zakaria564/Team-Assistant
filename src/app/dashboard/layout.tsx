@@ -39,7 +39,6 @@ export default function DashboardAppLayout({
   const [clubName, setClubName] = useState("VOTRE CLUB FC");
   const [adminName, setAdminName] = useState("Administrateur");
   const [userPhoto, setUserPhoto] = useState<string | null>(null);
-  const [showIssue, setShowIssue] = useState(true);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -97,21 +96,6 @@ export default function DashboardAppLayout({
                         <p className="text-xs font-black text-white truncate uppercase tracking-tight">{adminName}</p>
                     </div>
                 </div>
-                
-                {/* Issue Badge - From Photo */}
-                {showIssue && (
-                  <div className="flex items-center justify-between bg-red-600/10 border border-red-500/20 p-2 rounded-xl">
-                    <div className="flex items-center gap-2">
-                      <div className="h-6 w-6 rounded-full bg-red-600 flex items-center justify-center">
-                        <span className="text-white text-[10px] font-black">N</span>
-                      </div>
-                      <span className="text-[10px] font-black text-white uppercase">1 Issue</span>
-                    </div>
-                    <button onClick={() => setShowIssue(false)} className="text-red-500/50 hover:text-red-500">
-                      <X className="h-3 w-3" />
-                    </button>
-                  </div>
-                )}
 
                 <Button 
                     variant="ghost" 
