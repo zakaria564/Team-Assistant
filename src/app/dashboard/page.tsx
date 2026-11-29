@@ -64,14 +64,29 @@ export default function Dashboard() {
 
     setLoading(true);
     
+    let hasPlayers = false;
+
     // Listen to Players
     const unsubPlayers = onSnapshot(query(collection(db, "players"), where("userId", "==", user.uid)), (snap) => {
         if (snap.empty) {
-            setStats(prev => ({ ...prev, players: 0, male: 0, female: 0 }));
+            hasPlayers = false;
+            setStats(prev => ({ 
+                ...prev, 
+                players: 0, 
+                male: 0, 
+                female: 0,
+                totalRevenue: 0,
+                regFeesCollected: 0,
+                regFeesPending: 0,
+                monthlyFeesCollected: 0,
+                monthlyFeesPending: 0
+            }));
             setChartData([]);
+            setLoading(false);
             return;
         }
 
+        hasPlayers = true;
         const playersData = snap.docs.map(d => d.data() as Player);
         const male = playersData.filter(p => p.gender !== "Féminin").length;
         const female = playersData.filter(p => p.gender === "Féminin").length;
@@ -92,7 +107,8 @@ export default function Dashboard() {
 
     // Listen to Payments
     const unsubPayments = onSnapshot(query(collection(db, "payments"), where("userId", "==", user.uid)), (snap) => {
-        if (snap.empty) {
+        // Force 0 if no players or no payments
+        if (snap.empty || !hasPlayers) {
             setStats(prev => ({ 
                 ...prev, 
                 regFeesCollected: 0,
