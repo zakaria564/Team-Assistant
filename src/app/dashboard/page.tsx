@@ -64,7 +64,14 @@ export default function Dashboard() {
 
     setLoading(true);
     
+    // Listen to Players
     const unsubPlayers = onSnapshot(query(collection(db, "players"), where("userId", "==", user.uid)), (snap) => {
+        if (snap.empty) {
+            setStats(prev => ({ ...prev, players: 0, male: 0, female: 0 }));
+            setChartData([]);
+            return;
+        }
+
         const playersData = snap.docs.map(d => d.data() as Player);
         const male = playersData.filter(p => p.gender !== "Féminin").length;
         const female = playersData.filter(p => p.gender === "Féminin").length;
@@ -83,7 +90,21 @@ export default function Dashboard() {
         setStats(prev => ({ ...prev, players: snap.size, male, female }));
     });
 
+    // Listen to Payments
     const unsubPayments = onSnapshot(query(collection(db, "payments"), where("userId", "==", user.uid)), (snap) => {
+        if (snap.empty) {
+            setStats(prev => ({ 
+                ...prev, 
+                regFeesCollected: 0,
+                regFeesPending: 0,
+                monthlyFeesCollected: 0,
+                monthlyFeesPending: 0,
+                totalRevenue: 0
+            }));
+            setLoading(false);
+            return;
+        }
+
         let regCollected = 0;
         let regTotal = 0;
         let monCollected = 0;
@@ -114,10 +135,12 @@ export default function Dashboard() {
         setLoading(false);
     });
 
+    // Listen to Coaches
     const unsubCoaches = onSnapshot(query(collection(db, "coaches"), where("userId", "==", user.uid)), (snap) => {
         setStats(prev => ({ ...prev, coaches: snap.size }));
     });
 
+    // Listen to Events
     const unsubEvents = onSnapshot(query(collection(db, "events"), where("userId", "==", user.uid)), (snap) => {
         const now = new Date();
         const eventsCount = snap.docs.filter(d => {
@@ -156,16 +179,16 @@ export default function Dashboard() {
             </p>
           </div>
           <div className="flex items-center gap-4">
-              <Button asChild variant="outline" className="bg-[#111C2E] border-white/5 rounded-2xl font-black text-white text-[10px] tracking-widest h-14 px-8 uppercase hover:bg-[#17263A]">
+              <Button asChild variant="outline" className="bg-[#111C2E] border-white/5 rounded-2xl h-14 px-8 font-black text-white text-[10px] tracking-widest uppercase hover:bg-[#17263A]">
                   <Link href="/dashboard/payments"><TrendingUp className="mr-3 h-5 w-5 text-emerald-400" /> COMPTABILITÉ</Link>
               </Button>
-              <Button asChild className="bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] font-black text-[10px] tracking-widest h-14 px-10 rounded-2xl shadow-2xl shadow-[#B8F34A]/20 uppercase">
+              <Button asChild className="bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] rounded-2xl h-14 px-10 font-black text-[10px] tracking-widest shadow-2xl shadow-[#B8F34A]/20 uppercase">
                   <Link href="/dashboard/players/add"><Plus className="mr-3 h-5 w-5" /> NOUVELLE INSCRIPTION</Link>
               </Button>
           </div>
       </div>
 
-      {/* KPI Section - Segmentation Inscriptions / Cotisations */}
+      {/* KPI Section */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <KpiCard 
             title="ADHÉSIONS ENCAISSÉES" 
@@ -173,7 +196,9 @@ export default function Dashboard() {
             icon={CreditCard} 
             description={
                 <div className="text-[10px] font-black uppercase mt-2">
-                    <span className="text-red-500">RESTE À PERCEVOIR : {stats.regFeesPending} DH</span>
+                    <span className={stats.regFeesPending > 0 ? "text-red-500" : "text-slate-500"}>
+                        RESTE À PERCEVOIR : {stats.regFeesPending} DH
+                    </span>
                 </div>
             }
             extra={<div className="bg-[#B8F34A]/10 text-[#B8F34A] px-3 py-1 rounded-full text-[10px] font-black">SAISON SPORTIVE</div>}
@@ -184,7 +209,9 @@ export default function Dashboard() {
             icon={Wallet} 
             description={
                 <div className="text-[10px] font-black uppercase mt-2">
-                    <span className="text-red-500">IMPAYÉS : {stats.monthlyFeesPending} DH</span>
+                    <span className={stats.monthlyFeesPending > 0 ? "text-red-500" : "text-slate-500"}>
+                        IMPAYÉS : {stats.monthlyFeesPending} DH
+                    </span>
                 </div>
             }
             extra={<div className="text-[#64748B] text-[10px] font-black uppercase">FLUX RÉCURRENTS</div>}
@@ -213,7 +240,13 @@ export default function Dashboard() {
                 <h3 className="text-sm font-black uppercase tracking-[0.3em] text-white italic">RÉPARTITION PAR CATÉGORIE</h3>
                 <Target className="h-6 w-6 text-[#B8F34A]" />
               </div>
-              <PlayersByCategoryChart data={chartData} />
+              {chartData.length > 0 ? (
+                  <PlayersByCategoryChart data={chartData} />
+              ) : (
+                  <div className="h-[300px] flex items-center justify-center border-2 border-white/5 rounded-3xl border-dashed">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 italic">Aucune donnée d'effectif</p>
+                  </div>
+              )}
           </div>
 
           <div className="bg-[#111C2E] p-10 rounded-[40px] shadow-2xl border border-white/5 space-y-8">
