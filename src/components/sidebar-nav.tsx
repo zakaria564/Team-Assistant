@@ -16,7 +16,8 @@ import {
     Trophy,
     FileText,
     ChevronDown,
-    Home
+    Home,
+    Printer
 } from "lucide-react";
 import { useState, useEffect } from "react";
 
@@ -50,6 +51,7 @@ export function SidebarNav({ onLinkClick }: SidebarNavProps) {
       links: [
         { href: "/dashboard/payments", label: "Paiements Joueurs", icon: CreditCard },
         { href: "/dashboard/salaries", label: "Salaires Staff", icon: Banknote },
+        { href: "/dashboard/print-center", label: "Centre d'Impression", icon: Printer },
         { href: "/dashboard/reports", label: "Rapports", icon: FileText },
       ]
     },
