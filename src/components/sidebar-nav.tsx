@@ -18,6 +18,7 @@ import {
     ChevronDown,
     Home
 } from "lucide-react";
+import { useState, useEffect } from "react";
 
 interface SidebarNavProps {
   onLinkClick?: () => void;
@@ -25,6 +26,11 @@ interface SidebarNavProps {
 
 export function SidebarNav({ onLinkClick }: SidebarNavProps) {
   const pathname = usePathname();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const groups = [
     {
@@ -67,7 +73,7 @@ export function SidebarNav({ onLinkClick }: SidebarNavProps) {
           </div>
           <div className="space-y-1">
             {group.links.map((link) => {
-              const isActive = pathname === link.href;
+              const isActive = mounted && pathname === link.href;
               return (
                 <Link
                   key={link.href}

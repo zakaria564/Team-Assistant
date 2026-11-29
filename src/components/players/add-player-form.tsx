@@ -215,7 +215,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: AddPlay
         birthPlace: "", nationality: "Marocaine", cin: "", address: "", city: "", email: "", phone: "",
         category: "", positionMain: "", positionSecondary: "", preferredFoot: "Droit" as const,
         number: "", licenseNumber: "", 
-        registrationDate: initialData?.registrationDate || player?.registrationDate || format(new Date(), "dd/MM/yyyy"),
+        registrationDate: "",
         status: "Actif" as const, previousClubs: "", bloodGroup: "Inconnu" as const, heightCm: "", weightKg: "", allergies: "", medicalNotes: "",
         emergencyContact: "", emergencyPhone: "",
     };
@@ -236,6 +236,12 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: AddPlay
     resolver: zodResolver(formSchema), 
     defaultValues 
   });
+
+  useEffect(() => {
+    if (!isEditMode && !initialData && form.getValues('registrationDate') === "") {
+        form.setValue('registrationDate', format(new Date(), "dd/MM/yyyy"));
+    }
+  }, [isEditMode, initialData, form]);
 
   useEffect(() => {
     if (player || initialData) form.reset(defaultValues);

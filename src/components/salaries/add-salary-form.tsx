@@ -52,7 +52,7 @@ export function AddSalaryForm({ salary: initialSalary }: { salary?: SalaryData }
 
     const formSchema = z.object({
         coachId: z.string().min(1, "L'entraîneur est requis."),
-        totalAmount: z.preprocess((val) => (val === "" || val === 0 ? undefined : val), z.coerce.number().min(0.01, "Montant requis.")),
+        totalAmount: z.preprocess((val) => (val === "" || val === 0 ? "" : val), z.coerce.number().min(0.01, "Montant requis.")),
         description: z.string().min(3, "La description est requise."),
         newTransactionAmount: z.coerce.string().optional().or(z.literal('')),
         newTransactionMethod: z.string().optional(),
@@ -80,14 +80,20 @@ export function AddSalaryForm({ salary: initialSalary }: { salary?: SalaryData }
             newTransactionAmount: "",
             newTransactionMethod: "Espèces",
         } : {
-            description: `Salaire ${format(new Date(), "MMMM yyyy", { locale: fr })}`,
+            description: "",
             coachId: "",
-            totalAmount: undefined,
+            totalAmount: "" as any,
             status: "En attente",
             newTransactionAmount: "",
             newTransactionMethod: "Espèces",
         }
     });
+
+    useEffect(() => {
+        if (!isEditMode && form.getValues('description') === "") {
+            form.setValue('description', `Salaire ${format(new Date(), "MMMM yyyy", { locale: fr })}`);
+        }
+    }, [isEditMode, form]);
 
     const watchTotal = form.watch("totalAmount");
     const watchNewAmount = form.watch("newTransactionAmount");
@@ -95,7 +101,7 @@ export function AddSalaryForm({ salary: initialSalary }: { salary?: SalaryData }
     useEffect(() => {
         const total = parseFloat(watchTotal?.toString() || "0");
         const newVal = parseFloat(watchNewAmount || "0");
-        if (!watchTotal) return;
+        if (!watchTotal || watchTotal === "") return;
         const totalSettled = amountAlreadyPaid + newVal;
         const remaining = total - totalSettled;
         if (total > 0 && remaining < 0.01) { form.setValue("status", "Payé"); }

@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,10 +33,20 @@ export function RegistrationFinancialStep({ onNext, onBack, clubSettings, initia
     const [monthFee, setMonthFee] = useState({
         total: initialData?.monthFee?.total || clubSettings?.defaultMonthlyFee || 0,
         paid: initialData?.monthFee?.paid || 0,
-        month: initialData?.monthFee?.month || format(new Date(), "MMMM", { locale: fr }),
-        year: initialData?.monthFee?.year || new Date().getFullYear().toString(),
+        month: initialData?.monthFee?.month || "",
+        year: initialData?.monthFee?.year || "",
         method: initialData?.monthFee?.method || "Espèces"
     });
+
+    useEffect(() => {
+        if (!monthFee.month) {
+            setMonthFee(prev => ({
+                ...prev,
+                month: format(new Date(), "MMMM", { locale: fr }),
+                year: new Date().getFullYear().toString()
+            }));
+        }
+    }, [monthFee.month]);
 
     const getStatus = (total: number, paid: number) => {
         const t = parseFloat(total.toString());

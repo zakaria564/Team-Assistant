@@ -90,15 +90,21 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
             newTransactionAmount: "",
             newTransactionMethod: "Espèces",
         } : {
-            description: `Cotisation ${format(new Date(), "MMMM yyyy", { locale: fr })}`,
+            description: "",
             type: "monthly",
             playerId: searchParams.get('playerId') || "",
-            totalAmount: "",
+            totalAmount: "" as any,
             status: "En attente",
             newTransactionAmount: "",
             newTransactionMethod: "Espèces",
         }
     });
+
+    useEffect(() => {
+        if (!isEditMode && form.getValues('description') === "") {
+            form.setValue('description', `Cotisation ${format(new Date(), "MMMM yyyy", { locale: fr })}`);
+        }
+    }, [isEditMode, form]);
 
     const watchTotal = form.watch("totalAmount");
     const watchNewAmount = form.watch("newTransactionAmount");
@@ -178,7 +184,6 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 max-w-2xl mx-auto">
-                 {/* Profil du joueur dans le formulaire */}
                  <div className="flex items-center gap-6 p-6 bg-slate-50 dark:bg-white/5 rounded-3xl border-2 border-dashed border-slate-200 dark:border-white/10">
                     <Avatar className="h-20 w-20 border-4 border-white shadow-xl">
                         <AvatarImage src={selectedPlayerInfo?.photoUrl} />
@@ -257,7 +262,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                             <FormField control={form.control} name="newTransactionAmount" render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="font-black text-[10px] uppercase text-slate-500">Montant à verser (DH)</FormLabel>
+                                    <FormLabel className="font-black text-[10px] uppercase text-slate-500">Montant (DH)</FormLabel>
                                     <FormControl><Input type="number" step="0.01" {...field} value={field.value || ""} className="h-14 rounded-2xl bg-white border-2 border-primary/30 focus:border-primary font-black text-2xl" /></FormControl>
                                     <FormMessage />
                                 </FormItem>

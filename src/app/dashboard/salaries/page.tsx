@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -87,6 +88,11 @@ export default function SalariesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [salaryToDelete, setSalaryToDelete] = useState<Salary | null>(null);
   const [openCollapsibles, setOpenCollapsibles] = useState<Record<string, boolean>>({});
+  const [currentMonthLabel, setCurrentMonthLabel] = useState("");
+
+  useEffect(() => {
+    setCurrentMonthLabel(format(new Date(), "MMMM", { locale: fr }));
+  }, []);
 
   useEffect(() => {
     if (!user) {
@@ -127,7 +133,7 @@ export default function SalariesPage() {
 
   const groupedSalaries = useMemo(() => {
     const grouped: Record<string, CoachSalaries> = {};
-    const currentMonthName = format(new Date(), "MMMM", { locale: fr });
+    const monthName = currentMonthLabel || format(new Date(), "MMMM", { locale: fr });
     
     coaches.forEach(coach => {
         grouped[coach.id] = {
@@ -143,7 +149,7 @@ export default function SalariesPage() {
     salaries.forEach(salary => {
         if (grouped[salary.coachId]) {
             grouped[salary.coachId].salaries.push(salary);
-            if (salary.description.toLowerCase().includes(currentMonthName.toLowerCase())) {
+            if (salary.description.toLowerCase().includes(monthName.toLowerCase())) {
                 grouped[salary.coachId].missingCurrentMonth = salary.status !== 'Payé';
             }
         }
@@ -155,7 +161,7 @@ export default function SalariesPage() {
     }))
     .filter(group => group.coachName.toLowerCase().includes(searchTerm.toLowerCase()))
     .sort((a, b) => a.coachName.localeCompare(b.coachName));
-  }, [salaries, coaches, searchTerm]);
+  }, [salaries, coaches, searchTerm, currentMonthLabel]);
 
   const confirmDeleteSalary = async () => {
     if (!salaryToDelete) return;
@@ -167,8 +173,6 @@ export default function SalariesPage() {
   };
 
   if (loading || loadingUser) return <div className="flex justify-center items-center py-20"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
-
-  const currentMonthLabel = format(new Date(), "MMMM", { locale: fr });
 
   return (
     <div className="space-y-6">
@@ -218,7 +222,7 @@ export default function SalariesPage() {
                     <p className="text-xs font-black text-slate-900 dark:text-slate-100 leading-tight">
                       {group.salaries.length} Fiche(s)
                     </p>
-                    {group.hasPending && (
+                    {group.hasPending && currentMonthLabel && (
                         <Badge className="bg-red-600 text-white border-none text-[8px] font-black uppercase tracking-widest px-1.5 h-4 flex items-center gap-1 animate-pulse">
                             <BellRing className="h-2 w-2" /> Alerte {currentMonthLabel}
                         </Badge>
