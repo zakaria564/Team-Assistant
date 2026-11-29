@@ -63,12 +63,13 @@ export function RegistrationWizard() {
                 finalGuardianId = guardianRef.id;
                 batch.set(guardianRef, {
                     userId: user.uid,
-                    firstName: playerData.guardianFirstName,
-                    lastName: playerData.guardianLastName,
-                    cin: playerData.guardianCin,
-                    phone: playerData.guardianPhone,
-                    email: playerData.guardianEmail,
-                    address: playerData.guardianAddress,
+                    firstName: playerData.guardianFirstName || "",
+                    lastName: playerData.guardianLastName || "",
+                    cin: playerData.guardianCin || "",
+                    phone: playerData.guardianPhone || "",
+                    whatsapp: playerData.guardianWhatsapp || "",
+                    email: playerData.guardianEmail || "",
+                    address: playerData.guardianAddress || "",
                     createdAt: serverTimestamp(),
                 });
             }
@@ -80,7 +81,7 @@ export function RegistrationWizard() {
             // Nettoyage des données du formulaire avant enregistrement
             const { 
                 guardianFirstName, guardianLastName, guardianCin, guardianPhone, 
-                guardianEmail, guardianAddress, ...sanitizedPlayerData 
+                guardianWhatsapp, guardianEmail, guardianAddress, ...sanitizedPlayerData 
             } = playerData;
 
             const finalPlayerData = {

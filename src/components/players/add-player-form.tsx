@@ -36,11 +36,12 @@ import {
     ShieldAlert,
     PhoneCall,
     Mail,
-    History
+    History,
+    MessageSquare
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { db, auth } from "@/lib/firebase";
-import { collection, doc, updateDoc, getDocs, query, where, limit } from "firebase/firestore";
+import { collection, doc, updateDoc, getDocs, query, where, limit, getDoc } from "firebase/firestore";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -70,6 +71,7 @@ const formSchema = z.object({
   guardianLastName: z.string().optional().or(z.literal('')),
   guardianCin: z.string().optional().or(z.literal('')),
   guardianPhone: z.string().optional().or(z.literal('')),
+  guardianWhatsapp: z.string().optional().or(z.literal('')),
   guardianEmail: z.string().optional().or(z.literal('')),
   guardianAddress: z.string().optional().or(z.literal('')),
   tutorRelation: z.string().min(1, "Relation requise."),
@@ -210,7 +212,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: AddPlay
 
   const defaultValues = useMemo(() => {
     const baseDefaults = {
-        guardianId: "", guardianFirstName: "", guardianLastName: "", guardianCin: "", guardianPhone: "", guardianEmail: "", guardianAddress: "", tutorRelation: "Père",
+        guardianId: "", guardianFirstName: "", guardianLastName: "", guardianCin: "", guardianPhone: "", guardianWhatsapp: "", guardianEmail: "", guardianAddress: "", tutorRelation: "Père",
         name: "", firstName: "", photoUrl: "", gender: "Masculin" as const, birthDate: "",
         birthPlace: "", nationality: "Marocaine", cin: "", address: "", city: "", email: "", phone: "",
         category: "", positionMain: "", positionSecondary: "", preferredFoot: "Droit" as const,
@@ -237,6 +239,29 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: AddPlay
     defaultValues 
   });
 
+  // Charger les données du tuteur lors de l'édition
+  useEffect(() => {
+    const gid = player?.guardianId || initialData?.guardianId;
+    if (gid && user) {
+        const fetchG = async () => {
+            const snap = await getDoc(doc(db, "guardians", gid));
+            if (snap.exists()) {
+                const gData = snap.data();
+                setSelectedGuardian({ id: snap.id, ...gData });
+                setGuardianMode('selected');
+                form.setValue('guardianId', snap.id);
+                form.setValue('guardianFirstName', gData.firstName || '');
+                form.setValue('guardianLastName', gData.lastName || '');
+                form.setValue('guardianPhone', gData.phone || '');
+                form.setValue('guardianWhatsapp', gData.guardianWhatsapp || '');
+                form.setValue('guardianEmail', gData.email || '');
+                form.setValue('guardianAddress', gData.address || '');
+            }
+        };
+        fetchG();
+    }
+  }, [player, initialData, user, form]);
+
   useEffect(() => {
     if (!isEditMode && !initialData && form.getValues('registrationDate') === "") {
         form.setValue('registrationDate', format(new Date(), "dd/MM/yyyy"));
@@ -246,14 +271,13 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: AddPlay
   useEffect(() => {
     if (player || initialData) form.reset(defaultValues);
     
-    // Auto-select guardian if guardianId is in URL
-    const gid = searchParams.get('guardianId');
-    if (gid && !isEditMode && !initialData) {
+    const gidFromUrl = searchParams.get('guardianId');
+    if (gidFromUrl && !isEditMode && !initialData) {
         setGuardianMode('selected');
         const fetchG = async () => {
-            const snap = await getDocs(query(collection(db, "guardians"), where("__name__", "==", gid)));
-            if (!snap.empty) {
-                const gData = { id: snap.docs[0].id, ...snap.docs[0].data() };
+            const snap = await getDoc(doc(db, "guardians", gidFromUrl));
+            if (snap.exists()) {
+                const gData = { id: snap.id, ...snap.data() };
                 setSelectedGuardian(gData);
                 form.setValue('guardianId', gData.id);
             }
@@ -300,7 +324,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: AddPlay
     setLoading(true);
     try {
         if (isEditMode && player?.id) { 
-          await updateDoc(doc(db, "players", player.id), values); 
+          await updateDoc(doc(db, "players", player.id), { ...values, userId: user?.uid }); 
           toast({ title: "Modifications enregistrées" });
           router.push("/dashboard/players");
         }
@@ -424,29 +448,36 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: AddPlay
                               <FormField control={form.control} name="guardianPhone" render={({ field }) => (
                                 <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Téléphone Tuteur</FormLabel><FormControl><Input {...field} value={field.value || ""} className="elite-input font-mono" /></FormControl></FormItem>
                               )} />
+                              <FormField control={form.control} name="guardianWhatsapp" render={({ field }) => (
+                                <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">WhatsApp Tuteur</FormLabel><FormControl><div className="relative"><MessageSquare className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-500" /><Input {...field} value={field.value || ""} className="elite-input pl-10 font-mono" /></div></FormControl></FormItem>
+                              )} />
                               <FormField control={form.control} name="guardianCin" render={({ field }) => (
                                 <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">CIN Tuteur</FormLabel><FormControl><Input {...field} value={field.value || ""} className="elite-input uppercase font-black" /></FormControl></FormItem>
                               )} />
                               <FormField control={form.control} name="guardianEmail" render={({ field }) => (
                                 <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Email Tuteur</FormLabel><FormControl><Input type="email" {...field} value={field.value || ""} className="elite-input" /></FormControl></FormItem>
                               )} />
-                              <FormField control={form.control} name="guardianAddress" render={({ field }) => (
-                                <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Adresse Tuteur</FormLabel><FormControl><Input {...field} value={field.value || ""} className="elite-input" /></FormControl></FormItem>
-                              )} />
+                              <div className="sm:col-span-2">
+                                <FormField control={form.control} name="guardianAddress" render={({ field }) => (
+                                    <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Adresse Tuteur</FormLabel><FormControl><Input {...field} value={field.value || ""} className="elite-input" /></FormControl></FormItem>
+                                )} />
+                              </div>
                           </div>
                       )}
 
                       {guardianMode === 'selected' && selectedGuardian && (
                           <div className="p-6 bg-primary/5 border-2 border-primary/20 rounded-[32px] flex items-center justify-between shadow-inner">
                               <div className="flex items-center gap-6">
-                                  <div className="h-16 w-16 rounded-[24px] bg-primary flex items-center justify-center text-[#0B1220] font-black text-2xl italic">{selectedGuardian.lastName.charAt(0)}</div>
+                                  <div className="h-16 w-16 rounded-[24px] bg-primary flex items-center justify-center text-[#0B1220] font-black text-2xl italic">{selectedGuardian.lastName?.charAt(0) || 'T'}</div>
                                   <div>
                                       <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">FAMILLE SÉLECTIONNÉE</p>
                                       <h4 className="text-2xl font-black uppercase italic tracking-tighter text-white leading-none">{selectedGuardian.firstName} {selectedGuardian.lastName}</h4>
                                       <p className="text-xs font-mono font-bold text-primary mt-2">{selectedGuardian.phone} • {selectedGuardian.cin}</p>
                                   </div>
                               </div>
-                              <Button type="button" variant="ghost" onClick={() => { setGuardianMode('search'); setSelectedGuardian(null); form.setValue('guardianId', ''); }} className="text-red-500 hover:text-red-400 hover:bg-red-500/10 h-12 rounded-xl font-black text-[10px] uppercase">Changer</Button>
+                              {!isEditMode && (
+                                <Button type="button" variant="ghost" onClick={() => { setGuardianMode('search'); setSelectedGuardian(null); form.setValue('guardianId', ''); }} className="text-red-500 hover:text-red-400 hover:bg-red-500/10 h-12 rounded-xl font-black text-[10px] uppercase">Changer</Button>
+                              )}
                           </div>
                       )}
 

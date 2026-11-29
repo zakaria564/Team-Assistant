@@ -3,12 +3,19 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
   
-    // Allow users to read and write their own data
+    // Règles globales pour les collections basées sur l'utilisateur
     match /{collection}/{docId} {
-      allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;
+      // Lecture : l'utilisateur doit être authentifié et propriétaire du document
+      allow read: if request.auth != null && request.auth.uid == resource.data.userId;
+      
+      // Écriture (création/mise à jour) : l'utilisateur doit injecter son propre UID
+      allow write: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      
+      // Suppression : propriétaire uniquement
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
     
-    // Allow users to read and write their own club data
+    // Règle spécifique pour la configuration du club (la clé est l'UID de l'admin)
     match /clubs/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
