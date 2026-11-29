@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, use } from "react";
@@ -43,7 +42,6 @@ type PageProps = {
 
 export default function PlayerDetailsPdfPage(props: PageProps) {
   const params = use(props.params);
-  const searchParams = use(props.searchParams);
   const playerId = params.id;
   
   const router = useRouter();
@@ -51,6 +49,7 @@ export default function PlayerDetailsPdfPage(props: PageProps) {
   const { toast } = useToast();
   
   const [player, setPlayer] = useState<any | null>(null);
+  const [guardian, setGuardian] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingPdf, setLoadingPdf] = useState(false);
   const [clubName, setClubName] = useState("Votre Club");
@@ -59,20 +58,30 @@ export default function PlayerDetailsPdfPage(props: PageProps) {
 
   useEffect(() => {
     if (!playerId) return;
-    const fetchPlayerAndClub = async () => {
+    const fetchAllData = async () => {
       if (!user && !loadingUser) { setLoading(false); return; }
       if (!user) return;
       setLoading(true);
       try {
         const playerSnap = await getDoc(doc(db, "players", playerId));
         if (playerSnap.exists()) {
-          const data = { id: playerSnap.id, ...playerSnap.data() };
-          if(data.coachId && data.coachId !== 'none' && data.coachId !== '') {
-            const coachSnap = await getDoc(doc(db, "coaches", data.coachId));
-            if(coachSnap.exists()) data.coachName = coachSnap.data().name;
+          const playerData = { id: playerSnap.id, ...playerSnap.data() };
+          
+          // Coach Name
+          if(playerData.coachId && playerData.coachId !== 'none' && playerData.coachId !== '') {
+            const coachSnap = await getDoc(doc(db, "coaches", playerData.coachId));
+            if(coachSnap.exists()) playerData.coachName = coachSnap.data().name;
           }
-          setPlayer(data);
+          setPlayer(playerData);
+
+          // Guardian Info
+          if (playerData.guardianId) {
+              const gSnap = await getDoc(doc(db, "guardians", playerData.guardianId));
+              if (gSnap.exists()) setGuardian({ id: gSnap.id, ...gSnap.data() });
+          }
         } else { router.push("/dashboard/players"); }
+
+        // Club Info
         const clubDoc = await getDoc(doc(db, "clubs", user.uid));
         if (clubDoc.exists()) {
           const clubData = clubDoc.data();
@@ -83,7 +92,7 @@ export default function PlayerDetailsPdfPage(props: PageProps) {
       } catch (e) { console.error(e); }
       finally { setLoading(false); }
     };
-    fetchPlayerAndClub();
+    fetchAllData();
   }, [playerId, user, loadingUser, router]);
   
   const handleDownloadPdf = async () => {
@@ -157,7 +166,7 @@ export default function PlayerDetailsPdfPage(props: PageProps) {
                                     <Badge className="bg-slate-900 text-white text-[7px] px-1 py-0.5 font-black uppercase tracking-widest rounded-sm w-full justify-center border-none">{player.category}</Badge>
                                 </div>
                                 <div className="flex flex-col items-center justify-center text-center p-1 bg-white rounded-lg border border-slate-100 shadow-sm">
-                                    <span className="text-slate-800 font-black text-[7px] uppercase flex items-center justify-center gap-1 bg-slate-50 px-1 py-0.5 rounded-sm w-full"><Star className="h-2 w-2 text-primary fill-primary" /> {player.position || "Joueur"}</span>
+                                    <span className="text-slate-800 font-black text-[7px] uppercase flex items-center justify-center gap-1 bg-slate-50 px-1 py-0.5 rounded-sm w-full"><Star className="h-2 w-2 text-primary fill-primary" /> {player.positionMain || "Joueur"}</span>
                                 </div>
                                 <div className="flex flex-col items-center justify-center text-center p-1 bg-primary rounded-lg shadow-md">
                                     <span className="text-white font-black text-xs italic">#{player.number || "--"}</span>
@@ -184,16 +193,15 @@ export default function PlayerDetailsPdfPage(props: PageProps) {
                                 <SectionTitle title="Parcours Sportif" icon={Shield} />
                                 <DetailItem icon={ClipboardList} label="Coach" value={player.coachName || "Non assigné"} />
                                 <DetailItem icon={LogIn} label="Date d'entrée" value={player.entryDate} />
-                                <DetailItem icon={LogOut} label="Fin de mission" value={player.exitDate || "Actif"} />
                                 <DetailItem icon={History} label="Clubs précédents" value={player.previousClubs} />
                             </div>
-                            {player.tutorName && (
+                            {guardian && (
                                 <div className="pt-2">
                                     <SectionTitle title="Responsable Légal" icon={VenetianMask} />
-                                    <DetailItem icon={User} label="Nom du tuteur" value={player.tutorName} />
-                                    <DetailItem icon={Fingerprint} label="CIN du tuteur" value={player.tutorCin} />
-                                    <DetailItem icon={Mail} label="Email du tuteur" value={player.tutorEmail} />
-                                    <DetailItem icon={Phone} label="Contact d'urgence" value={player.tutorPhone} />
+                                    <DetailItem icon={User} label="Nom du tuteur" value={`${guardian.firstName} ${guardian.lastName}`} />
+                                    <DetailItem icon={Fingerprint} label="CIN du tuteur" value={guardian.cin} />
+                                    <DetailItem icon={Phone} label="Tél. Tuteur" value={guardian.phone} />
+                                    <DetailItem icon={Mail} label="Email Tuteur" value={guardian.email} />
                                 </div>
                             )}
                         </div>

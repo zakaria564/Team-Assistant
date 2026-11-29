@@ -35,7 +35,8 @@ import {
     TrendingUp,
     PlusCircle,
     MoreHorizontal,
-    History
+    History,
+    MessageSquare
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -74,7 +75,6 @@ const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { i
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
 export default function PlayerDetailPage(props: PageProps) {
@@ -83,6 +83,7 @@ export default function PlayerDetailPage(props: PageProps) {
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
   const [player, setPlayer] = useState<any>(null);
+  const [guardian, setGuardian] = useState<any>(null);
   const [payments, setPayments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -91,7 +92,18 @@ export default function PlayerDetailPage(props: PageProps) {
     
     // Fetch Player Info
     const unsubPlayer = onSnapshot(doc(db, "players", playerId), (snap) => {
-      if (snap.exists()) setPlayer({ id: snap.id, ...snap.data() });
+      if (snap.exists()) {
+          const playerData = { id: snap.id, ...snap.data() };
+          setPlayer(playerData);
+          
+          // Fetch Guardian Info if linked
+          if (playerData.guardianId) {
+              const unsubGuardian = onSnapshot(doc(db, "guardians", playerData.guardianId), (gSnap) => {
+                  if (gSnap.exists()) setGuardian({ id: gSnap.id, ...gSnap.data() });
+              });
+              return () => unsubGuardian();
+          }
+      }
       else router.push('/dashboard/players');
       setLoading(false);
     });
@@ -104,7 +116,6 @@ export default function PlayerDetailPage(props: PageProps) {
             const paid = p.transactions?.reduce((sum: number, t: any) => sum + (parseFloat(t.amount?.toString() || "0")), 0) || 0;
             return { id: d.id, ...p, amountPaid: paid, amountRemaining: Math.max(0, (p.totalAmount || 0) - paid) };
         });
-        // Sort: Registration first, then date
         setPayments(data.sort((a, b) => (a.type === 'registration' ? -1 : 1)));
     });
 
@@ -379,11 +390,41 @@ export default function PlayerDetailPage(props: PageProps) {
 
                 <TabsContent value="legal" className="space-y-6 outline-none">
                     <div className="grid sm:grid-cols-2 gap-6">
-                        <DetailItem icon={User} label="Nom du Responsable" value={player.tutorName} />
-                        <DetailItem icon={VenetianMask} label="Lien de parenté" value={player.tutorRelation} />
-                        <DetailItem icon={Phone} label="Téléphone Tuteur" value={player.tutorPhone} href={player.tutorPhone ? `tel:${player.tutorPhone}` : undefined} />
-                        <DetailItem icon={Mail} label="Email Tuteur" value={player.tutorEmail} href={player.tutorEmail ? `mailto:${player.tutorEmail}` : undefined} />
-                        <DetailItem icon={Fingerprint} label="CIN du Tuteur" value={player.tutorCin} />
+                        <DetailItem 
+                            icon={User} 
+                            label="Nom du Responsable" 
+                            value={guardian ? `${guardian.firstName} ${guardian.lastName}` : "---"} 
+                        />
+                        <DetailItem 
+                            icon={VenetianMask} 
+                            label="Lien de parenté" 
+                            value={player.tutorRelation || "---"} 
+                        />
+                        <DetailItem 
+                            icon={Phone} 
+                            label="Téléphone Tuteur" 
+                            value={guardian?.phone || "---"} 
+                            href={guardian?.phone ? `tel:${guardian.phone}` : undefined} 
+                        />
+                        <DetailItem 
+                            icon={MessageSquare} 
+                            label="WhatsApp" 
+                            value={guardian?.whatsapp || "---"} 
+                        />
+                        <DetailItem 
+                            icon={Mail} 
+                            label="Email Tuteur" 
+                            value={guardian?.email || "---"} 
+                            href={guardian?.email ? `mailto:${guardian.email}` : undefined} 
+                        />
+                        <DetailItem 
+                            icon={Fingerprint} 
+                            label="CIN du Tuteur" 
+                            value={guardian?.cin || "---"} 
+                        />
+                        <div className="sm:col-span-2">
+                             <DetailItem icon={Home} label="Adresse Tuteur" value={guardian?.address || "---"} />
+                        </div>
                     </div>
                 </TabsContent>
             </Tabs>
