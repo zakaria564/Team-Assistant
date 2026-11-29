@@ -90,8 +90,14 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!playerId || loadingUser || !user) return;
+    if (!playerId || loadingUser) return;
+    if (!user) {
+        setLoading(false);
+        return;
+    }
     
+    let unsubGuardian: (() => void) | null = null;
+
     // Fetch Player Info
     const unsubPlayer = onSnapshot(doc(db, "players", playerId), (snap) => {
       if (snap.exists()) {
@@ -100,14 +106,19 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
           
           // Fetch Guardian Info if linked
           if (playerData.guardianId) {
-              const unsubGuardian = onSnapshot(doc(db, "guardians", playerData.guardianId), (gSnap) => {
+              if (unsubGuardian) unsubGuardian();
+              unsubGuardian = onSnapshot(doc(db, "guardians", playerData.guardianId), (gSnap) => {
                   if (gSnap.exists()) setGuardian({ id: gSnap.id, ...gSnap.data() });
               });
-              return () => unsubGuardian();
           }
+          setLoading(false);
+      } else {
+          router.push('/dashboard/players');
+          setLoading(false);
       }
-      else router.push('/dashboard/players');
-      setLoading(false);
+    }, (error) => {
+        console.error("Firestore Error:", error);
+        setLoading(false);
     });
 
     // Fetch Player Finances
@@ -121,7 +132,11 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
         setPayments(data.sort((a, b) => (a.type === 'registration' ? -1 : 1)));
     });
 
-    return () => { unsubPlayer(); unsubPayments(); };
+    return () => { 
+        unsubPlayer(); 
+        unsubPayments(); 
+        if (unsubGuardian) unsubGuardian();
+    };
   }, [playerId, router, loadingUser, user]);
 
   const financialStats = useMemo(() => {
@@ -134,10 +149,15 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
   if (loading || loadingUser) return (
     <div className="flex flex-col items-center justify-center py-40">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 animate-pulse">Chargement du dossier...</p>
+        <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 animate-pulse">Chargement du dossier Athlète...</p>
     </div>
   );
   
+  if (!user && !loadingUser) {
+      router.push('/login');
+      return null;
+  }
+
   if (!player) return null;
 
   return (

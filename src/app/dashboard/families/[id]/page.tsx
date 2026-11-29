@@ -49,7 +49,7 @@ export default function FamilyDetailPage({ params, searchParams }: PageProps) {
     const { id: familyId } = use(params);
     const sParams = use(searchParams);
     
-    const [user] = useAuthState(auth);
+    const [user, loadingUser] = useAuthState(auth);
     const router = useRouter();
     const [guardian, setGuardian] = useState<any>(null);
     const [children, setChildren] = useState<any[]>([]);
@@ -57,12 +57,22 @@ export default function FamilyDetailPage({ params, searchParams }: PageProps) {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        if (!familyId || !user) return;
+        if (!familyId || loadingUser) return;
+        if (!user) {
+            setLoading(false);
+            return;
+        }
         
         // Guardian Info
         const unsubGuardian = onSnapshot(doc(db, "guardians", familyId), (snap) => {
-            if (snap.exists()) setGuardian({ id: snap.id, ...snap.data() });
-            else router.push('/dashboard/families');
+            if (snap.exists()) {
+                setGuardian({ id: snap.id, ...snap.data() });
+            } else {
+                router.push('/dashboard/families');
+            }
+            setLoading(false);
+        }, (error) => {
+            console.error(error);
             setLoading(false);
         });
 
@@ -72,8 +82,11 @@ export default function FamilyDetailPage({ params, searchParams }: PageProps) {
             setChildren(snap.docs.map(d => ({ id: d.id, ...d.data() })));
         });
 
-        return () => { unsubGuardian(); unsubChildren(); };
-    }, [familyId, user, router]);
+        return () => { 
+            unsubGuardian(); 
+            unsubChildren(); 
+        };
+    }, [familyId, user, loadingUser, router]);
 
     // Financial Summary
     useEffect(() => {
@@ -100,12 +113,17 @@ export default function FamilyDetailPage({ params, searchParams }: PageProps) {
         return { totalDue, totalPaid, remaining };
     }, [payments]);
 
-    if (loading) return (
+    if (loading || loadingUser) return (
         <div className="flex flex-col items-center justify-center py-40">
             <Loader2 className="h-12 w-12 animate-spin text-primary" />
             <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 animate-pulse">Accès au dossier familial...</p>
         </div>
     );
+
+    if (!user && !loadingUser) {
+        router.push('/login');
+        return null;
+    }
 
     if (!guardian) return null;
 

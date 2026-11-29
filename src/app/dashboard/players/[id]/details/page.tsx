@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, use } from "react";
 import { useRouter } from "next/navigation";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { Button } from "@/components/ui/button";
@@ -57,42 +57,55 @@ export default function PlayerDetailsPdfPage({ params, searchParams }: PageProps
   const [clubAddress, setClubAddress] = useState("");
 
   useEffect(() => {
-    if (!playerId) return;
-    const fetchAllData = async () => {
-      if (!user && !loadingUser) { setLoading(false); return; }
-      if (!user) return;
-      setLoading(true);
-      try {
-        const playerSnap = await getDoc(doc(db, "players", playerId));
-        if (playerSnap.exists()) {
+    if (!playerId || loadingUser) return;
+    if (!user) {
+        setLoading(false);
+        return;
+    }
+    
+    let unsubGuardian: (() => void) | null = null;
+
+    const unsubPlayer = onSnapshot(doc(db, "players", playerId), async (playerSnap) => {
+      if (playerSnap.exists()) {
           const playerData = { id: playerSnap.id, ...playerSnap.data() };
           
-          // Coach Name
           if(playerData.coachId && playerData.coachId !== 'none' && playerData.coachId !== '') {
             const coachSnap = await getDoc(doc(db, "coaches", playerData.coachId));
             if(coachSnap.exists()) playerData.coachName = coachSnap.data().name;
           }
           setPlayer(playerData);
 
-          // Guardian Info
           if (playerData.guardianId) {
-              const gSnap = await getDoc(doc(db, "guardians", playerData.guardianId));
-              if (gSnap.exists()) setGuardian({ id: gSnap.id, ...gSnap.data() });
+              if (unsubGuardian) unsubGuardian();
+              unsubGuardian = onSnapshot(doc(db, "guardians", playerData.guardianId), (gSnap) => {
+                  if (gSnap.exists()) setGuardian({ id: gSnap.id, ...gSnap.data() });
+              });
           }
-        } else { router.push("/dashboard/players"); }
+          setLoading(false);
+      } else {
+          router.push("/dashboard/players");
+          setLoading(false);
+      }
+    }, (error) => {
+        console.error(error);
+        setLoading(false);
+    });
 
-        // Club Info
-        const clubDoc = await getDoc(doc(db, "clubs", user.uid));
+    // Club Info
+    const clubDocRef = doc(db, "clubs", user.uid);
+    getDoc(clubDocRef).then((clubDoc) => {
         if (clubDoc.exists()) {
-          const clubData = clubDoc.data();
-          setClubName(clubData.clubName || "Votre Club");
-          setClubLogoUrl(clubData.logoUrl || null);
-          setClubAddress(clubData.address || "");
+            const clubData = clubDoc.data();
+            setClubName(clubData.clubName || "Votre Club");
+            setClubLogoUrl(clubData.logoUrl || null);
+            setClubAddress(clubData.address || "");
         }
-      } catch (e) { console.error(e); }
-      finally { setLoading(false); }
+    });
+
+    return () => {
+        unsubPlayer();
+        if (unsubGuardian) unsubGuardian();
     };
-    fetchAllData();
   }, [playerId, user, loadingUser, router]);
   
   const handleDownloadPdf = async () => {
