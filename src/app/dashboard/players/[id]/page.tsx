@@ -75,11 +75,13 @@ const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { i
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function PlayerDetailPage(props: PageProps) {
-  const params = use(props.params);
-  const playerId = params.id;
+export default function PlayerDetailPage({ params, searchParams }: PageProps) {
+  const { id: playerId } = use(params);
+  const sParams = use(searchParams);
+  
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
   const [player, setPlayer] = useState<any>(null);

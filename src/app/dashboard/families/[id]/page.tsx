@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, use } from "react";
@@ -43,11 +42,13 @@ import { cn } from "@/lib/utils";
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function FamilyDetailPage(props: PageProps) {
-    const params = use(props.params);
-    const familyId = params.id;
+export default function FamilyDetailPage({ params, searchParams }: PageProps) {
+    const { id: familyId } = use(params);
+    const sParams = use(searchParams);
+    
     const [user] = useAuthState(auth);
     const router = useRouter();
     const [guardian, setGuardian] = useState<any>(null);
@@ -145,7 +146,7 @@ export default function FamilyDetailPage(props: PageProps) {
                                     {guardian.firstName} {guardian.lastName}
                                 </h2>
                                 <Badge className="bg-primary/10 text-primary border-none text-[10px] font-black tracking-[0.3em] uppercase py-1.5 px-6">
-                                    TUTEUR PRINCIPAL
+                                    TUTEUR RÉFÉRENT
                                 </Badge>
                             </div>
                         </CardContent>

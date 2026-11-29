@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback, use } from "react";
@@ -20,10 +19,9 @@ type PageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function EventDetailPage(props: PageProps) {
-  const params = use(props.params);
-  const searchParams = use(props.searchParams);
-  const eventId = params.id;
+export default function EventDetailPage({ params, searchParams }: PageProps) {
+  const { id: eventId } = use(params);
+  const sParams = use(searchParams);
   
   const router = useRouter();
   const [user] = useAuthState(auth);

@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, use } from "react";
@@ -21,10 +20,9 @@ type PageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function PaymentReceiptPage(props: PageProps) {
-  const params = use(props.params);
-  const searchParams = use(props.searchParams);
-  const paymentId = params.id;
+export default function PaymentReceiptPage({ params, searchParams }: PageProps) {
+  const { id: paymentId } = use(params);
+  const sParams = use(searchParams);
   
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);

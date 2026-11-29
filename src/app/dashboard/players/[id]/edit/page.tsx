@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, use } from "react";
@@ -20,10 +19,9 @@ type PageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function EditPlayerPage(props: PageProps) {
-  const params = use(props.params);
-  const searchParams = use(props.searchParams);
-  const playerId = params.id;
+export default function EditPlayerPage({ params, searchParams }: PageProps) {
+  const { id: playerId } = use(params);
+  const sParams = use(searchParams);
   
   const router = useRouter();
   const [player, setPlayer] = useState<any>(null);

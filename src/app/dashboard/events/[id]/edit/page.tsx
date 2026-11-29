@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, use } from "react";
@@ -17,10 +16,9 @@ type PageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function EditEventPage(props: PageProps) {
-  const params = use(props.params);
-  const searchParams = use(props.searchParams);
-  const eventId = params.id;
+export default function EditEventPage({ params, searchParams }: PageProps) {
+  const { id: eventId } = use(params);
+  const sParams = use(searchParams);
   
   const router = useRouter();
   const [event, setEvent] = useState<any>(null);

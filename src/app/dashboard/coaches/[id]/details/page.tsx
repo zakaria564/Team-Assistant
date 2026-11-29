@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, use } from "react";
@@ -41,10 +40,9 @@ type PageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function CoachDetailsPdfPage(props: PageProps) {
-  const params = use(props.params);
-  const searchParams = use(props.searchParams);
-  const coachId = params.id;
+export default function CoachDetailsPdfPage({ params, searchParams }: PageProps) {
+  const { id: coachId } = use(params);
+  const sParams = use(searchParams);
   
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
