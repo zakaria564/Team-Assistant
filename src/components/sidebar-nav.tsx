@@ -46,6 +46,12 @@ export function SidebarNav({ onLinkClick }: SidebarNavProps) {
         { href: "/dashboard/salaries", label: "Salaires Staff", icon: Banknote },
         { href: "/dashboard/reports", label: "Rapports", icon: FileText },
       ]
+    },
+    {
+      title: "ADMINISTRATION",
+      links: [
+        { href: "/dashboard/settings", label: "Paramètres", icon: Settings },
+      ]
     }
   ];
 
