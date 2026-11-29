@@ -35,7 +35,12 @@ interface Payment {
     totalAmount: number;
     transactions: { amount: number }[];
     type?: 'registration' | 'monthly';
+    playerId: string;
 }
+
+const formatAmount = (val: number) => {
+    return new Intl.NumberFormat('fr-MA', { minimumFractionDigits: 0 }).format(val);
+};
 
 export default function Dashboard() {
   const [user] = useAuthState(auth);
@@ -64,30 +69,27 @@ export default function Dashboard() {
 
     setLoading(true);
     
-    let hasPlayers = false;
+    // On conserve les IDs des joueurs actifs pour filtrer les impayés (une dette sur un joueur supprimé ne compte plus)
+    let activePlayerIds = new Set<string>();
 
-    // Listen to Players
+    // Listener Joueurs
     const unsubPlayers = onSnapshot(query(collection(db, "players"), where("userId", "==", user.uid)), (snap) => {
         if (snap.empty) {
-            hasPlayers = false;
+            activePlayerIds = new Set();
             setStats(prev => ({ 
                 ...prev, 
-                players: 0, 
-                male: 0, 
-                female: 0,
-                totalRevenue: 0,
-                regFeesCollected: 0,
-                regFeesPending: 0,
-                monthlyFeesCollected: 0,
-                monthlyFeesPending: 0
+                players: 0, male: 0, female: 0,
+                // Si plus aucun joueur, on remet tout à zéro comme demandé pour l'état "vierge"
+                totalRevenue: 0, regFeesCollected: 0, regFeesPending: 0, monthlyFeesCollected: 0, monthlyFeesPending: 0
             }));
             setChartData([]);
             setLoading(false);
             return;
         }
 
-        hasPlayers = true;
         const playersData = snap.docs.map(d => d.data() as Player);
+        activePlayerIds = new Set(snap.docs.map(d => d.id));
+        
         const male = playersData.filter(p => p.gender !== "Féminin").length;
         const female = playersData.filter(p => p.gender === "Féminin").length;
         
@@ -105,58 +107,58 @@ export default function Dashboard() {
         setStats(prev => ({ ...prev, players: snap.size, male, female }));
     });
 
-    // Listen to Payments
+    // Listener Paiements
     const unsubPayments = onSnapshot(query(collection(db, "payments"), where("userId", "==", user.uid)), (snap) => {
-        // Force 0 if no players or no payments
-        if (snap.empty || !hasPlayers) {
+        if (snap.empty) {
             setStats(prev => ({ 
                 ...prev, 
-                regFeesCollected: 0,
-                regFeesPending: 0,
-                monthlyFeesCollected: 0,
-                monthlyFeesPending: 0,
-                totalRevenue: 0
+                regFeesCollected: 0, regFeesPending: 0, 
+                monthlyFeesCollected: 0, monthlyFeesPending: 0, 
+                totalRevenue: 0 
             }));
             setLoading(false);
             return;
         }
 
         let regCollected = 0;
-        let regTotal = 0;
+        let regTotalForActive = 0;
         let monCollected = 0;
-        let monTotal = 0;
+        let monTotalForActive = 0;
 
         snap.docs.forEach(doc => {
             const data = doc.data() as Payment;
-            const paid = data.transactions?.reduce((sum, t) => sum + (parseFloat(t.amount?.toString() || "0")), 0) || 0;
-            const total = parseFloat(data.totalAmount?.toString() || "0");
+            const paid = data.transactions?.reduce((sum, t) => sum + (Number(t.amount) || 0), 0) || 0;
+            const total = Number(data.totalAmount) || 0;
+            const isPlayerActive = activePlayerIds.has(data.playerId);
 
             if (data.type === 'registration') {
                 regCollected += paid;
-                regTotal += total;
+                if (isPlayerActive) regTotalForActive += total;
             } else {
                 monCollected += paid;
-                monTotal += total;
+                if (isPlayerActive) monTotalForActive += total;
             }
         });
 
+        // Les impayés (Pending) ne sont calculés que sur les joueurs encore présents
+        // L'encaissé (Collected) reste comptabilisé même si le joueur a été supprimé (historique comptable)
         setStats(prev => ({ 
             ...prev, 
             regFeesCollected: regCollected,
-            regFeesPending: Math.max(0, regTotal - regCollected),
+            regFeesPending: Math.max(0, regTotalForActive - regCollected),
             monthlyFeesCollected: monCollected,
-            monthlyFeesPending: Math.max(0, monTotal - monCollected),
+            monthlyFeesPending: Math.max(0, monTotalForActive - monCollected),
             totalRevenue: regCollected + monCollected
         }));
         setLoading(false);
     });
 
-    // Listen to Coaches
+    // Listener Coachs
     const unsubCoaches = onSnapshot(query(collection(db, "coaches"), where("userId", "==", user.uid)), (snap) => {
         setStats(prev => ({ ...prev, coaches: snap.size }));
     });
 
-    // Listen to Events
+    // Listener Événements
     const unsubEvents = onSnapshot(query(collection(db, "events"), where("userId", "==", user.uid)), (snap) => {
         const now = new Date();
         const eventsCount = snap.docs.filter(d => {
@@ -180,6 +182,8 @@ export default function Dashboard() {
         <Loader2 className="h-12 w-12 animate-spin text-[#B8F34A]" />
     </div>
   );
+
+  const totalPending = stats.regFeesPending + stats.monthlyFeesPending;
 
   return (
     <div className="space-y-12 animate-in fade-in duration-1000">
@@ -208,42 +212,51 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <KpiCard 
             title="ADHÉSIONS ENCAISSÉES" 
-            value={`${stats.regFeesCollected} DH`} 
+            value={`${formatAmount(stats.regFeesCollected)} DH`} 
             icon={CreditCard} 
             description={
-                <div className="text-[10px] font-black uppercase mt-2">
-                    <span className={stats.regFeesPending > 0 ? "text-red-500" : "text-slate-500"}>
-                        RESTE À PERCEVOIR : {stats.regFeesPending} DH
-                    </span>
+                <div className="text-[10px] font-black uppercase mt-2 space-y-1">
+                    <p className="text-slate-500">RESTE À PERCEVOIR</p>
+                    <p className={stats.regFeesPending > 0 ? "text-red-500 text-xs" : "text-slate-400"}>
+                        {formatAmount(stats.regFeesPending)} DH
+                    </p>
                 </div>
             }
             extra={<div className="bg-[#B8F34A]/10 text-[#B8F34A] px-3 py-1 rounded-full text-[10px] font-black">SAISON SPORTIVE</div>}
           />
           <KpiCard 
             title="COTISATIONS MENSUELLES" 
-            value={`${stats.monthlyFeesCollected} DH`} 
+            value={`${formatAmount(stats.monthlyFeesCollected)} DH`} 
             icon={Wallet} 
             description={
-                <div className="text-[10px] font-black uppercase mt-2">
-                    <span className={stats.monthlyFeesPending > 0 ? "text-red-500" : "text-slate-500"}>
-                        IMPAYÉS : {stats.monthlyFeesPending} DH
-                    </span>
+                <div className="text-[10px] font-black uppercase mt-2 space-y-1">
+                    <p className="text-slate-500">IMPAYÉS EN COURS</p>
+                    <p className={stats.monthlyFeesPending > 0 ? "text-red-500 text-xs" : "text-slate-400"}>
+                        {formatAmount(stats.monthlyFeesPending)} DH
+                    </p>
                 </div>
             }
             extra={<div className="text-[#64748B] text-[10px] font-black uppercase">FLUX RÉCURRENTS</div>}
           />
           <KpiCard 
             title="RECETTES TOTALES" 
-            value={`${stats.totalRevenue} DH`} 
+            value={`${formatAmount(stats.totalRevenue)} DH`} 
             icon={TrendingUp} 
-            description={`CRÉANCES GLOBALES : ${stats.regFeesPending + stats.monthlyFeesPending} DH`}
+            description={
+                <div className="text-[10px] font-black uppercase mt-2 space-y-1">
+                    <p className="text-slate-500">CRÉANCES GLOBALES</p>
+                    <p className={totalPending > 0 ? "text-red-500 text-xs" : "text-slate-400"}>
+                        {formatAmount(totalPending)} DH
+                    </p>
+                </div>
+            }
             extra={<div className="text-[#B8F34A] flex items-center gap-1 font-black text-[10px]"><ArrowUpRight className="h-3 w-3" /> PERFORMANCE</div>}
           />
           <KpiCard 
             title="EFFECTIF TOTAL" 
             value={stats.players.toString()} 
             icon={Users} 
-            description={`${stats.male} MASC. · ${stats.female} FÉM.`}
+            description={`${stats.male} MASCULINS · ${stats.female} FÉMININES`}
             extra={<ChevronRight className="h-4 w-4 text-[#64748B]" />}
           />
       </div>
