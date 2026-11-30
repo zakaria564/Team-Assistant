@@ -202,31 +202,38 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
     const storagePath = `users/${user.uid}/players/${player.id}/documents/${fileName}`;
     const storageRef = ref(storage, storagePath);
 
+    let timeoutId: NodeJS.Timeout | null = null;
+
     try {
         console.log(`[Upload] Démarrage du transfert : ${fileName}`);
-        
-        // Wrap the uploadTask in a Promise to ensure sequential execution and guaranteed cleanup
         const uploadTask = uploadBytesResumable(storageRef, file);
 
         await new Promise((resolve, reject) => {
+            // Safety timeout: 60 seconds
+            timeoutId = setTimeout(() => {
+                uploadTask.cancel(); // Annule la tâche Firebase
+                reject(new Error("Timeout de 60s dépassé"));
+            }, 60000);
+
             uploadTask.on('state_changed', 
                 (snapshot) => {
                     const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
                     setUploadProgress(Math.round(progress));
                 }, 
                 (error) => {
+                    if (timeoutId) clearTimeout(timeoutId);
                     console.error("[Upload] Erreur Storage:", error);
                     reject(error);
                 }, 
-                () => resolve(true)
+                () => {
+                    if (timeoutId) clearTimeout(timeoutId);
+                    resolve(true);
+                }
             );
-
-            // Safety timeout: 60 seconds
-            setTimeout(() => reject(new Error("Timeout de 60s dépassé")), 60000);
         });
 
         console.log("[Upload] Transfert Storage réussi. Récupération URL...");
-        const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
+        const downloadUrl = await getDownloadURL(storageRef);
 
         console.log("[Upload] Enregistrement Firestore...");
         await addDoc(collection(db, "playerDocuments"), {
@@ -246,12 +253,14 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
     } catch (error: any) {
         console.error("[Upload] Erreur critique:", error);
         let message = "Impossible d'importer le document.";
+        
         if (error.code === 'storage/unauthorized') message = "Accès refusé. Vérifiez vos permissions.";
-        if (error.message.includes("Timeout")) message = "Le transfert a pris trop de temps. Réessayez.";
+        else if (error.message === "Timeout de 60s dépassé") message = "Le transfert a pris trop de temps (connexion instable). Réessayez avec un fichier plus léger.";
+        else if (error.code === 'storage/canceled') message = "L'importation a été annulée.";
         
         toast({ variant: "destructive", title: "Échec de l'importation", description: message });
     } finally {
-        // CE BLOC EST GARANTI DE S'EXÉCUTER
+        if (timeoutId) clearTimeout(timeoutId);
         console.log("[Upload] Nettoyage de l'interface...");
         setUploading(false);
         setUploadProgress(0);
