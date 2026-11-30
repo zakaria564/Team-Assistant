@@ -282,6 +282,10 @@ export default function PlayerDetailPage({ params }: PageProps) {
   
   if (!player) return null;
 
+  // Calcul du WhatsApp avec Fallback
+  const whatsappNumber = guardian?.whatsapp || player?.guardianWhatsapp || player?.whatsapp || "";
+  const whatsappLink = whatsappNumber ? `https://wa.me/${whatsappNumber.replace(/\D/g, '')}` : undefined;
+
   return (
     <div className="space-y-10 animate-in fade-in duration-500 max-w-6xl mx-auto">
       <div className="flex items-center justify-between">
@@ -574,8 +578,8 @@ export default function PlayerDetailPage({ params }: PageProps) {
                         <DetailItem 
                             icon={MessageSquare} 
                             label="WhatsApp" 
-                            value={guardian?.whatsapp || "---"} 
-                            href={guardian?.whatsapp ? `https://wa.me/${guardian.whatsapp.replace(/\D/g, '')}` : undefined}
+                            value={whatsappNumber || "---"} 
+                            href={whatsappLink}
                         />
                         <DetailItem icon={Mail} label="Email Tuteur" value={guardian?.email || "---"} href={guardian?.email ? `mailto:${guardian.email}` : undefined} />
                         <DetailItem icon={Fingerprint} label="CIN du Tuteur" value={guardian?.cin || "---"} />
