@@ -124,20 +124,6 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedDocCategory, setSelectedDocCategory] = useState("Identité");
 
-  // Safety Timeout: If uploading takes more than 60s, force reset
-  useEffect(() => {
-    let timer: NodeJS.Timeout;
-    if (uploading) {
-        timer = setTimeout(() => {
-            console.warn("Upload Safety Timeout triggered");
-            setUploading(false);
-            setUploadProgress(0);
-            toast({ variant: "destructive", title: "Délai dépassé", description: "Le transfert semble bloqué. Veuillez vérifier votre connexion." });
-        }, 60000);
-    }
-    return () => clearTimeout(timer);
-  }, [uploading, toast]);
-
   useEffect(() => {
     if (!playerId || loadingUser) return;
     if (!user) {
@@ -204,7 +190,6 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
     const file = e.target.files?.[0];
     if (!file || !user || !player) return;
 
-    // Validation locale
     if (file.size > MAX_FILE_SIZE) {
         toast({ variant: "destructive", title: "Fichier trop volumineux", description: "La taille maximale est de 5 Mo." });
         return;
@@ -212,61 +197,66 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
 
     setUploading(true);
     setUploadProgress(0);
-    console.log(`[Diagnostic] Start upload: ${file.name} (${file.size} bytes)`);
 
     const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, "_")}`;
     const storagePath = `users/${user.uid}/players/${player.id}/documents/${fileName}`;
     const storageRef = ref(storage, storagePath);
 
-    const uploadTask = uploadBytesResumable(storageRef, file);
+    try {
+        console.log(`[Upload] Démarrage du transfert : ${fileName}`);
+        
+        // Wrap the uploadTask in a Promise to ensure sequential execution and guaranteed cleanup
+        const uploadTask = uploadBytesResumable(storageRef, file);
 
-    // Démarrage de l'écouteur d'états
-    uploadTask.on('state_changed', 
-        (snapshot) => {
-            const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-            setUploadProgress(Math.round(progress));
-            console.log(`[Diagnostic] Progress: ${Math.round(progress)}%`);
-        }, 
-        (error) => {
-            console.error("[Diagnostic] Storage Upload Error:", error);
-            setUploading(false);
-            setUploadProgress(0);
-            let message = "Impossible d'importer le fichier.";
-            if (error.code === 'storage/unauthorized') message = "Accès refusé par le serveur de stockage.";
-            toast({ variant: "destructive", title: "Échec de l'importation", description: message });
-        }, 
-        async () => {
-            // SUCCESS BRANCH
-            console.log("[Diagnostic] Storage Upload Complete. Fetching URL...");
-            try {
-                const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
-                console.log("[Diagnostic] URL obtained. Recording to Firestore...");
-                
-                // Firestore Record
-                await addDoc(collection(db, "playerDocuments"), {
-                    userId: user.uid,
-                    playerId: player.id,
-                    name: file.name,
-                    category: selectedDocCategory,
-                    url: downloadUrl,
-                    storagePath: storagePath,
-                    type: file.type,
-                    size: file.size,
-                    createdAt: serverTimestamp()
-                });
+        await new Promise((resolve, reject) => {
+            uploadTask.on('state_changed', 
+                (snapshot) => {
+                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                    setUploadProgress(Math.round(progress));
+                }, 
+                (error) => {
+                    console.error("[Upload] Erreur Storage:", error);
+                    reject(error);
+                }, 
+                () => resolve(true)
+            );
 
-                console.log("[Diagnostic] Firestore Record Success. UI Resetting...");
-                toast({ title: "Document importé avec succès" });
-            } catch (err: any) {
-                console.error("[Diagnostic] Finalization Error:", err);
-                toast({ variant: "destructive", title: "Erreur de finalisation", description: "Le fichier a été envoyé mais n'a pas pu être référencé." });
-            } finally {
-                setUploading(false);
-                setUploadProgress(0);
-                if (fileInputRef.current) fileInputRef.current.value = "";
-            }
-        }
-    );
+            // Safety timeout: 60 seconds
+            setTimeout(() => reject(new Error("Timeout de 60s dépassé")), 60000);
+        });
+
+        console.log("[Upload] Transfert Storage réussi. Récupération URL...");
+        const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
+
+        console.log("[Upload] Enregistrement Firestore...");
+        await addDoc(collection(db, "playerDocuments"), {
+            userId: user.uid,
+            playerId: player.id,
+            name: file.name,
+            category: selectedDocCategory,
+            url: downloadUrl,
+            storagePath: storagePath,
+            type: file.type,
+            size: file.size,
+            createdAt: serverTimestamp()
+        });
+
+        toast({ title: "Document importé avec succès" });
+
+    } catch (error: any) {
+        console.error("[Upload] Erreur critique:", error);
+        let message = "Impossible d'importer le document.";
+        if (error.code === 'storage/unauthorized') message = "Accès refusé. Vérifiez vos permissions.";
+        if (error.message.includes("Timeout")) message = "Le transfert a pris trop de temps. Réessayez.";
+        
+        toast({ variant: "destructive", title: "Échec de l'importation", description: message });
+    } finally {
+        // CE BLOC EST GARANTI DE S'EXÉCUTER
+        console.log("[Upload] Nettoyage de l'interface...");
+        setUploading(false);
+        setUploadProgress(0);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+    }
   };
 
   const handleDeleteDoc = async (docObj: any) => {
@@ -605,4 +595,3 @@ const getBadgeClass = (status?: string) => {
         default: return '';
     }
 };
-    

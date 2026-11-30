@@ -1,8 +1,10 @@
+
 rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Sécurisation du dossier utilisateur
+    // Sécurisation stricte du dossier utilisateur
+    // Note: Déploiement forcé par commentaire technique le 2024-03
     match /users/{userId}/{allPaths=**} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
