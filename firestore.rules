@@ -6,16 +6,28 @@ service cloud.firestore {
     // Règles globales pour les collections basées sur l'utilisateur
     match /{collection}/{docId} {
       // Lecture : l'utilisateur doit être authentifié et propriétaire du document
-      allow read: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow read: if request.auth != null && (
+        resource == null || 
+        resource.data.userId == request.auth.uid
+      );
       
-      // Écriture (création/mise à jour) : l'utilisateur doit injecter son propre UID
-      allow write: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      // Écriture : l'utilisateur doit injecter son propre UID
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow update: if request.auth != null && resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid;
       
       // Suppression : propriétaire uniquement
       allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
     
-    // Règle spécifique pour la configuration du club (la clé est l'UID de l'admin)
+    // Règle spécifique pour le dossier numérique (sécurité renforcée)
+    match /playerDocuments/{docId} {
+      allow read, write: if request.auth != null && (
+        (resource == null && request.resource.data.userId == request.auth.uid) ||
+        (resource != null && resource.data.userId == request.auth.uid)
+      );
+    }
+    
+    // Règle spécifique pour la configuration du club
     match /clubs/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }

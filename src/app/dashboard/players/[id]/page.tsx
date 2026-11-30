@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, use } from "react";
+import React, { useState, useEffect, useMemo, use, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { doc, collection, query, where, onSnapshot } from "firebase/firestore";
-import { db, auth } from "@/lib/firebase";
+import { doc, collection, query, where, onSnapshot, addDoc, serverTimestamp, deleteDoc } from "firebase/firestore";
+import { ref, uploadString, getDownloadURL, deleteObject } from "firebase/storage";
+import { db, auth, storage } from "@/lib/firebase";
 import { 
     Loader2, 
     ArrowLeft, 
@@ -37,10 +38,14 @@ import {
     PlusCircle,
     MoreHorizontal,
     History,
-    MessageSquare
+    MessageSquare,
+    Upload,
+    Trash2,
+    Eye,
+    CheckCircle2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthState } from "react-firebase-hooks/auth";
@@ -49,6 +54,21 @@ import Link from "next/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { format } from "date-fns";
+import { fr } from "date-fns/locale";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+
+const DOCUMENT_CATEGORIES = [
+    "Identité",
+    "Administratif",
+    "Médical",
+    "Inscription",
+    "Autorisations",
+    "Photos",
+    "Autres"
+];
 
 const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { icon: any, label: string, value?: string | number, href?: string, variant?: "default" | "medical" }) => (
   <div className={cn(
@@ -85,10 +105,17 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
   
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
+  const { toast } = useToast();
+  
   const [player, setPlayer] = useState<any>(null);
   const [guardian, setGuardian] = useState<any>(null);
   const [payments, setPayments] = useState<any[]>([]);
+  const [playerDocs, setPlayerDocs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [selectedDocCategory, setSelectedDocCategory] = useState("Identité");
 
   useEffect(() => {
     if (!playerId || loadingUser) return;
@@ -133,9 +160,16 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
         setPayments(data.sort((a, b) => (a.type === 'registration' ? -1 : 1)));
     });
 
+    // Fetch Player Documents (Dossier Numérique)
+    const qDocs = query(collection(db, "playerDocuments"), where("playerId", "==", playerId), where("userId", "==", user.uid));
+    const unsubDocs = onSnapshot(qDocs, (snap) => {
+        setPlayerDocs(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a: any, b: any) => b.createdAt?.seconds - a.createdAt?.seconds));
+    });
+
     return () => { 
         unsubPlayer(); 
         unsubPayments(); 
+        unsubDocs();
         if (unsubGuardian) unsubGuardian();
     };
   }, [playerId, router, loadingUser, user]);
@@ -146,6 +180,59 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
       const remaining = Math.max(0, totalExpected - totalPaid);
       return { totalExpected, totalPaid, remaining };
   }, [payments]);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user || !player) return;
+
+    setUploading(true);
+    const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, "_")}`;
+    const storagePath = `users/${user.uid}/players/${player.id}/documents/${fileName}`;
+    const storageRef = ref(storage, storagePath);
+
+    try {
+        const reader = new FileReader();
+        reader.onload = async (event) => {
+            const base64Data = event.target?.result as string;
+            await uploadString(storageRef, base64Data, 'data_url');
+            const downloadUrl = await getDownloadURL(storageRef);
+
+            await addDoc(collection(db, "playerDocuments"), {
+                userId: user.uid,
+                playerId: player.id,
+                name: file.name,
+                category: selectedDocCategory,
+                url: downloadUrl,
+                storagePath: storagePath,
+                type: file.type,
+                size: file.size,
+                createdAt: serverTimestamp()
+            });
+
+            toast({ title: "Document ajouté", description: "Le fichier a été enregistré dans le dossier du joueur." });
+            setUploading(false);
+        };
+        reader.readAsDataURL(file);
+    } catch (error) {
+        console.error(error);
+        toast({ variant: "destructive", title: "Échec de l'importation" });
+        setUploading(false);
+    }
+  };
+
+  const handleDeleteDoc = async (docObj: any) => {
+      try {
+          // Delete from Storage
+          const storageRef = ref(storage, docObj.storagePath);
+          await deleteObject(storageRef);
+          // Delete from Firestore
+          await deleteDoc(doc(db, "playerDocuments", docObj.id));
+          toast({ title: "Document supprimé" });
+      } catch (error) {
+          console.error(error);
+          toast({ variant: "destructive", title: "Erreur lors de la suppression" });
+      }
+  };
 
   if (loading || loadingUser) return (
     <div className="flex flex-col items-center justify-center py-40">
@@ -204,9 +291,14 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
                     </div>
                     <div className="text-center space-y-3 pb-10">
                         <h2 className="text-3xl font-black uppercase tracking-tighter italic text-white leading-none">{player.firstName} {player.name}</h2>
-                        <Badge className="bg-primary/10 text-primary border-none text-[10px] font-black tracking-[0.3em] uppercase py-1.5 px-6">
-                            STATUT: {player.status}
-                        </Badge>
+                        <div className="flex flex-col gap-2 items-center">
+                            <Badge className="bg-primary/10 text-primary border-none text-[10px] font-black tracking-[0.3em] uppercase py-1.5 px-6">
+                                {player.category}
+                            </Badge>
+                            <Badge variant="outline" className="border-primary/20 text-primary text-[8px] font-black uppercase h-5">
+                                {player.gender === 'Féminin' ? 'Joueuse' : 'Joueur'}
+                            </Badge>
+                        </div>
                     </div>
                 </CardContent>
             </Card>
@@ -214,9 +306,10 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
 
         <div className="lg:col-span-3">
             <Tabs defaultValue="sportif" className="w-full">
-                <TabsList className="grid w-full grid-cols-5 h-16 bg-[#111C2E] p-2 rounded-[32px] mb-10 border border-white/5 overflow-x-auto">
+                <TabsList className="grid w-full grid-cols-6 h-16 bg-[#111C2E] p-2 rounded-[32px] mb-10 border border-white/5 overflow-x-auto">
                     <TabsTrigger value="sportif" className="rounded-2xl font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-primary data-[state=active]:text-[#0B1220]">Sportif</TabsTrigger>
                     <TabsTrigger value="finances" className="rounded-2xl font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-[#B8F34A] data-[state=active]:text-[#0B1220]">Finances</TabsTrigger>
+                    <TabsTrigger value="dossier" className="rounded-2xl font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-white data-[state=active]:text-[#0B1220]">Documents</TabsTrigger>
                     <TabsTrigger value="medical" className="rounded-2xl font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-red-500 data-[state=active]:text-white">Médical</TabsTrigger>
                     <TabsTrigger value="civil" className="rounded-2xl font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-white data-[state=active]:text-[#0B1220]">Identité</TabsTrigger>
                     <TabsTrigger value="legal" className="rounded-2xl font-black uppercase text-[10px] tracking-widest data-[state=active]:bg-white data-[state=active]:text-[#0B1220]">Tuteur</TabsTrigger>
@@ -231,20 +324,6 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
                         <DetailItem icon={CalendarIcon} label="Date d'inscription" value={player.registrationDate} />
                         <DetailItem icon={Activity} label="Pied Préféré" value={player.preferredFoot} />
                     </div>
-                    {player.previousClubs && (
-                        <Card className="bg-white/5 border-white/10 rounded-[32px] overflow-hidden mt-6">
-                            <CardHeader className="bg-white/5 pb-4">
-                                <CardTitle className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-3">
-                                    <History className="h-4 w-4" /> Clubs Précédents / Historique
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="pt-6">
-                                <p className="text-sm font-bold text-slate-300 leading-relaxed whitespace-pre-wrap">
-                                    {player.previousClubs}
-                                </p>
-                            </CardContent>
-                        </Card>
-                    )}
                 </TabsContent>
 
                 <TabsContent value="finances" className="space-y-8 outline-none">
@@ -268,13 +347,7 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
                                     </span>
                                 </div>
                             </div>
-                            {financialStats.remaining > 0 && (
-                                <Button asChild className="w-full bg-red-600 hover:bg-red-700 h-12 rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-lg shadow-red-500/20">
-                                    <Link href={`/dashboard/payments/add?playerId=${player.id}`}>RÉGLER LE SOLDE MAINTENANT</Link>
-                                </Button>
-                            )}
                         </div>
-
                         <div className="bg-[#111C2E] p-8 rounded-[40px] border border-white/5 flex flex-col justify-center gap-2 shadow-xl border-dashed">
                              <p className="text-[9px] font-black text-slate-500 uppercase tracking-[0.2em] text-center">ANALYSE DE COMPTE</p>
                              <div className="flex items-center justify-center gap-2">
@@ -288,7 +361,6 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
                         <div className="p-8 border-b border-white/5 flex items-center justify-between">
                             <div>
                                 <h3 className="text-xl font-black text-white uppercase italic tracking-tighter">Grand Livre Auxiliaire</h3>
-                                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Historique des engagements et règlements</p>
                             </div>
                             <Button asChild className="bg-primary/10 text-primary hover:bg-primary/20 h-10 px-6 rounded-xl font-black uppercase text-[10px]">
                                 <Link href={`/dashboard/payments/add?playerId=${player.id}`}><PlusCircle className="h-4 w-4 mr-2" /> Nouvel encaissement</Link>
@@ -303,23 +375,17 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
                                         <TableHead className="text-right text-slate-400">MONTANT DÛ</TableHead>
                                         <TableHead className="text-right text-slate-400">RESTANT</TableHead>
                                         <TableHead className="text-center text-slate-400">STATUT</TableHead>
-                                        <TableHead className="pr-8 text-right text-slate-400">ACTIONS</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {payments.length === 0 ? (
-                                        <TableRow>
-                                            <TableCell colSpan={6} className="h-32 text-center text-slate-500 font-bold italic">Aucune donnée financière enregistrée.</TableCell>
-                                        </TableRow>
+                                        <TableRow><TableCell colSpan={5} className="h-32 text-center text-slate-500 font-bold italic">Aucun paiement enregistré.</TableCell></TableRow>
                                     ) : (
                                         payments.map((p) => (
                                             <TableRow key={p.id} className="border-white/5 hover:bg-white/5 h-20">
                                                 <TableCell className="pl-8">
                                                     <div className="flex items-center gap-3">
-                                                        <div className={cn(
-                                                            "h-8 w-8 rounded-lg flex items-center justify-center",
-                                                            p.type === 'registration' ? "bg-primary/10 text-primary" : "bg-accent/10 text-accent"
-                                                        )}>
+                                                        <div className={cn("h-8 w-8 rounded-lg flex items-center justify-center", p.type === 'registration' ? "bg-primary/10 text-primary" : "bg-accent/10 text-accent")}>
                                                             {p.type === 'registration' ? <CreditCard className="h-4 w-4" /> : <Wallet className="h-4 w-4" />}
                                                         </div>
                                                         <div className="flex flex-col">
@@ -328,44 +394,103 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
                                                         </div>
                                                     </div>
                                                 </TableCell>
-                                                <TableCell className="text-slate-400 text-xs font-mono">
-                                                    {p.createdAt?.toDate ? format(p.createdAt.toDate(), "dd/MM/yyyy") : '---'}
-                                                </TableCell>
+                                                <TableCell className="text-slate-400 text-xs">{p.createdAt?.toDate ? format(p.createdAt.toDate(), "dd/MM/yyyy") : '---'}</TableCell>
                                                 <TableCell className="text-right text-white font-black text-xs">{p.totalAmount.toFixed(2)} DH</TableCell>
-                                                <TableCell className="text-right">
-                                                    <span className={cn("text-xs font-black", p.amountRemaining > 0 ? "text-red-500" : "text-emerald-500")}>
-                                                        {p.amountRemaining.toFixed(2)} DH
-                                                    </span>
-                                                </TableCell>
-                                                <TableCell className="text-center">
-                                                    <Badge className={cn("text-[8px] font-black uppercase px-2", getBadgeClass(p.status))}>{p.status}</Badge>
-                                                </TableCell>
-                                                <TableCell className="pr-8 text-right">
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger asChild>
-                                                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-white/10"><MoreHorizontal className="h-4 w-4 text-slate-400" /></Button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent align="end" className="bg-[#111C2E] border-white/10 rounded-xl">
-                                                            <DropdownMenuItem asChild className="focus:bg-primary/10 focus:text-primary cursor-pointer">
-                                                                <Link href={`/dashboard/payments/${p.id}`}>Voir détails</Link>
-                                                            </DropdownMenuItem>
-                                                            {p.status !== 'Payé' && (
-                                                                <DropdownMenuItem asChild className="focus:bg-primary/10 focus:text-primary cursor-pointer font-black">
-                                                                    <Link href={`/dashboard/payments/${p.id}/edit`}>Encaisser versement</Link>
-                                                                </DropdownMenuItem>
-                                                            )}
-                                                            <DropdownMenuItem asChild className="focus:bg-primary/10 focus:text-primary cursor-pointer">
-                                                                <Link href={`/dashboard/payments/${p.id}/receipt`}>Générer reçu PDF</Link>
-                                                            </DropdownMenuItem>
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                </TableCell>
+                                                <TableCell className="text-right"><span className={cn("text-xs font-black", p.amountRemaining > 0 ? "text-red-500" : "text-emerald-500")}>{p.amountRemaining.toFixed(2)} DH</span></TableCell>
+                                                <TableCell className="text-center"><Badge className={cn("text-[8px] font-black uppercase px-2", getBadgeClass(p.status))}>{p.status}</Badge></TableCell>
                                             </TableRow>
                                         ))
                                     )}
                                 </TableBody>
                             </Table>
                         </div>
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="dossier" className="space-y-8 outline-none">
+                    <div className="flex flex-col md:flex-row items-center justify-between gap-6 p-8 bg-[#111C2E] rounded-[40px] border border-white/5 shadow-xl">
+                        <div className="flex items-center gap-6">
+                            <div className="h-16 w-16 rounded-[24px] bg-white/5 flex items-center justify-center text-primary shadow-2xl">
+                                <FileText className="h-8 w-8" />
+                            </div>
+                            <div>
+                                <h3 className="text-2xl font-black uppercase tracking-tighter italic text-white leading-none">Dossier Numérique</h3>
+                                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-2">Gestion sécurisée des documents personnels</p>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-4 w-full md:w-auto">
+                            <Select value={selectedDocCategory} onValueChange={setSelectedDocCategory}>
+                                <SelectTrigger className="h-14 bg-[#0B1220] border-white/10 text-white rounded-2xl font-bold min-w-[200px]">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {DOCUMENT_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                            <Button 
+                                onClick={() => fileInputRef.current?.click()}
+                                disabled={uploading}
+                                className="bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-2xl h-14 px-8 font-black uppercase text-[10px] tracking-widest flex items-center gap-3 shadow-2xl"
+                            >
+                                {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Upload className="h-5 w-5" />}
+                                IMPORTER DOCUMENT
+                            </Button>
+                            <input type="file" ref={fileInputRef} className="hidden" onChange={handleFileUpload} />
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {playerDocs.length === 0 ? (
+                            <div className="col-span-full py-32 text-center bg-white/5 rounded-[48px] border-4 border-dashed border-white/5 opacity-20">
+                                <FileText className="h-20 w-20 mx-auto mb-6" />
+                                <p className="text-xl font-black uppercase italic tracking-tighter">Aucun document dans le dossier</p>
+                            </div>
+                        ) : (
+                            playerDocs.map((docObj) => (
+                                <Card key={docObj.id} className="bg-[#111C2E] border-none shadow-xl rounded-[32px] overflow-hidden group hover:ring-2 hover:ring-primary/30 transition-all">
+                                    <div className="aspect-video bg-black/40 relative overflow-hidden flex items-center justify-center p-4">
+                                        {docObj.type.startsWith('image/') ? (
+                                            <img src={docObj.url} className="w-full h-full object-contain" alt={docObj.name} />
+                                        ) : (
+                                            <FileText className="h-16 w-16 text-slate-700" />
+                                        )}
+                                        <div className="absolute inset-0 bg-[#0B1220]/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3 backdrop-blur-sm">
+                                            <Dialog>
+                                                <DialogTrigger asChild>
+                                                    <Button size="icon" className="rounded-xl h-10 w-10 bg-white text-[#0B1220] hover:bg-primary hover:text-white"><Eye className="h-4 w-4" /></Button>
+                                                </DialogTrigger>
+                                                <DialogContent className="max-w-4xl bg-[#0B1220] border-white/10">
+                                                    <DialogHeader><DialogTitle className="text-white">{docObj.name}</DialogTitle></DialogHeader>
+                                                    <div className="mt-4 flex justify-center bg-black rounded-3xl overflow-hidden min-h-[400px]">
+                                                        {docObj.type.startsWith('image/') ? (
+                                                            <img src={docObj.url} className="max-w-full h-auto object-contain" alt={docObj.name} />
+                                                        ) : (
+                                                            <iframe src={docObj.url} className="w-full h-[70vh] border-none" />
+                                                        )}
+                                                    </div>
+                                                </DialogContent>
+                                            </Dialog>
+                                            <Button size="icon" asChild className="rounded-xl h-10 w-10 bg-white text-[#0B1220] hover:bg-primary hover:text-white">
+                                                <a href={docObj.url} download={docObj.name}><Download className="h-4 w-4" /></a>
+                                            </Button>
+                                            <Button size="icon" onClick={() => handleDeleteDoc(docObj)} className="rounded-xl h-10 w-10 bg-red-600 text-white hover:bg-red-700"><Trash2 className="h-4 w-4" /></Button>
+                                        </div>
+                                    </div>
+                                    <CardContent className="p-6">
+                                        <div className="flex justify-between items-start mb-4">
+                                            <Badge className="bg-primary/10 text-primary border-none text-[8px] font-black uppercase tracking-widest px-3 h-5">
+                                                {docObj.category}
+                                            </Badge>
+                                            <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest">
+                                                {docObj.createdAt?.toDate ? format(docObj.createdAt.toDate(), "dd/MM/yyyy") : '---'}
+                                            </span>
+                                        </div>
+                                        <h4 className="text-sm font-black text-white uppercase italic tracking-tighter truncate">{docObj.name}</h4>
+                                        <p className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mt-1">Format: {docObj.type.split('/')[1].toUpperCase()} • {Math.round(docObj.size / 1024)} KB</p>
+                                    </CardContent>
+                                </Card>
+                            ))
+                        )}
                     </div>
                 </TabsContent>
 
@@ -376,30 +501,6 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
                         <DetailItem icon={Weight} label="Poids" value={player.weightKg ? `${player.weightKg} kg` : '--'} variant="medical" />
                         <DetailItem icon={Phone} label="Tél. Urgence" value={player.emergencyPhone} variant="medical" href={player.emergencyPhone ? `tel:${player.emergencyPhone}` : undefined} />
                     </div>
-                    <div className="grid sm:grid-cols-2 gap-6">
-                         <DetailItem icon={User} label="Contact d'Urgence" value={player.emergencyContact} variant="medical" />
-                    </div>
-                    <Card className="bg-red-500/5 border-red-500/10 rounded-[32px] overflow-hidden">
-                        <CardHeader className="bg-red-500/10 pb-4">
-                            <CardTitle className="text-xs font-black uppercase tracking-widest text-red-500 flex items-center gap-3">
-                                <ShieldAlert className="h-5 w-5" /> Observations Médicales & Allergies
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="pt-6 space-y-6">
-                            <div className="space-y-2">
-                                <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Allergies connues</p>
-                                <p className="text-sm font-bold text-white bg-white/5 p-4 rounded-2xl border border-white/5">
-                                    {player.allergies || "Aucune allergie signalée."}
-                                </p>
-                            </div>
-                            <div className="space-y-2">
-                                <p className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Détails de l'historique</p>
-                                <div className="text-sm font-medium text-slate-400 leading-relaxed bg-white/5 p-6 rounded-[24px] border border-white/5">
-                                    {player.medicalNotes || "Aucune note complémentaire."}
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
                 </TabsContent>
 
                 <TabsContent value="civil" className="space-y-6 outline-none">
@@ -407,57 +508,19 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
                         <DetailItem icon={VenetianMask} label="Genre" value={player.gender} />
                         <DetailItem icon={Cake} label="Date de naissance" value={player.birthDate} />
                         <DetailItem icon={Globe} label="Nationalité" value={player.nationality} />
-                        <DetailItem icon={Home} label="Lieu de naissance" value={player.birthPlace} />
                         <DetailItem icon={Fingerprint} label="N° CIN / ID" value={player.cin} />
                         <DetailItem icon={Phone} label="Téléphone Mobile" value={player.phone} />
-                        <div className="sm:col-span-2">
-                             <DetailItem 
-                                icon={MapPin} 
-                                label="Adresse de résidence" 
-                                value={`${player.address || ''}, ${player.city || ''}`} 
-                                href={player.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${player.address} ${player.city}`)}` : undefined}
-                             />
-                        </div>
                     </div>
                 </TabsContent>
 
                 <TabsContent value="legal" className="space-y-6 outline-none">
                     <div className="grid sm:grid-cols-2 gap-6">
-                        <DetailItem 
-                            icon={User} 
-                            label="Nom du Responsable" 
-                            value={guardian ? `${guardian.firstName} ${guardian.lastName}` : "---"} 
-                        />
-                        <DetailItem 
-                            icon={VenetianMask} 
-                            label="Lien de parenté" 
-                            value={player.tutorRelation || "---"} 
-                        />
-                        <DetailItem 
-                            icon={Phone} 
-                            label="Téléphone Tuteur" 
-                            value={guardian?.phone || "---"} 
-                            href={guardian?.phone ? `tel:${guardian.phone}` : undefined} 
-                        />
-                        <DetailItem 
-                            icon={MessageSquare} 
-                            label="WhatsApp" 
-                            value={guardian?.whatsapp || "---"} 
-                        />
-                        <DetailItem 
-                            icon={Mail} 
-                            label="Email Tuteur" 
-                            value={guardian?.email || "---"} 
-                            href={guardian?.email ? `mailto:${guardian.email}` : undefined} 
-                        />
-                        <DetailItem 
-                            icon={Fingerprint} 
-                            label="CIN du Tuteur" 
-                            value={guardian?.cin || "---"} 
-                        />
-                        <div className="sm:col-span-2">
-                             <DetailItem icon={Home} label="Adresse Tuteur" value={guardian?.address || "---"} />
-                        </div>
+                        <DetailItem icon={User} label="Nom du Responsable" value={guardian ? `${guardian.firstName} ${guardian.lastName}` : "---"} />
+                        <DetailItem icon={VenetianMask} label="Lien de parenté" value={player.tutorRelation || "---"} />
+                        <DetailItem icon={Phone} label="Téléphone Tuteur" value={guardian?.phone || "---"} href={guardian?.phone ? `tel:${guardian.phone}` : undefined} />
+                        <DetailItem icon={MessageSquare} label="WhatsApp" value={guardian?.whatsapp || "---"} />
+                        <DetailItem icon={Mail} label="Email Tuteur" value={guardian?.email || "---"} href={guardian?.email ? `mailto:${guardian.email}` : undefined} />
+                        <DetailItem icon={Fingerprint} label="CIN du Tuteur" value={guardian?.cin || "---"} />
                     </div>
                 </TabsContent>
             </Tabs>

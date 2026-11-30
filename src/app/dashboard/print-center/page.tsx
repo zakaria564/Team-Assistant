@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
@@ -15,7 +14,8 @@ import {
     ShieldAlert,
     Image as ImageIcon,
     X,
-    Plus
+    Plus,
+    AlertTriangle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -28,12 +28,13 @@ import { useAuthState } from "react-firebase-hooks/auth";
 import { cn } from "@/lib/utils";
 import { DiplomaPreview } from "@/components/print-center/diploma-preview";
 import { useToast } from "@/hooks/use-toast";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const DIPLOMA_TYPES = [
-    { id: 'best_player', label: 'DIPLÔME DU MEILLEUR JOUEUR', icon: Trophy, color: 'text-yellow-500' },
-    { id: 'top_scorer', label: 'DIPLÔME DU MEILLEUR BUTEUR', icon: Star, color: 'text-primary' },
-    { id: 'best_passer', label: 'DIPLÔME DU MEILLEUR PASSEUR', icon: Award, color: 'text-blue-500' },
-    { id: 'disciplined', label: 'JOUEUR LE PLUS DISCIPLINAIRE', icon: ShieldAlert, color: 'text-emerald-500' },
+    { id: 'best_player', label: 'DIPLÔME DU MEILLEUR JOUEUR', femaleLabel: 'DIPLÔME DE LA MEILLEURE JOUEUSE', icon: Trophy, color: 'text-yellow-500' },
+    { id: 'top_scorer', label: 'DIPLÔME DU MEILLEUR BUTEUR', femaleLabel: 'DIPLÔME DE LA MEILLEURE BUTEUSE', icon: Star, color: 'text-primary' },
+    { id: 'best_passer', label: 'DIPLÔME DU MEILLEUR PASSEUR', femaleLabel: 'DIPLÔME DE LA MEILLEURE PASSEUSE', icon: Award, color: 'text-blue-500' },
+    { id: 'disciplined', label: 'JOUEUR LE PLUS DISCIPLINAIRE', femaleLabel: 'JOUEUSE LA PLUS DISCIPLINAIRE', icon: ShieldAlert, color: 'text-emerald-500' },
 ];
 
 export default function AwardsCenterPage() {
@@ -109,6 +110,11 @@ export default function AwardsCenterPage() {
         );
     }, [players, searchTerm]);
 
+    const awardTitle = useMemo(() => {
+        if (!selectedType || !selectedPlayer) return "";
+        return selectedPlayer.gender === 'Féminin' ? selectedType.femaleLabel : selectedType.label;
+    }, [selectedType, selectedPlayer]);
+
     if (loading) return (
         <div className="flex flex-col items-center justify-center py-40">
             <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -126,7 +132,7 @@ export default function AwardsCenterPage() {
                     </h1>
                     <div className="text-[#64748B] font-bold text-sm flex items-center gap-3">
                         <div className="h-2 w-2 rounded-full bg-primary" />
-                        <span>Génération automatique de récompenses sportives.</span>
+                        <span>Génération automatique de récompenses adaptées au genre.</span>
                     </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -180,7 +186,10 @@ export default function AwardsCenterPage() {
                                         >
                                             <div className="flex items-center gap-4">
                                                 <div className="h-8 w-8 rounded-lg bg-black/20 flex items-center justify-center font-black text-xs">#{p.number || '--'}</div>
-                                                <span className="font-black uppercase tracking-tighter text-xs truncate">{p.firstName} {p.name}</span>
+                                                <div className="flex flex-col">
+                                                    <span className="font-black uppercase tracking-tighter text-xs truncate">{p.firstName} {p.name}</span>
+                                                    <span className="text-[8px] font-bold opacity-60 uppercase">{p.gender || 'Genre non défini'}</span>
+                                                </div>
                                             </div>
                                             {selectedPlayer?.id === p.id && <CheckCircle2 className="h-4 w-4" />}
                                         </div>
@@ -202,6 +211,13 @@ export default function AwardsCenterPage() {
                             </div>
                         </CardHeader>
                         <CardContent className="p-6 grid grid-cols-1 gap-3">
+                            {selectedPlayer && !selectedPlayer.gender && (
+                                <Alert variant="destructive" className="mb-4 rounded-2xl bg-red-500/10 border-red-500/20">
+                                    <AlertTriangle className="h-4 w-4" />
+                                    <AlertTitle className="text-[10px] font-black uppercase">Genre manquant</AlertTitle>
+                                    <AlertDescription className="text-[9px] font-bold">Le genre est requis pour adapter l'intitulé du diplôme.</AlertDescription>
+                                </Alert>
+                            )}
                             {DIPLOMA_TYPES.map(type => (
                                 <div 
                                     key={type.id} 
@@ -217,7 +233,9 @@ export default function AwardsCenterPage() {
                                     <span className={cn(
                                         "text-[10px] font-black uppercase tracking-widest",
                                         selectedType?.id === type.id ? "text-[#0B1220]" : "text-slate-400"
-                                    )}>{type.label}</span>
+                                    )}>
+                                        {selectedPlayer?.gender === 'Féminin' ? type.femaleLabel : type.label}
+                                    </span>
                                 </div>
                             ))}
                         </CardContent>
@@ -264,14 +282,14 @@ export default function AwardsCenterPage() {
                                     </div>
                                     <div>
                                         <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white">APERÇU FINAL</h2>
-                                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Génération automatique prête</p>
+                                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Intitulé : {awardTitle}</p>
                                     </div>
                                 </div>
                             </div>
 
                             <DiplomaPreview 
                                 player={selectedPlayer}
-                                type={selectedType}
+                                type={{ ...selectedType, label: awardTitle }}
                                 stats={playerStats}
                                 club={clubInfo}
                                 importedImage={importedImage}
