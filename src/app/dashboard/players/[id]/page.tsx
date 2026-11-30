@@ -72,8 +72,6 @@ const DOCUMENT_CATEGORIES = [
     "Autres"
 ];
 
-const MAX_FILE_SIZE = 1 * 1024 * 1024; // 1MB limit for Firestore optimized docs
-
 const compressImage = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -104,7 +102,6 @@ const compressImage = (file: File): Promise<string> => {
                 canvas.height = height;
                 const ctx = canvas.getContext('2d');
                 ctx?.drawImage(img, 0, 0, width, height);
-                // We use a lower quality (0.6) to ensure the Base64 fits in Firestore easily
                 resolve(canvas.toDataURL('image/jpeg', 0.6));
             };
         };
@@ -136,7 +133,7 @@ const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { i
   </div>
 );
 
-export default function PlayerDetailPage({ params, searchParams }: PageProps) {
+export default function PlayerDetailPage({ params }: PageProps) {
   const { id: playerId } = use(params);
   
   const router = useRouter();
@@ -222,16 +219,12 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
     setUploadProgress(10);
 
     try {
-        console.log("[Import] Traitement local du document...");
         setUploadProgress(30);
-        
         let fileDataUrl = "";
         
-        // If it's an image, we compress it to keep Firestore documents light
         if (file.type.startsWith('image/')) {
             fileDataUrl = await compressImage(file);
         } else {
-            // For other files (like small PDFs), we store them as Base64 if small enough
             if (file.size > 800000) {
                 throw new Error("Fichier trop lourd pour le dossier direct. Limitez à 800 Ko.");
             }
@@ -244,13 +237,12 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
 
         setUploadProgress(70);
 
-        console.log("[Import] Enregistrement dans le dossier numérique...");
         await addDoc(collection(db, "playerDocuments"), {
             userId: user.uid,
             playerId: player.id,
             name: file.name,
             category: selectedDocCategory,
-            url: fileDataUrl, // DataURI stored directly in Firestore
+            url: fileDataUrl, 
             type: file.type,
             size: file.size,
             createdAt: serverTimestamp()
@@ -260,7 +252,7 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
         toast({ title: "Document ajouté avec succès" });
 
     } catch (error: any) {
-        console.error("[Import] Erreur:", error);
+        console.error(error);
         toast({ variant: "destructive", title: "Échec de l'ajout", description: error.message || "Vérifiez la taille du document." });
     } finally {
         setTimeout(() => {
@@ -575,11 +567,16 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
                 </TabsContent>
 
                 <TabsContent value="legal" className="space-y-6 outline-none">
-                    <div className="grid sm:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                         <DetailItem icon={User} label="Nom du Responsable" value={guardian ? `${guardian.firstName} ${guardian.lastName}` : "---"} />
                         <DetailItem icon={VenetianMask} label="Lien de parenté" value={player.tutorRelation || "---"} />
                         <DetailItem icon={Phone} label="Téléphone Tuteur" value={guardian?.phone || "---"} href={guardian?.phone ? `tel:${guardian.phone}` : undefined} />
-                        <DetailItem icon={MessageSquare} label="WhatsApp" value={guardian?.whatsapp || "---"} />
+                        <DetailItem 
+                            icon={MessageSquare} 
+                            label="WhatsApp" 
+                            value={guardian?.whatsapp || "---"} 
+                            href={guardian?.whatsapp ? `https://wa.me/${guardian.whatsapp.replace(/\D/g, '')}` : undefined}
+                        />
                         <DetailItem icon={Mail} label="Email Tuteur" value={guardian?.email || "---"} href={guardian?.email ? `mailto:${guardian.email}` : undefined} />
                         <DetailItem icon={Fingerprint} label="CIN du Tuteur" value={guardian?.cin || "---"} />
                     </div>

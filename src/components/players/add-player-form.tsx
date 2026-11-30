@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -40,7 +41,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { db, auth } from "@/lib/firebase";
-import { collection, doc, updateDoc, getDocs, query, where, limit, getDoc } from "firebase/firestore";
+import { collection, doc, updateDoc, getDocs, query, where, limit, getDoc, writeBatch } from "firebase/firestore";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -188,7 +189,6 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
   
   const { toast } = useToast();
   const router = useRouter();
-  const searchParams = useSearchParams();
   const isEditMode = !!player;
 
   const defaultValues = useMemo(() => {
@@ -217,6 +217,14 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                 setSelectedGuardian({ id: snap.id, ...gData });
                 setGuardianMode('selected');
                 form.setValue('guardianId', snap.id);
+                // Populate tuteur fields for potential editing
+                form.setValue('guardianFirstName', gData.firstName || '');
+                form.setValue('guardianLastName', gData.lastName || '');
+                form.setValue('guardianPhone', gData.phone || '');
+                form.setValue('guardianWhatsapp', gData.whatsapp || '');
+                form.setValue('guardianCin', gData.cin || '');
+                form.setValue('guardianEmail', gData.email || '');
+                form.setValue('guardianAddress', gData.address || '');
             }
         });
     }
@@ -235,6 +243,13 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
   const selectGuardian = (g: any) => {
       setSelectedGuardian(g);
       form.setValue('guardianId', g.id);
+      form.setValue('guardianFirstName', g.firstName || '');
+      form.setValue('guardianLastName', g.lastName || '');
+      form.setValue('guardianPhone', g.phone || '');
+      form.setValue('guardianWhatsapp', g.whatsapp || '');
+      form.setValue('guardianCin', g.cin || '');
+      form.setValue('guardianEmail', g.email || '');
+      form.setValue('guardianAddress', g.address || '');
       setGuardianMode('selected');
       toast({ title: "Tuteur sélectionné" });
   };
@@ -249,11 +264,42 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
     setLoading(true);
     try {
         if (isEditMode && player?.id) { 
-          await updateDoc(doc(db, "players", player.id), values); 
+          const batch = writeBatch(db);
+          
+          // 1. Update Player Doc
+          const playerRef = doc(db, "players", player.id);
+          const { 
+              guardianFirstName, guardianLastName, guardianCin, guardianPhone, 
+              guardianWhatsapp, guardianEmail, guardianAddress, ...playerValues 
+          } = values;
+          
+          batch.update(playerRef, {
+              ...playerValues,
+              tutorPhone: guardianPhone || playerValues.phone
+          });
+
+          // 2. Update Guardian Doc (if ID present)
+          if (values.guardianId) {
+              const guardianRef = doc(db, "guardians", values.guardianId);
+              batch.update(guardianRef, {
+                  firstName: guardianFirstName,
+                  lastName: guardianLastName,
+                  phone: guardianPhone,
+                  whatsapp: guardianWhatsapp,
+                  cin: guardianCin,
+                  email: guardianEmail,
+                  address: guardianAddress
+              });
+          }
+
+          await batch.commit();
           toast({ title: "Modifications enregistrées" });
           router.push("/dashboard/players");
         }
-    } catch (e) { toast({ variant: "destructive", title: "Erreur technique" }); } finally { setLoading(false); }
+    } catch (e) { 
+        console.error(e);
+        toast({ variant: "destructive", title: "Erreur technique" }); 
+    } finally { setLoading(false); }
   };
 
   const stopCamera = useCallback(() => {
@@ -345,7 +391,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                               )}
                           </div>
                       )}
-                      {(guardianMode === 'create' || isEditMode) && (
+                      {(guardianMode === 'create' || isEditMode || (guardianMode === 'selected' && !isWizard)) && (
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                               <FormField control={form.control} name="guardianFirstName" render={({ field }) => (
                                 <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Prénom Tuteur</FormLabel><FormControl><Input {...field} className="elite-input" /></FormControl></FormItem>
@@ -357,14 +403,14 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                                 <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Téléphone Tuteur</FormLabel><FormControl><Input {...field} className="elite-input" /></FormControl></FormItem>
                               )} />
                               <FormField control={form.control} name="guardianWhatsapp" render={({ field }) => (
-                                <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">WhatsApp Tuteur</FormLabel><FormControl><Input {...field} className="elite-input" /></FormControl></FormItem>
+                                <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">WhatsApp Tuteur</FormLabel><FormControl><Input {...field} className="elite-input" /></FormItem>
                               )} />
                               <FormField control={form.control} name="guardianCin" render={({ field }) => (
                                 <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">CIN Tuteur</FormLabel><FormControl><Input {...field} className="elite-input uppercase font-black" /></FormControl></FormItem>
                               )} />
                           </div>
                       )}
-                      {guardianMode === 'selected' && selectedGuardian && (
+                      {guardianMode === 'selected' && selectedGuardian && isWizard && (
                           <div className="p-6 bg-primary/5 border-2 border-primary/20 rounded-[32px] flex items-center justify-between">
                               <div className="flex items-center gap-6">
                                   <div className="h-16 w-16 rounded-[24px] bg-primary flex items-center justify-center text-[#0B1220] font-black text-2xl italic">{selectedGuardian.lastName?.charAt(0)}</div>
@@ -374,7 +420,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                                       <p className="text-xs font-mono font-bold text-primary mt-2">{selectedGuardian.phone}</p>
                                   </div>
                               </div>
-                              {!isEditMode && <Button type="button" variant="ghost" onClick={() => { setGuardianMode('search'); setSelectedGuardian(null); form.setValue('guardianId', ''); }} className="text-red-500 font-black text-[10px] uppercase">Changer</Button>}
+                              <Button type="button" variant="ghost" onClick={() => { setGuardianMode('search'); setSelectedGuardian(null); form.setValue('guardianId', ''); }} className="text-red-500 font-black text-[10px] uppercase">Changer</Button>
                           </div>
                       )}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
