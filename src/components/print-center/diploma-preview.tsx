@@ -2,12 +2,13 @@
 
 import React, { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Printer, Loader2, Sparkles, FileDown, Trophy, Star, Award, ShieldAlert } from "lucide-react";
+import { Printer, Loader2, FileDown, Trophy, Star, Award, ShieldCheck, Sparkles, User } from "lucide-react";
 import html2canvas from "html2canvas";
 import jspdf from "jspdf";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { cn } from "@/lib/utils";
 
 interface DiplomaPreviewProps {
     player: any;
@@ -31,6 +32,7 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                 useCORS: true,
                 backgroundColor: "#ffffff",
                 logging: false,
+                allowTaint: true
             });
 
             const imgData = canvas.toDataURL('image/png', 1.0);
@@ -46,7 +48,7 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
             pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
             pdf.save(`diplome_${player.name.replace(/ /g, "_")}.pdf`);
             
-            toast({ title: "Diplôme prêt !", description: "Le fichier PDF a été généré." });
+            toast({ title: "Diplôme prêt !", description: "Le fichier PDF a été généré en haute résolution." });
         } catch (error) {
             console.error(error);
             toast({ variant: "destructive", title: "Échec de la génération" });
@@ -61,7 +63,7 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
             win.document.write(`
                 <html>
                     <head>
-                        <title>Impression Diplôme</title>
+                        <title>Impression Diplôme - ${player.name}</title>
                         <style>
                             @page { size: landscape; margin: 0; }
                             body { margin: 0; display: flex; align-items: center; justify-content: center; background: white; }
@@ -84,11 +86,10 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
     let statValue = "";
     if (type.id === 'top_scorer') statValue = `${stats.goals} ${isFemale ? 'BUTS MARQUÉS' : 'BUTS MARQUÉS'}`;
     if (type.id === 'best_passer') statValue = `${stats.assists} ${isFemale ? 'PASSES DÉCISIVES' : 'PASSES DÉCISIVES'}`;
-    if (type.id === 'disciplined') statValue = isFemale ? `COMPORTEMENT EXEMPLAIRE` : `COMPORTEMENT EXEMPLAIRE`;
 
     return (
         <div className="space-y-8">
-            <div className="flex justify-end gap-4">
+            <div className="flex justify-end gap-4 print:hidden">
                 <Button 
                     variant="outline" 
                     onClick={handlePrint}
@@ -99,7 +100,7 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                 <Button 
                     onClick={handleDownload}
                     disabled={generating}
-                    className="h-14 rounded-2xl bg-primary hover:bg-[#A7E635] text-[#0B1220] font-black uppercase text-[10px] tracking-widest px-10 shadow-2xl shadow-primary/20"
+                    className="h-14 rounded-2xl bg-[#B8F34A] hover:bg-[#A7E635] text-[#0B1220] font-black uppercase text-[10px] tracking-widest px-10 shadow-2xl shadow-primary/20"
                 >
                     {generating ? <Loader2 className="mr-3 h-5 w-5 animate-spin" /> : <FileDown className="mr-3 h-5 w-5" />}
                     TÉLÉCHARGER LE PDF
@@ -113,53 +114,112 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                     className="bg-white text-black shadow-2xl relative flex shrink-0 overflow-hidden"
                     style={{ width: '842pt', height: '595pt', minWidth: '842pt' }} 
                 >
+                    {/* Fond personnalisé ou Design par défaut */}
                     {importedImage ? (
                         <img src={importedImage} className="absolute inset-0 w-full h-full object-fill" alt="Background" />
                     ) : (
-                        <div className="absolute inset-0 bg-slate-50 border-[30px] border-double border-primary/20 flex flex-col items-center justify-center">
-                            <div className="absolute top-10 left-10 opacity-10"><Trophy className="h-40 w-40" /></div>
-                            <div className="absolute bottom-10 right-10 opacity-10"><Award className="h-40 w-40" /></div>
+                        <div className="absolute inset-0 bg-[#FDFBF7] border-[40px] border-double border-[#D4AF37] flex flex-col items-center justify-center">
+                            {/* Texture de fond subtile */}
+                            <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: 'radial-gradient(#D4AF37 1px, transparent 0)', backgroundSize: '20px 20px' }}></div>
+                            
+                            {/* Ornements de coins */}
+                            <div className="absolute top-4 left-4 p-8 opacity-20"><Trophy className="h-40 w-40 text-[#D4AF37]" /></div>
+                            <div className="absolute bottom-4 right-4 p-8 opacity-20"><Award className="h-40 w-40 text-[#D4AF37]" /></div>
                         </div>
                     )}
                     
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-20 z-10">
-                        <header className="mb-12">
-                            <div className="h-24 w-24 mx-auto mb-6 bg-white rounded-full p-2 border-4 border-primary shadow-xl overflow-hidden flex items-center justify-center">
-                                {club?.logoUrl ? <img src={club.logoUrl} className="h-full w-full object-contain" alt="Club Logo" /> : <span className="text-4xl font-black">{club?.clubName?.charAt(0) || 'C'}</span>}
+                    {/* Contenu du Diplôme */}
+                    <div className="absolute inset-0 flex flex-col items-center p-20 z-10">
+                        {/* Header avec Logo Club */}
+                        <header className="w-full flex justify-between items-center mb-10">
+                            <div className="flex items-center gap-6">
+                                <div className="h-28 w-28 bg-white rounded-3xl p-3 border-4 border-[#D4AF37] shadow-xl overflow-hidden flex items-center justify-center rotate-3">
+                                    {club?.logoUrl ? <img src={club.logoUrl} className="h-full w-full object-contain" alt="Club Logo" /> : <span className="text-4xl font-black text-[#0B1220]">{club?.clubName?.charAt(0) || 'C'}</span>}
+                                </div>
+                                <div className="text-left">
+                                    <h1 className="text-2xl font-black uppercase tracking-[0.2em] text-[#0B1220] leading-none mb-1">{club?.clubName || "VOTRE CLUB FC"}</h1>
+                                    <p className="text-[10px] font-bold text-[#D4AF37] uppercase tracking-[0.4em]">Académie de Football d'Excellence</p>
+                                </div>
                             </div>
-                            <h1 className="text-xl font-black uppercase tracking-[0.4em] text-slate-800">{club?.clubName || "VOTRE CLUB FC"}</h1>
+                            <div className="text-right">
+                                <div className="bg-[#0B1220] text-white px-6 py-2 rounded-xl font-black italic tracking-tighter shadow-lg">
+                                    SAISON {season}
+                                </div>
+                            </div>
                         </header>
 
-                        <main className="space-y-10">
-                            <div className="space-y-4">
-                                <p className="text-2xl font-bold italic text-primary uppercase tracking-widest">
+                        {/* Titre Principal */}
+                        <main className="flex-grow flex flex-col items-center text-center w-full">
+                            <div className="space-y-4 mb-8">
+                                <p className="text-xl font-bold italic text-slate-500 uppercase tracking-[0.3em]">
                                     {isFemale ? 'Le club félicite Madame' : 'Le club félicite Monsieur'}
                                 </p>
-                                <h2 className="text-6xl font-black uppercase italic tracking-tighter text-slate-900 drop-shadow-sm">{type.label}</h2>
-                            </div>
-
-                            <div className="pt-10">
-                                <p className="text-xl font-medium text-slate-500 uppercase tracking-widest mb-4">Décerné à l'athlète :</p>
-                                <h3 className="text-7xl font-black uppercase tracking-tight text-slate-900 italic">{player.firstName} {player.name}</h3>
-                                <div className="flex items-center justify-center gap-6 pt-6">
-                                    <span className="px-6 py-2 bg-slate-900 text-white font-black italic rounded-xl">#{player.number || '--'}</span>
-                                    <span className="px-6 py-2 border-2 border-slate-200 text-slate-500 font-black uppercase tracking-widest rounded-xl">{player.category}</span>
+                                <div className="relative group">
+                                    <h2 className="text-7xl font-black uppercase italic tracking-tighter text-[#0B1220] drop-shadow-xl filter animate-pulse" style={{ textShadow: '4px 4px 0px rgba(212, 175, 55, 0.1)' }}>
+                                        {type.label}
+                                    </h2>
+                                    <div className="absolute -bottom-2 left-0 right-0 h-2 bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent opacity-50"></div>
                                 </div>
                             </div>
 
-                            <p className="text-2xl font-black text-primary italic pt-6 uppercase">
-                                SAISON SPORTIVE {season} {statValue ? `• ${statValue}` : ''}
+                            {/* Section Joueur avec Photo */}
+                            <div className="flex items-center justify-center gap-16 py-10 w-full max-w-4xl bg-white/50 backdrop-blur-sm rounded-[60px] border-2 border-[#D4AF37]/20 shadow-inner">
+                                <div className="relative">
+                                    <div className="h-56 w-56 border-8 border-white rounded-[40px] overflow-hidden bg-slate-100 shadow-2xl rotate-[-3deg]">
+                                        {player.photoUrl ? (
+                                            <img src={player.photoUrl} className="h-full w-full object-cover" alt={player.name} />
+                                        ) : (
+                                            <div className="h-full w-full flex items-center justify-center bg-slate-200 text-slate-400">
+                                                <User className="h-24 w-24" />
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="absolute -bottom-4 -right-4 bg-[#0B1220] text-white h-16 w-16 rounded-2xl flex items-center justify-center font-black text-2xl italic border-4 border-[#D4AF37] shadow-xl rotate-[10deg]">
+                                        #{player.number || '--'}
+                                    </div>
+                                </div>
+
+                                <div className="text-left space-y-6">
+                                    <div className="space-y-2">
+                                        <p className="text-xl font-medium text-[#D4AF37] uppercase tracking-widest">Décerné à l'athlète :</p>
+                                        <h3 className="text-7xl font-black uppercase tracking-tight text-[#0B1220] italic">{player.firstName} {player.name}</h3>
+                                    </div>
+                                    
+                                    <div className="flex items-center gap-6">
+                                        <span className="px-8 py-3 bg-[#0B1220] text-white font-black uppercase tracking-[0.2em] rounded-2xl text-sm shadow-xl">
+                                            CATÉGORIE {player.category}
+                                        </span>
+                                        {statValue && (
+                                            <div className="flex items-center gap-3 text-[#D4AF37]">
+                                                <Sparkles className="h-6 w-6" />
+                                                <span className="text-2xl font-black uppercase italic tracking-tighter">{statValue}</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <p className="mt-12 text-lg font-bold text-slate-400 max-w-3xl leading-relaxed italic">
+                                « En reconnaissance de son talent exceptionnel, de sa détermination sans faille et de son esprit sportif exemplaire ayant contribué au rayonnement du club. »
                             </p>
                         </main>
 
-                        <footer className="mt-auto w-full flex justify-between items-end">
-                            <div className="text-left space-y-1">
-                                <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Délivré numériquement le</p>
-                                <p className="text-lg font-black uppercase italic">{dateStr}</p>
+                        {/* Footer avec Signatures et Certification */}
+                        <footer className="mt-auto w-full flex justify-between items-end border-t-2 border-slate-100 pt-10">
+                            <div className="text-left space-y-4">
+                                <div className="flex items-center gap-2 text-[#D4AF37]">
+                                    <ShieldCheck className="h-6 w-6" />
+                                    <span className="text-[10px] font-black uppercase tracking-[0.3em]">Certification Team Assistant Pro</span>
+                                </div>
+                                <div className="space-y-1">
+                                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest leading-none">Date de délivrance</p>
+                                    <p className="text-xl font-black uppercase italic text-[#0B1220]">{dateStr}</p>
+                                </div>
                             </div>
-                            <div className="text-center min-w-[200px]">
-                                <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400 mb-8 italic">Cachet & Signature Direction</p>
-                                <div className="w-full border-b-2 border-slate-200"></div>
+
+                            <div className="text-center min-w-[280px] space-y-6">
+                                <p className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-400 italic mb-10">Cachet & Signature de la Direction</p>
+                                <div className="w-full border-b-4 border-[#D4AF37] opacity-30"></div>
                             </div>
                         </footer>
                     </div>
