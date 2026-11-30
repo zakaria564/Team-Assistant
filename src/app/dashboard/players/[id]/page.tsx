@@ -209,32 +209,6 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
                     </div>
                 </CardContent>
             </Card>
-
-            <div className="bg-[#111C2E] p-8 rounded-[40px] border border-white/5 space-y-6">
-                <div className="flex items-center gap-3">
-                    <div className="h-8 w-8 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500">
-                        <TrendingUp className="h-4 w-4" />
-                    </div>
-                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">BILAN FINANCIER</span>
-                </div>
-                <div className="space-y-4">
-                    <div className="flex justify-between items-end">
-                        <span className="text-[9px] font-bold text-slate-500 uppercase">Total Versé</span>
-                        <span className="text-xl font-black text-white italic">{financialStats.totalPaid} DH</span>
-                    </div>
-                    <div className="flex justify-between items-end">
-                        <span className="text-[9px] font-bold text-slate-500 uppercase">Reste à payer</span>
-                        <span className={cn("text-xl font-black italic", financialStats.remaining > 0 ? "text-red-500" : "text-emerald-500")}>
-                            {financialStats.remaining} DH
-                        </span>
-                    </div>
-                </div>
-                {financialStats.remaining > 0 && (
-                    <Button asChild className="w-full bg-red-600 hover:bg-red-700 h-12 rounded-2xl font-black uppercase text-[10px] tracking-widest">
-                        <Link href={`/dashboard/payments/add?playerId=${player.id}`}>RÉGLER LE SOLDE</Link>
-                    </Button>
-                )}
-            </div>
         </div>
 
         <div className="lg:col-span-3">
@@ -273,7 +247,44 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
                 </TabsContent>
 
                 <TabsContent value="finances" className="space-y-8 outline-none">
-                    <div className="bg-[#111C2E] rounded-[32px] border border-white/5 overflow-hidden">
+                    {/* Bilan financier déplacé ici */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="bg-[#111C2E] p-8 rounded-[40px] border border-white/5 space-y-6 shadow-xl">
+                            <div className="flex items-center gap-3">
+                                <div className="h-8 w-8 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500">
+                                    <TrendingUp className="h-4 w-4" />
+                                </div>
+                                <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">BILAN FINANCIER GLOBAL</span>
+                            </div>
+                            <div className="space-y-4">
+                                <div className="flex justify-between items-end">
+                                    <span className="text-[9px] font-bold text-slate-500 uppercase">Total Versé</span>
+                                    <span className="text-xl font-black text-white italic">{financialStats.totalPaid} DH</span>
+                                </div>
+                                <div className="flex justify-between items-end">
+                                    <span className="text-[9px] font-bold text-slate-500 uppercase">Reste à payer</span>
+                                    <span className={cn("text-xl font-black italic", financialStats.remaining > 0 ? "text-red-500" : "text-emerald-500")}>
+                                        {financialStats.remaining} DH
+                                    </span>
+                                </div>
+                            </div>
+                            {financialStats.remaining > 0 && (
+                                <Button asChild className="w-full bg-red-600 hover:bg-red-700 h-12 rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-lg shadow-red-500/20">
+                                    <Link href={`/dashboard/payments/add?playerId=${player.id}`}>RÉGLER LE SOLDE MAINTENANT</Link>
+                                </Button>
+                            )}
+                        </div>
+
+                        <div className="bg-[#111C2E] p-8 rounded-[40px] border border-white/5 flex flex-col justify-center gap-2 shadow-xl border-dashed">
+                             <p className="text-[9px] font-black text-slate-500 uppercase tracking-[0.2em] text-center">ANALYSE DE COMPTE</p>
+                             <div className="flex items-center justify-center gap-2">
+                                <ShieldCheck className="h-4 w-4 text-primary" />
+                                <span className="text-xs font-bold text-white uppercase italic">Compte {financialStats.remaining > 0 ? 'Débiteur' : 'En règle'}</span>
+                             </div>
+                        </div>
+                    </div>
+
+                    <div className="bg-[#111C2E] rounded-[32px] border border-white/5 overflow-hidden shadow-2xl">
                         <div className="p-8 border-b border-white/5 flex items-center justify-between">
                             <div>
                                 <h3 className="text-xl font-black text-white uppercase italic tracking-tighter">Grand Livre Auxiliaire</h3>
