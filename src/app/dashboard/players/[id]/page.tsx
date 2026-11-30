@@ -1,9 +1,10 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, use, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { doc, collection, query, where, onSnapshot, addDoc, serverTimestamp, deleteDoc } from "firebase/firestore";
-import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
+import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from "firebase/storage";
 import { db, auth, storage } from "@/lib/firebase";
 import { 
     Loader2, 
@@ -42,7 +43,8 @@ import {
     Upload,
     Trash2,
     Eye,
-    CheckCircle2
+    CheckCircle2,
+    AlertTriangle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -59,6 +61,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import { Progress } from "@/components/ui/progress";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -74,6 +77,8 @@ const DOCUMENT_CATEGORIES = [
     "Photos",
     "Autres"
 ];
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
 const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { icon: any, label: string, value?: string | number, href?: string, variant?: "default" | "medical" }) => (
   <div className={cn(
@@ -112,7 +117,11 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
   const [payments, setPayments] = useState<any[]>([]);
   const [playerDocs, setPlayerDocs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  // Upload States
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedDocCategory, setSelectedDocCategory] = useState("Identité");
@@ -186,40 +195,79 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
     const file = e.target.files?.[0];
     if (!file || !user || !player) return;
 
+    // 1. Validation de taille
+    if (file.size > MAX_FILE_SIZE) {
+        toast({ variant: "destructive", title: "Fichier trop lourd", description: "La taille maximale autorisée est de 5 Mo." });
+        return;
+    }
+
     setUploading(true);
+    setUploadProgress(0);
+    setUploadError(null);
+
+    const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, "_")}`;
+    const storagePath = `users/${user.uid}/players/${player.id}/documents/${fileName}`;
+    const storageRef = ref(storage, storagePath);
+
+    // Watchdog : Si rien ne se passe après 45s, on débloque
+    const watchdog = setTimeout(() => {
+        if (uploading) {
+            setUploading(false);
+            setUploadError("Le délai de connexion a expiré.");
+            toast({ variant: "destructive", title: "Délai expiré", description: "Le transfert prend trop de temps. Vérifiez votre connexion." });
+        }
+    }, 45000);
 
     try {
-        const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, "_")}`;
-        const storagePath = `users/${user.uid}/players/${player.id}/documents/${fileName}`;
-        const storageRef = ref(storage, storagePath);
+        const uploadTask = uploadBytesResumable(storageRef, file);
 
-        // Direct upload with retry and robustness
-        await uploadBytes(storageRef, file);
-        const downloadUrl = await getDownloadURL(storageRef);
+        uploadTask.on('state_changed', 
+            (snapshot) => {
+                const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                setUploadProgress(Math.round(progress));
+            }, 
+            (error) => {
+                clearTimeout(watchdog);
+                console.error("Storage error:", error);
+                setUploading(false);
+                let msg = "Une erreur est survenue lors du transfert.";
+                if (error.code === 'storage/unauthorized') msg = "Accès refusé. Vérifiez vos permissions.";
+                if (error.code === 'storage/quota-exceeded') msg = "Quota de stockage épuisé.";
+                setUploadError(msg);
+                toast({ variant: "destructive", title: "Échec du transfert", description: msg });
+            }, 
+            async () => {
+                clearTimeout(watchdog);
+                try {
+                    const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
+                    
+                    await addDoc(collection(db, "playerDocuments"), {
+                        userId: user.uid,
+                        playerId: player.id,
+                        name: file.name,
+                        category: selectedDocCategory,
+                        url: downloadUrl,
+                        storagePath: storagePath,
+                        type: file.type,
+                        size: file.size,
+                        createdAt: serverTimestamp()
+                    });
 
-        await addDoc(collection(db, "playerDocuments"), {
-            userId: user.uid,
-            playerId: player.id,
-            name: file.name,
-            category: selectedDocCategory,
-            url: downloadUrl,
-            storagePath: storagePath,
-            type: file.type,
-            size: file.size,
-            createdAt: serverTimestamp()
-        });
-
-        toast({ title: "Document ajouté", description: "Le fichier a été enregistré dans le dossier du joueur." });
+                    toast({ title: "Document enregistré", description: "Le fichier a été ajouté au dossier numérique." });
+                } catch (err: any) {
+                    console.error("Firestore update error:", err);
+                    toast({ variant: "destructive", title: "Erreur base de données", description: "Le fichier est envoyé mais n'a pas pu être référencé." });
+                } finally {
+                    setUploading(false);
+                    setUploadProgress(0);
+                    if (fileInputRef.current) fileInputRef.current.value = "";
+                }
+            }
+        );
     } catch (error: any) {
-        console.error("Upload error:", error);
-        toast({ 
-            variant: "destructive", 
-            title: "Échec de l'importation",
-            description: error.message || "Une erreur est survenue lors de l'envoi du document."
-        });
-    } finally {
+        clearTimeout(watchdog);
         setUploading(false);
-        if (fileInputRef.current) fileInputRef.current.value = "";
+        toast({ variant: "destructive", title: "Erreur fatale", description: error.message });
     }
   };
 
@@ -238,7 +286,7 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
   if (loading || loadingUser) return (
     <div className="flex flex-col items-center justify-center py-40">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 animate-pulse">Chargement du dossier Athlète...</p>
+        <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 animate-pulse">Ouverture du dossier Athlète...</p>
     </div>
   );
   
@@ -419,24 +467,50 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
                                 <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-2">Gestion sécurisée des documents personnels</p>
                             </div>
                         </div>
-                        <div className="flex items-center gap-4 w-full md:w-auto">
-                            <Select value={selectedDocCategory} onValueChange={setSelectedDocCategory}>
-                                <SelectTrigger className="h-14 bg-[#0B1220] border-white/10 text-white rounded-2xl font-bold min-w-[200px]">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {DOCUMENT_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                            <Button 
-                                onClick={() => fileInputRef.current?.click()}
-                                disabled={uploading}
-                                className="bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-2xl h-14 px-8 font-black uppercase text-[10px] tracking-widest flex items-center gap-3 shadow-2xl"
-                            >
-                                {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Upload className="h-5 w-5" />}
-                                IMPORTER DOCUMENT
-                            </Button>
-                            <input type="file" ref={fileInputRef} className="hidden" onChange={handleFileUpload} />
+                        
+                        <div className="flex flex-col gap-4 w-full md:w-auto">
+                            <div className="flex items-center gap-4">
+                                <Select value={selectedDocCategory} onValueChange={setSelectedDocCategory}>
+                                    <SelectTrigger className="h-14 bg-[#0B1220] border-white/10 text-white rounded-2xl font-bold min-w-[200px]">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {DOCUMENT_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                <Button 
+                                    onClick={() => fileInputRef.current?.click()}
+                                    disabled={uploading}
+                                    className="bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-2xl h-14 px-8 font-black uppercase text-[10px] tracking-widest flex items-center gap-3 shadow-2xl relative overflow-hidden"
+                                >
+                                    {uploading ? (
+                                        <>
+                                            <Loader2 className="h-5 w-5 animate-spin" />
+                                            <span className="animate-pulse">EN COURS ({uploadProgress}%)</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Upload className="h-5 w-5" />
+                                            IMPORTER DOCUMENT
+                                        </>
+                                    )}
+                                </Button>
+                                <input type="file" ref={fileInputRef} className="hidden" onChange={handleFileUpload} />
+                            </div>
+                            
+                            {uploading && (
+                                <div className="space-y-2">
+                                    <Progress value={uploadProgress} className="h-2 bg-white/5" />
+                                    <p className="text-[9px] font-black text-primary uppercase text-center tracking-widest">Ne pas actualiser la page - Transfert sécurisé en cours</p>
+                                </div>
+                            )}
+
+                            {uploadError && (
+                                <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-500">
+                                    <AlertTriangle className="h-4 w-4" />
+                                    <span className="text-[10px] font-black uppercase">{uploadError}</span>
+                                </div>
+                            )}
                         </div>
                     </div>
 
