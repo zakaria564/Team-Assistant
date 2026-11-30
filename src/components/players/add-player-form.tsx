@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -403,7 +402,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                                 <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Téléphone Tuteur</FormLabel><FormControl><Input {...field} className="elite-input" /></FormControl></FormItem>
                               )} />
                               <FormField control={form.control} name="guardianWhatsapp" render={({ field }) => (
-                                <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">WhatsApp Tuteur</FormLabel><FormControl><Input {...field} className="elite-input" /></FormItem>
+                                <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">WhatsApp Tuteur</FormLabel><FormControl><Input {...field} className="elite-input" /></FormControl></FormItem>
                               )} />
                               <FormField control={form.control} name="guardianCin" render={({ field }) => (
                                 <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">CIN Tuteur</FormLabel><FormControl><Input {...field} className="elite-input uppercase font-black" /></FormControl></FormItem>
