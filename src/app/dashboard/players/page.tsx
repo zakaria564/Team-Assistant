@@ -58,6 +58,7 @@ interface Player {
   licenseNumber?: string;
   number?: number;
   tutorPhone?: string;
+  guardianId?: string;
   photoUrl?: string;
   createdAt: any;
 }
@@ -65,6 +66,7 @@ interface Player {
 export default function PlayersPage() {
     const [user] = useAuthState(auth);
     const [players, setPlayers] = useState<Player[]>([]);
+    const [guardiansMap, setGuardiansMap] = useState<Record<string, string>>({});
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [searchTerm, setSearchTerm] = useState("");
@@ -81,6 +83,16 @@ export default function PlayersPage() {
         setLoading(true);
         setError(null);
         
+        // Listen to Guardians to map IDs to phones
+        const qG = query(collection(db, "guardians"), where("userId", "==", user.uid));
+        const unsubG = onSnapshot(qG, (snap) => {
+            const m: Record<string, string> = {};
+            snap.docs.forEach(doc => {
+                m[doc.id] = doc.data().phone;
+            });
+            setGuardiansMap(m);
+        });
+
         const q = query(collection(db, "players"), where("userId", "==", user.uid));
         const unsubscribe = onSnapshot(q, 
             (snap) => {
@@ -98,7 +110,11 @@ export default function PlayersPage() {
                 }
             }
         );
-        return unsubscribe;
+
+        return () => {
+            unsubscribe();
+            unsubG();
+        };
     }, [user, mounted]);
 
     useEffect(() => {
@@ -146,7 +162,6 @@ export default function PlayersPage() {
 
     return (
         <div className="space-y-10 animate-in fade-in duration-700">
-            {/* Header Section - Inspired by photo */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
                 <div className="space-y-2">
                     <h1 className="text-5xl font-black uppercase tracking-tighter italic text-white leading-none">Effectifs Sportifs</h1>
@@ -167,7 +182,6 @@ export default function PlayersPage() {
                 </div>
             </div>
 
-            {/* Content Table - Pure White background for rows as in the photo */}
             <div className="bg-white rounded-[40px] overflow-hidden shadow-2xl border-4 border-white/10">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left">
@@ -223,7 +237,7 @@ export default function PlayersPage() {
                                     </td>
                                     <td>
                                         <div className="bg-[#111C2E] text-white px-4 py-2 rounded-full font-black text-xs tracking-tighter w-fit shadow-md">
-                                            {player.tutorPhone || '0000000000'}
+                                            { (player.guardianId && guardiansMap[player.guardianId]) || player.tutorPhone || 'Non renseigné' }
                                         </div>
                                     </td>
                                     <td className="pr-10 text-right">

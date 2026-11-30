@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -56,22 +55,30 @@ export function RegistrationWizard() {
             
             // 1. Gestion du Tuteur (Guardian)
             let finalGuardianId = playerData.guardianId;
+            let finalGuardianPhone = "";
             
             if (!finalGuardianId) {
                 // Créer un nouveau tuteur
                 const guardianRef = doc(collection(db, "guardians"));
                 finalGuardianId = guardianRef.id;
+                finalGuardianPhone = playerData.guardianPhone || "";
                 batch.set(guardianRef, {
                     userId: user.uid,
                     firstName: playerData.guardianFirstName || "",
                     lastName: playerData.guardianLastName || "",
                     cin: playerData.guardianCin || "",
-                    phone: playerData.guardianPhone || "",
+                    phone: finalGuardianPhone,
                     whatsapp: playerData.guardianWhatsapp || "",
                     email: playerData.guardianEmail || "",
                     address: playerData.guardianAddress || "",
                     createdAt: serverTimestamp(),
                 });
+            } else {
+                // Récupérer le numéro du tuteur existant
+                const gDoc = await getDoc(doc(db, "guardians", finalGuardianId));
+                if (gDoc.exists()) {
+                    finalGuardianPhone = gDoc.data().phone || "";
+                }
             }
 
             // 2. Dossier Joueur
@@ -89,6 +96,7 @@ export function RegistrationWizard() {
                 id: playerId,
                 userId: user.uid,
                 guardianId: finalGuardianId, // Lien vital
+                tutorPhone: finalGuardianPhone, // Denormalisation pour affichage liste
                 createdAt: serverTimestamp(),
                 status: "Actif",
                 registrationDate: sanitizedPlayerData.registrationDate || format(new Date(), "dd/MM/yyyy")
