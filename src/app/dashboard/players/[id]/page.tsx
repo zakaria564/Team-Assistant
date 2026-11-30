@@ -106,7 +106,6 @@ const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { i
 
 export default function PlayerDetailPage({ params, searchParams }: PageProps) {
   const { id: playerId } = use(params);
-  const sParams = use(searchParams);
   
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
@@ -121,7 +120,6 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
   // Upload States
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
-  const [uploadError, setUploadError] = useState<string | null>(null);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedDocCategory, setSelectedDocCategory] = useState("Identité");
@@ -133,33 +131,18 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
         return;
     }
     
-    let unsubGuardian: (() => void) | null = null;
-
-    // Fetch Player Info
+    // Listen to Player Info
     const unsubPlayer = onSnapshot(doc(db, "players", playerId), (snap) => {
       if (snap.exists()) {
-          const playerData = { id: snap.id, ...snap.data() };
-          setPlayer(playerData);
-          
-          // Fetch Guardian Info if linked
-          if (playerData.guardianId) {
-              if (unsubGuardian) unsubGuardian();
-              unsubGuardian = onSnapshot(doc(db, "guardians", playerData.guardianId), (gSnap) => {
-                  if (gSnap.exists()) setGuardian({ id: gSnap.id, ...gSnap.data() });
-                  else setGuardian(null);
-              });
-          }
+          setPlayer({ id: snap.id, ...snap.data() });
           setLoading(false);
       } else {
           router.push('/dashboard/players');
           setLoading(false);
       }
-    }, (error) => {
-        console.error("Firestore Error:", error);
-        setLoading(false);
-    });
+    }, () => setLoading(false));
 
-    // Fetch Player Finances
+    // Listen to Finances
     const qPayments = query(collection(db, "payments"), where("playerId", "==", playerId), where("userId", "==", user.uid));
     const unsubPayments = onSnapshot(qPayments, (snap) => {
         const data = snap.docs.map(d => {
@@ -170,7 +153,7 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
         setPayments(data.sort((a, b) => (a.type === 'registration' ? -1 : 1)));
     });
 
-    // Fetch Player Documents (Dossier Numérique)
+    // Listen to Documents
     const qDocs = query(collection(db, "playerDocuments"), where("playerId", "==", playerId), where("userId", "==", user.uid));
     const unsubDocs = onSnapshot(qDocs, (snap) => {
         setPlayerDocs(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a: any, b: any) => b.createdAt?.seconds - a.createdAt?.seconds));
@@ -180,9 +163,18 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
         unsubPlayer(); 
         unsubPayments(); 
         unsubDocs();
-        if (unsubGuardian) unsubGuardian();
     };
   }, [playerId, router, loadingUser, user]);
+
+  // Effect for Guardian
+  useEffect(() => {
+      if (!player?.guardianId || !user) return;
+      const unsubGuardian = onSnapshot(doc(db, "guardians", player.guardianId), (gSnap) => {
+          if (gSnap.exists()) setGuardian({ id: gSnap.id, ...gSnap.data() });
+          else setGuardian(null);
+      });
+      return () => unsubGuardian();
+  }, [player?.guardianId, user]);
 
   const financialStats = useMemo(() => {
       const totalExpected = payments.reduce((sum, p) => sum + (p.totalAmount || 0), 0);
@@ -195,79 +187,59 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
     const file = e.target.files?.[0];
     if (!file || !user || !player) return;
 
-    // 1. Validation de taille
     if (file.size > MAX_FILE_SIZE) {
-        toast({ variant: "destructive", title: "Fichier trop lourd", description: "La taille maximale autorisée est de 5 Mo." });
+        toast({ variant: "destructive", title: "Fichier trop volumineux", description: "La taille maximale est de 5 Mo." });
         return;
     }
 
     setUploading(true);
     setUploadProgress(0);
-    setUploadError(null);
 
     const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, "_")}`;
     const storagePath = `users/${user.uid}/players/${player.id}/documents/${fileName}`;
     const storageRef = ref(storage, storagePath);
 
-    // Watchdog : Si rien ne se passe après 45s, on débloque
-    const watchdog = setTimeout(() => {
-        if (uploading) {
-            setUploading(false);
-            setUploadError("Le délai de connexion a expiré.");
-            toast({ variant: "destructive", title: "Délai expiré", description: "Le transfert prend trop de temps. Vérifiez votre connexion." });
-        }
-    }, 45000);
-
     try {
         const uploadTask = uploadBytesResumable(storageRef, file);
 
+        // Listen for progress updates
         uploadTask.on('state_changed', 
             (snapshot) => {
                 const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
                 setUploadProgress(Math.round(progress));
-            }, 
-            (error) => {
-                clearTimeout(watchdog);
-                console.error("Storage error:", error);
-                setUploading(false);
-                let msg = "Une erreur est survenue lors du transfert.";
-                if (error.code === 'storage/unauthorized') msg = "Accès refusé. Vérifiez vos permissions.";
-                if (error.code === 'storage/quota-exceeded') msg = "Quota de stockage épuisé.";
-                setUploadError(msg);
-                toast({ variant: "destructive", title: "Échec du transfert", description: msg });
-            }, 
-            async () => {
-                clearTimeout(watchdog);
-                try {
-                    const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
-                    
-                    await addDoc(collection(db, "playerDocuments"), {
-                        userId: user.uid,
-                        playerId: player.id,
-                        name: file.name,
-                        category: selectedDocCategory,
-                        url: downloadUrl,
-                        storagePath: storagePath,
-                        type: file.type,
-                        size: file.size,
-                        createdAt: serverTimestamp()
-                    });
-
-                    toast({ title: "Document enregistré", description: "Le fichier a été ajouté au dossier numérique." });
-                } catch (err: any) {
-                    console.error("Firestore update error:", err);
-                    toast({ variant: "destructive", title: "Erreur base de données", description: "Le fichier est envoyé mais n'a pas pu être référencé." });
-                } finally {
-                    setUploading(false);
-                    setUploadProgress(0);
-                    if (fileInputRef.current) fileInputRef.current.value = "";
-                }
             }
         );
+
+        // Wait for upload completion
+        await uploadTask;
+
+        // Get actual URL
+        const downloadUrl = await getDownloadURL(uploadTask.snapshot.ref);
+
+        // Record in Firestore
+        await addDoc(collection(db, "playerDocuments"), {
+            userId: user.uid,
+            playerId: player.id,
+            name: file.name,
+            category: selectedDocCategory,
+            url: downloadUrl,
+            storagePath: storagePath,
+            type: file.type,
+            size: file.size,
+            createdAt: serverTimestamp()
+        });
+
+        toast({ title: "Document importé avec succès" });
+        if (fileInputRef.current) fileInputRef.current.value = "";
+
     } catch (error: any) {
-        clearTimeout(watchdog);
+        console.error("Upload process error:", error);
+        let message = "Impossible d'importer le fichier.";
+        if (error.code === 'storage/unauthorized') message = "Accès refusé par le serveur.";
+        toast({ variant: "destructive", title: "Échec de l'importation", description: message });
+    } finally {
         setUploading(false);
-        toast({ variant: "destructive", title: "Erreur fatale", description: error.message });
+        setUploadProgress(0);
     }
   };
 
@@ -501,14 +473,7 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
                             {uploading && (
                                 <div className="space-y-2">
                                     <Progress value={uploadProgress} className="h-2 bg-white/5" />
-                                    <p className="text-[9px] font-black text-primary uppercase text-center tracking-widest">Ne pas actualiser la page - Transfert sécurisé en cours</p>
-                                </div>
-                            )}
-
-                            {uploadError && (
-                                <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-500">
-                                    <AlertTriangle className="h-4 w-4" />
-                                    <span className="text-[10px] font-black uppercase">{uploadError}</span>
+                                    <p className="text-[9px] font-black text-primary uppercase text-center tracking-widest">Ne pas actualiser - Transfert Cloud sécurisé</p>
                                 </div>
                             )}
                         </div>
@@ -614,3 +579,4 @@ const getBadgeClass = (status?: string) => {
         default: return '';
     }
 };
+    
