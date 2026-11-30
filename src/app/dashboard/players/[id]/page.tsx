@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo, use, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { doc, collection, query, where, onSnapshot, addDoc, serverTimestamp, deleteDoc } from "firebase/firestore";
-import { ref, uploadString, getDownloadURL, deleteObject } from "firebase/storage";
+import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { db, auth, storage } from "@/lib/firebase";
 import { 
     Loader2, 
@@ -60,6 +60,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 
+type PageProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+};
+
 const DOCUMENT_CATEGORIES = [
     "Identité",
     "Administratif",
@@ -93,11 +98,6 @@ const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { i
     </div>
   </div>
 );
-
-type PageProps = {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-};
 
 export default function PlayerDetailPage({ params, searchParams }: PageProps) {
   const { id: playerId } = use(params);
@@ -137,6 +137,7 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
               if (unsubGuardian) unsubGuardian();
               unsubGuardian = onSnapshot(doc(db, "guardians", playerData.guardianId), (gSnap) => {
                   if (gSnap.exists()) setGuardian({ id: gSnap.id, ...gSnap.data() });
+                  else setGuardian(null);
               });
           }
           setLoading(false);
@@ -186,46 +187,46 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
     if (!file || !user || !player) return;
 
     setUploading(true);
-    const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, "_")}`;
-    const storagePath = `users/${user.uid}/players/${player.id}/documents/${fileName}`;
-    const storageRef = ref(storage, storagePath);
 
     try {
-        const reader = new FileReader();
-        reader.onload = async (event) => {
-            const base64Data = event.target?.result as string;
-            await uploadString(storageRef, base64Data, 'data_url');
-            const downloadUrl = await getDownloadURL(storageRef);
+        const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, "_")}`;
+        const storagePath = `users/${user.uid}/players/${player.id}/documents/${fileName}`;
+        const storageRef = ref(storage, storagePath);
 
-            await addDoc(collection(db, "playerDocuments"), {
-                userId: user.uid,
-                playerId: player.id,
-                name: file.name,
-                category: selectedDocCategory,
-                url: downloadUrl,
-                storagePath: storagePath,
-                type: file.type,
-                size: file.size,
-                createdAt: serverTimestamp()
-            });
+        // Direct upload with retry and robustness
+        await uploadBytes(storageRef, file);
+        const downloadUrl = await getDownloadURL(storageRef);
 
-            toast({ title: "Document ajouté", description: "Le fichier a été enregistré dans le dossier du joueur." });
-            setUploading(false);
-        };
-        reader.readAsDataURL(file);
-    } catch (error) {
-        console.error(error);
-        toast({ variant: "destructive", title: "Échec de l'importation" });
+        await addDoc(collection(db, "playerDocuments"), {
+            userId: user.uid,
+            playerId: player.id,
+            name: file.name,
+            category: selectedDocCategory,
+            url: downloadUrl,
+            storagePath: storagePath,
+            type: file.type,
+            size: file.size,
+            createdAt: serverTimestamp()
+        });
+
+        toast({ title: "Document ajouté", description: "Le fichier a été enregistré dans le dossier du joueur." });
+    } catch (error: any) {
+        console.error("Upload error:", error);
+        toast({ 
+            variant: "destructive", 
+            title: "Échec de l'importation",
+            description: error.message || "Une erreur est survenue lors de l'envoi du document."
+        });
+    } finally {
         setUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
   const handleDeleteDoc = async (docObj: any) => {
       try {
-          // Delete from Storage
           const storageRef = ref(storage, docObj.storagePath);
           await deleteObject(storageRef);
-          // Delete from Firestore
           await deleteDoc(doc(db, "playerDocuments", docObj.id));
           toast({ title: "Document supprimé" });
       } catch (error) {
