@@ -4,8 +4,7 @@
 import React, { useState, useEffect, useMemo, use, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { doc, collection, query, where, onSnapshot, addDoc, serverTimestamp, deleteDoc } from "firebase/firestore";
-import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from "firebase/storage";
-import { db, auth, storage } from "@/lib/firebase";
+import { db, auth } from "@/lib/firebase";
 import { 
     Loader2, 
     ArrowLeft, 
@@ -24,7 +23,6 @@ import {
     FileText, 
     Download, 
     HeartPulse, 
-    ShieldAlert, 
     ShieldCheck,
     Activity, 
     ExternalLink, 
@@ -38,16 +36,14 @@ import {
     TrendingUp,
     PlusCircle,
     MoreHorizontal,
-    History,
-    MessageSquare,
     Upload,
     Trash2,
     Eye,
     CheckCircle2,
-    AlertTriangle
+    MessageSquare
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthState } from "react-firebase-hooks/auth";
@@ -56,10 +52,8 @@ import Link from "next/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { format } from "date-fns";
-import { fr } from "date-fns/locale";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
 
@@ -78,7 +72,45 @@ const DOCUMENT_CATEGORIES = [
     "Autres"
 ];
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const MAX_FILE_SIZE = 1 * 1024 * 1024; // 1MB limit for Firestore optimized docs
+
+const compressImage = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = (event) => {
+            const img = new Image();
+            img.src = event.target?.result as string;
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                const MAX_WIDTH = 1200;
+                const MAX_HEIGHT = 1200;
+                let width = img.width;
+                let height = img.height;
+
+                if (width > height) {
+                    if (width > MAX_WIDTH) {
+                        height *= MAX_WIDTH / width;
+                        width = MAX_WIDTH;
+                    }
+                } else {
+                    if (height > MAX_HEIGHT) {
+                        width *= MAX_HEIGHT / height;
+                        height = MAX_HEIGHT;
+                    }
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx?.drawImage(img, 0, 0, width, height);
+                // We use a lower quality (0.6) to ensure the Base64 fits in Firestore easily
+                resolve(canvas.toDataURL('image/jpeg', 0.6));
+            };
+        };
+        reader.onerror = (e) => reject(e);
+    });
+};
 
 const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { icon: any, label: string, value?: string | number, href?: string, variant?: "default" | "medical" }) => (
   <div className={cn(
@@ -117,7 +149,6 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
   const [playerDocs, setPlayerDocs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   
-  // Upload States
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   
@@ -128,10 +159,10 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
     if (!playerId || loadingUser) return;
     if (!user) {
         setLoading(false);
+        router.push('/login');
         return;
     }
     
-    // Listen to Player Info
     const unsubPlayer = onSnapshot(doc(db, "players", playerId), (snap) => {
       if (snap.exists()) {
           setPlayer({ id: snap.id, ...snap.data() });
@@ -141,11 +172,10 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
           setLoading(false);
       }
     }, (err) => {
-        console.error("Player OnSnapshot Error:", err);
+        console.error("Player Load Error:", err);
         setLoading(false);
     });
 
-    // Listen to Finances
     const qPayments = query(collection(db, "payments"), where("playerId", "==", playerId), where("userId", "==", user.uid));
     const unsubPayments = onSnapshot(qPayments, (snap) => {
         const data = snap.docs.map(d => {
@@ -156,7 +186,6 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
         setPayments(data.sort((a, b) => (a.type === 'registration' ? -1 : 1)));
     });
 
-    // Listen to Documents
     const qDocs = query(collection(db, "playerDocuments"), where("playerId", "==", playerId), where("userId", "==", user.uid));
     const unsubDocs = onSnapshot(qDocs, (snap) => {
         setPlayerDocs(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a: any, b: any) => b.createdAt?.seconds - a.createdAt?.seconds));
@@ -169,7 +198,6 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
     };
   }, [playerId, router, loadingUser, user]);
 
-  // Effect for Guardian
   useEffect(() => {
       if (!player?.guardianId || !user) return;
       const unsubGuardian = onSnapshot(doc(db, "guardians", player.guardianId), (gSnap) => {
@@ -190,90 +218,63 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
     const file = e.target.files?.[0];
     if (!file || !user || !player) return;
 
-    if (file.size > MAX_FILE_SIZE) {
-        toast({ variant: "destructive", title: "Fichier trop volumineux", description: "La taille maximale est de 5 Mo." });
-        return;
-    }
-
     setUploading(true);
-    setUploadProgress(0);
-
-    const fileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, "_")}`;
-    const storagePath = `users/${user.uid}/players/${player.id}/documents/${fileName}`;
-    const storageRef = ref(storage, storagePath);
-
-    let timeoutId: NodeJS.Timeout | null = null;
+    setUploadProgress(10);
 
     try {
-        console.log(`[Upload] Démarrage du transfert : ${fileName}`);
-        const uploadTask = uploadBytesResumable(storageRef, file);
+        console.log("[Import] Traitement local du document...");
+        setUploadProgress(30);
+        
+        let fileDataUrl = "";
+        
+        // If it's an image, we compress it to keep Firestore documents light
+        if (file.type.startsWith('image/')) {
+            fileDataUrl = await compressImage(file);
+        } else {
+            // For other files (like small PDFs), we store them as Base64 if small enough
+            if (file.size > 800000) {
+                throw new Error("Fichier trop lourd pour le dossier direct. Limitez à 800 Ko.");
+            }
+            fileDataUrl = await new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => resolve(ev.target?.result as string);
+                reader.readAsDataURL(file);
+            });
+        }
 
-        await new Promise((resolve, reject) => {
-            // Safety timeout: 60 seconds
-            timeoutId = setTimeout(() => {
-                uploadTask.cancel(); // Annule la tâche Firebase
-                reject(new Error("Timeout de 60s dépassé"));
-            }, 60000);
+        setUploadProgress(70);
 
-            uploadTask.on('state_changed', 
-                (snapshot) => {
-                    const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-                    setUploadProgress(Math.round(progress));
-                }, 
-                (error) => {
-                    if (timeoutId) clearTimeout(timeoutId);
-                    console.error("[Upload] Erreur Storage:", error);
-                    reject(error);
-                }, 
-                () => {
-                    if (timeoutId) clearTimeout(timeoutId);
-                    resolve(true);
-                }
-            );
-        });
-
-        console.log("[Upload] Transfert Storage réussi. Récupération URL...");
-        const downloadUrl = await getDownloadURL(storageRef);
-
-        console.log("[Upload] Enregistrement Firestore...");
+        console.log("[Import] Enregistrement dans le dossier numérique...");
         await addDoc(collection(db, "playerDocuments"), {
             userId: user.uid,
             playerId: player.id,
             name: file.name,
             category: selectedDocCategory,
-            url: downloadUrl,
-            storagePath: storagePath,
+            url: fileDataUrl, // DataURI stored directly in Firestore
             type: file.type,
             size: file.size,
             createdAt: serverTimestamp()
         });
 
-        toast({ title: "Document importé avec succès" });
+        setUploadProgress(100);
+        toast({ title: "Document ajouté avec succès" });
 
     } catch (error: any) {
-        console.error("[Upload] Erreur critique:", error);
-        let message = "Impossible d'importer le document.";
-        
-        if (error.code === 'storage/unauthorized') message = "Accès refusé. Vérifiez vos permissions.";
-        else if (error.message === "Timeout de 60s dépassé") message = "Le transfert a pris trop de temps (connexion instable). Réessayez avec un fichier plus léger.";
-        else if (error.code === 'storage/canceled') message = "L'importation a été annulée.";
-        
-        toast({ variant: "destructive", title: "Échec de l'importation", description: message });
+        console.error("[Import] Erreur:", error);
+        toast({ variant: "destructive", title: "Échec de l'ajout", description: error.message || "Vérifiez la taille du document." });
     } finally {
-        if (timeoutId) clearTimeout(timeoutId);
-        console.log("[Upload] Nettoyage de l'interface...");
-        setUploading(false);
-        setUploadProgress(0);
-        if (fileInputRef.current) fileInputRef.current.value = "";
+        setTimeout(() => {
+            setUploading(false);
+            setUploadProgress(0);
+            if (fileInputRef.current) fileInputRef.current.value = "";
+        }, 500);
     }
   };
 
-  const handleDeleteDoc = async (docObj: any) => {
+  const handleDeleteDoc = async (docId: string) => {
       try {
-          const storageRef = ref(storage, docObj.storagePath);
-          await deleteObject(storageRef);
-          await deleteDoc(doc(db, "playerDocuments", docObj.id));
-          toast({ title: "Document supprimé" });
+          await deleteDoc(doc(db, "playerDocuments", docId));
+          toast({ title: "Document retiré du dossier" });
       } catch (error) {
           console.error(error);
           toast({ variant: "destructive", title: "Erreur lors de la suppression" });
@@ -287,11 +288,6 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
     </div>
   );
   
-  if (!user && !loadingUser) {
-      router.push('/login');
-      return null;
-  }
-
   if (!player) return null;
 
   return (
@@ -483,7 +479,7 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
                                     {uploading ? (
                                         <>
                                             <Loader2 className="h-5 w-5 animate-spin" />
-                                            <span className="animate-pulse">EN COURS ({uploadProgress}%)</span>
+                                            <span className="animate-pulse">TRANSFERT ({uploadProgress}%)</span>
                                         </>
                                     ) : (
                                         <>
@@ -492,13 +488,13 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
                                         </>
                                     )}
                                 </Button>
-                                <input type="file" ref={fileInputRef} className="hidden" onChange={handleFileUpload} />
+                                <input type="file" ref={fileInputRef} className="hidden" accept="image/*,application/pdf" onChange={handleFileUpload} />
                             </div>
                             
                             {uploading && (
                                 <div className="space-y-2">
                                     <Progress value={uploadProgress} className="h-2 bg-white/5" />
-                                    <p className="text-[9px] font-black text-primary uppercase text-center tracking-widest">Ne pas actualiser - Transfert Cloud sécurisé</p>
+                                    <p className="text-[9px] font-black text-primary uppercase text-center tracking-widest">Optimisation et sécurisation cloud en cours...</p>
                                 </div>
                             )}
                         </div>
@@ -508,7 +504,7 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
                         {playerDocs.length === 0 ? (
                             <div className="col-span-full py-32 text-center bg-white/5 rounded-[48px] border-4 border-dashed border-white/5 opacity-20">
                                 <FileText className="h-20 w-20 mx-auto mb-6" />
-                                <p className="text-xl font-black uppercase italic tracking-tighter">Aucun document dans le dossier</p>
+                                <p className="text-xl font-black uppercase italic tracking-tighter text-white">Aucun document dans le dossier</p>
                             </div>
                         ) : (
                             playerDocs.map((docObj) => (
@@ -538,7 +534,7 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
                                             <Button size="icon" asChild className="rounded-xl h-10 w-10 bg-white text-[#0B1220] hover:bg-primary hover:text-white">
                                                 <a href={docObj.url} download={docObj.name}><Download className="h-4 w-4" /></a>
                                             </Button>
-                                            <Button size="icon" onClick={() => handleDeleteDoc(docObj)} className="rounded-xl h-10 w-10 bg-red-600 text-white hover:bg-red-700"><Trash2 className="h-4 w-4" /></Button>
+                                            <Button size="icon" onClick={() => handleDeleteDoc(docObj.id)} className="rounded-xl h-10 w-10 bg-red-600 text-white hover:bg-red-700"><Trash2 className="h-4 w-4" /></Button>
                                         </div>
                                     </div>
                                     <CardContent className="p-6">
