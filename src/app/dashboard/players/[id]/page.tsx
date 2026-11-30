@@ -23,6 +23,7 @@ import {
     Download, 
     HeartPulse, 
     ShieldAlert, 
+    ShieldCheck,
     Activity, 
     ExternalLink, 
     MapPin, 
@@ -247,7 +248,6 @@ export default function PlayerDetailPage({ params, searchParams }: PageProps) {
                 </TabsContent>
 
                 <TabsContent value="finances" className="space-y-8 outline-none">
-                    {/* Bilan financier déplacé ici */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="bg-[#111C2E] p-8 rounded-[40px] border border-white/5 space-y-6 shadow-xl">
                             <div className="flex items-center gap-3">
