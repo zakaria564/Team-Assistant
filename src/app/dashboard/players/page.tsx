@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
@@ -100,6 +101,7 @@ export default function PlayersPage() {
                 const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as Player));
                 setPlayers(data);
                 setLoading(false);
+                setError(null);
             },
             (err: any) => {
                 console.error("Firestore Error:", err);
@@ -189,18 +191,18 @@ export default function PlayersPage() {
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
                     <Input 
                         placeholder="Rechercher par nom, prénom, licence..."
-                        className="pl-12 h-14 bg-white border-none rounded-2xl text-[#101B2B] font-bold shadow-xl"
+                        className="pl-12 h-14 bg-[#111C2E] border-none rounded-2xl text-white font-bold shadow-xl"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
             </div>
 
-            <div className="bg-white rounded-[40px] overflow-hidden shadow-2xl border-4 border-white/10">
+            <div className="bg-[#111C2E] rounded-[40px] overflow-hidden shadow-2xl border border-white/5">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left">
                         <thead>
-                            <tr className="bg-[#111C2E] text-[#64748B] h-16">
+                            <tr className="bg-[#17263A] text-[#64748B] h-16">
                                 <th className="pl-10 font-black uppercase text-[10px] tracking-[0.3em]">JOUEUR</th>
                                 <th className="font-black uppercase text-[10px] tracking-[0.3em]">GENRE</th>
                                 <th className="font-black uppercase text-[10px] tracking-[0.3em]">CATÉGORIE</th>
@@ -209,13 +211,13 @@ export default function PlayersPage() {
                                 <th className="pr-10 text-right font-black uppercase text-[10px] tracking-[0.3em]">STATUT</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y-2 divide-slate-100">
+                        <tbody className="divide-y divide-white/5">
                             {filteredPlayers.length > 0 ? filteredPlayers.map((player) => (
-                                <tr key={player.id} className="group hover:bg-slate-50 transition-colors h-24">
+                                <tr key={player.id} className="group hover:bg-white/5 transition-colors h-24">
                                     <td className="pl-10">
                                         <div className="flex items-center gap-6">
                                             <div className="relative">
-                                                <Avatar className="h-16 w-16 border-4 border-slate-100 ring-2 ring-white shadow-xl">
+                                                <Avatar className="h-16 w-16 border-4 border-[#17263A] ring-2 ring-white/5 shadow-xl">
                                                     <AvatarImage src={player.photoUrl} className="object-cover" />
                                                     <AvatarFallback className="bg-[#B8F34A]/10 text-[#B8F34A] font-black text-xl italic">
                                                         {player.name.charAt(0)}
@@ -226,7 +228,7 @@ export default function PlayersPage() {
                                                 </div>
                                             </div>
                                             <div className="flex flex-col">
-                                                <span className="font-black text-slate-900 uppercase tracking-tighter text-lg leading-none mb-1 group-hover:text-[#101B2B]">
+                                                <span className="font-black text-white uppercase tracking-tighter text-lg leading-none mb-1 group-hover:text-[#B8F34A]">
                                                     {player.firstName} {player.name}
                                                 </span>
                                                 <span className="text-[10px] text-[#64748B] font-black uppercase tracking-[0.2em]">{player.id.substring(0, 8)}</span>
@@ -250,36 +252,36 @@ export default function PlayersPage() {
                                         </div>
                                     </td>
                                     <td>
-                                        <div className="bg-[#111C2E] text-white px-4 py-2 rounded-full font-black text-xs tracking-tighter w-fit shadow-md">
+                                        <div className="bg-[#17263A] text-white px-4 py-2 rounded-full font-black text-xs tracking-tighter w-fit shadow-md">
                                             { (player.guardianId && guardiansMap[player.guardianId]) || player.tutorPhone || 'Non renseigné' }
                                         </div>
                                     </td>
                                     <td className="pr-10 text-right">
                                         <div className="flex items-center justify-end gap-6">
-                                            <div className="bg-white border-2 border-[#B8F34A] text-[#B8F34A] font-black uppercase text-[10px] px-6 py-1.5 rounded-full shadow-sm">
+                                            <div className="bg-transparent border-2 border-[#B8F34A] text-[#B8F34A] font-black uppercase text-[10px] px-6 py-1.5 rounded-full shadow-sm">
                                                 {player.status}
                                             </div>
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-slate-100">
+                                                    <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-white/10">
                                                         <MoreHorizontal className="h-6 w-6 text-slate-400" />
                                                     </Button>
                                                 </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end" className="w-56 p-3 rounded-3xl border-none shadow-2xl">
+                                                <DropdownMenuContent align="end" className="w-56 p-3 rounded-3xl border-none shadow-2xl bg-[#111C2E]">
                                                     <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-[#64748B] mb-2 px-3">Options Joueur</DropdownMenuLabel>
                                                     <Link href={`/dashboard/players/${player.id}`} passHref>
-                                                        <DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs">
-                                                            <FileText className="h-5 w-5 text-[#B8F34A]" /> Consulter Fiche
+                                                        <DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs text-white focus:bg-[#B8F34A] focus:text-[#101B2B]">
+                                                            <FileText className="h-5 w-5 text-[#B8F34A] group-focus:text-inherit" /> Consulter Fiche
                                                         </DropdownMenuItem>
                                                     </Link>
                                                     <Link href={`/dashboard/players/${player.id}/edit`} passHref>
-                                                        <DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs">
-                                                            <Pencil className="h-5 w-5 text-[#B8F34A]" /> Modifier Profil
+                                                        <DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs text-white focus:bg-[#B8F34A] focus:text-[#101B2B]">
+                                                            <Pencil className="h-5 w-5 text-[#B8F34A] group-focus:text-inherit" /> Modifier Profil
                                                         </DropdownMenuItem>
                                                     </Link>
-                                                    <DropdownMenuSeparator className="my-2 bg-slate-100" />
+                                                    <DropdownMenuSeparator className="my-2 bg-white/5" />
                                                     <DropdownMenuItem 
-                                                        className="text-red-600 focus:bg-red-50 focus:text-red-600 cursor-pointer rounded-2xl h-12 gap-4 font-black text-xs"
+                                                        className="text-red-600 focus:bg-red-500/10 focus:text-red-600 cursor-pointer rounded-2xl h-12 gap-4 font-black text-xs"
                                                         onClick={() => setPlayerToDelete(player)}
                                                     >
                                                         <Trash2 className="h-5 w-5" /> Supprimer
@@ -294,7 +296,7 @@ export default function PlayersPage() {
                                     <td colSpan={6} className="h-64 text-center">
                                         <div className="flex flex-col items-center gap-4 opacity-20">
                                             <Users className="h-20 w-20 text-[#64748B]" />
-                                            <p className="text-xl font-black uppercase italic tracking-tighter">Aucun joueur enregistré</p>
+                                            <p className="text-xl font-black uppercase italic tracking-tighter text-white">Aucun joueur enregistré</p>
                                         </div>
                                     </td>
                                 </tr>
@@ -305,16 +307,16 @@ export default function PlayersPage() {
             </div>
 
             <AlertDialog open={!!playerToDelete} onOpenChange={() => setPlayerToDelete(null)}>
-                <AlertDialogContent className="rounded-[40px] border-none shadow-2xl p-10">
+                <AlertDialogContent className="rounded-[40px] border-none shadow-2xl p-10 bg-[#111C2E]">
                     <AlertDialogHeader>
                         <AlertDialogTitle className="text-3xl font-black uppercase tracking-tighter italic text-red-600">Confirmation Finale</AlertDialogTitle>
-                        <AlertDialogDescription className="text-slate-600 font-bold text-base mt-4">
-                            Êtes-vous certain de vouloir supprimer la fiche de <span className="text-[#101B2B] font-black">{playerToDelete?.firstName} {playerToDelete?.name}</span> ? Cette action est irréversible.
+                        <AlertDialogDescription className="text-slate-400 font-bold text-base mt-4">
+                            Êtes-vous certain de vouloir supprimer la fiche de <span className="text-white font-black">{playerToDelete?.firstName} {playerToDelete?.name}</span> ? Cette action est irréversible.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="mt-10 gap-4">
-                        <AlertDialogCancel className="h-14 rounded-2xl px-8 font-black uppercase tracking-widest text-[10px]">Annuler</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white h-14 rounded-2xl px-10 font-black uppercase tracking-widest text-[10px] shadow-xl shadow-red-200">
+                        <AlertDialogCancel className="h-14 rounded-2xl px-8 font-black uppercase tracking-widest text-[10px] bg-white/5 text-white border-none">Annuler</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white h-14 rounded-2xl px-10 font-black uppercase tracking-widest text-[10px] border-none shadow-xl shadow-red-500/20">
                             Supprimer Définitivement
                         </AlertDialogAction>
                     </AlertDialogFooter>

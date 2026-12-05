@@ -9,7 +9,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2 } from "lucide-react";
+import { Loader2, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { auth } from "@/lib/firebase";
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
@@ -70,12 +70,12 @@ export function SecuritySettingsForm() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Sécurité</CardTitle>
-        <CardDescription>Modifiez votre mot de passe.</CardDescription>
+    <Card className="border-none shadow-xl bg-[#111C2E] rounded-[32px] overflow-hidden">
+      <CardHeader className="p-8 border-b border-white/5">
+        <CardTitle className="text-white uppercase italic tracking-tighter text-xl leading-none">Sécurité</CardTitle>
+        <CardDescription className="text-slate-500 font-bold uppercase text-[10px] tracking-widest mt-2">Modifiez votre mot de passe d'accès.</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-8">
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <FormField
@@ -83,9 +83,9 @@ export function SecuritySettingsForm() {
                     name="currentPassword"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Mot de passe actuel</FormLabel>
+                        <FormLabel className="text-[10px] font-black uppercase text-slate-500">Mot de passe actuel</FormLabel>
                         <FormControl>
-                            <Input type="password" placeholder="" {...field} />
+                            <Input type="password" placeholder="" {...field} className="bg-[#0B1220] border-white/5" />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
@@ -96,9 +96,9 @@ export function SecuritySettingsForm() {
                     name="newPassword"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Nouveau mot de passe</FormLabel>
+                        <FormLabel className="text-[10px] font-black uppercase text-slate-500">Nouveau mot de passe</FormLabel>
                         <FormControl>
-                            <Input type="password" placeholder="" {...field} />
+                            <Input type="password" placeholder="" {...field} className="bg-[#0B1220] border-white/5" />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
@@ -109,16 +109,16 @@ export function SecuritySettingsForm() {
                     name="confirmPassword"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Confirmer le nouveau mot de passe</FormLabel>
+                        <FormLabel className="text-[10px] font-black uppercase text-slate-500">Confirmer nouveau mot de passe</FormLabel>
                         <FormControl>
-                            <Input type="password" placeholder="" {...field} />
+                            <Input type="password" placeholder="" {...field} className="bg-[#0B1220] border-white/5" />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
                     )}
                 />
-                <Button type="submit" disabled={loading}>
-                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                <Button type="submit" disabled={loading} className="w-full h-12 rounded-xl font-black uppercase tracking-widest text-[10px] bg-white/5 hover:bg-white/10 text-white">
+                    {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}
                     Changer le mot de passe
                 </Button>
             </form>

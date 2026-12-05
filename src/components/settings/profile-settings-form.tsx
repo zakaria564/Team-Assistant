@@ -73,12 +73,12 @@ export function ProfileSettingsForm() {
   const userInitial = user?.displayName?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase() || "A";
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Profil Administrateur</CardTitle>
-        <CardDescription>Mettez à jour vos informations personnelles.</CardDescription>
+    <Card className="border-none shadow-xl bg-[#111C2E] rounded-[32px] overflow-hidden">
+      <CardHeader className="p-8 border-b border-white/5">
+        <CardTitle className="text-white uppercase italic tracking-tighter text-xl leading-none">Profil Administrateur</CardTitle>
+        <CardDescription className="text-slate-500 font-bold uppercase text-[10px] tracking-widest mt-2">Mettez à jour vos informations personnelles.</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-8">
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                  <FormField
@@ -86,9 +86,9 @@ export function ProfileSettingsForm() {
                     name="name"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Nom complet</FormLabel>
+                        <FormLabel className="text-[10px] font-black uppercase text-slate-500">Nom complet</FormLabel>
                         <FormControl>
-                            <Input placeholder="" {...field} />
+                            <Input placeholder="" {...field} className="bg-[#0B1220] border-white/5" />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
@@ -99,19 +99,19 @@ export function ProfileSettingsForm() {
                     name="email"
                     render={({ field }) => (
                         <FormItem>
-                        <FormLabel>Email</FormLabel>
+                        <FormLabel className="text-[10px] font-black uppercase text-slate-500">Email</FormLabel>
                         <FormControl>
-                            <Input type="email" placeholder="" {...field} disabled />
+                            <Input type="email" placeholder="" {...field} disabled className="bg-[#0B1220] border-white/5 opacity-50" />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
                     )}
                 />
-                <Button type="submit" disabled={loadingSubmit || loadingUser}>
+                <Button type="submit" disabled={loadingSubmit || loadingUser} className="w-full h-12 rounded-xl font-black uppercase tracking-widest text-[10px] bg-primary hover:bg-[#A7E635] text-[#101B2B]">
                     {loadingSubmit ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Enregistrement en cours...
+                        Enregistrement...
                       </>
                     ) : "Enregistrer les modifications" }
                 </Button>
