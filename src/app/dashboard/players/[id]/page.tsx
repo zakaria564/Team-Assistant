@@ -244,7 +244,8 @@ export default function PlayerDetailPage({ params }: PageProps) {
                                 <div className="h-full w-full flex items-center justify-center text-6xl font-black text-slate-800">{player.name.charAt(0)}</div>
                             )}
                         </div>
-                        <div className="absolute -bottom-4 -right-4 bg-primary text-[#0B1220] h-16 w-16 rounded-3xl flex items-center justify-center font-black text-3xl italic shadow-2xl border-4 border-[#111C2E]">
+                        {/* Numéro de maillot amélioré pour une meilleure visibilité */}
+                        <div className="absolute -bottom-4 -right-4 bg-[#0B1220] text-white h-20 w-20 rounded-[32px] flex items-center justify-center font-black text-4xl italic shadow-2xl border-4 border-primary z-10 scale-110 md:scale-100">
                             #{player.number || '--'}
                         </div>
                     </div>
