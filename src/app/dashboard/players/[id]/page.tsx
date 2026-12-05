@@ -42,7 +42,8 @@ import {
     MessageSquare,
     CheckSquare,
     ShieldAlert,
-    Stethoscope
+    Stethoscope,
+    History
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -362,6 +363,9 @@ export default function PlayerDetailPage({ params }: PageProps) {
                         <DetailItem icon={FileText} label="Numéro de Licence" value={player.licenseNumber} />
                         <DetailItem icon={CalendarIcon} label="Date d'inscription" value={player.registrationDate} />
                         <DetailItem icon={Activity} label="Pied Préféré" value={player.preferredFoot} />
+                        <div className="sm:col-span-2">
+                            <DetailItem icon={History} label="Clubs Précédents" value={player.previousClubs || 'Néant'} />
+                        </div>
                     </div>
                 </TabsContent>
 
