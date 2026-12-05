@@ -17,7 +17,8 @@ import {
     FileText,
     ChevronDown,
     Home,
-    Printer
+    Printer,
+    CheckSquare
 } from "lucide-react";
 import { useState, useEffect } from "react";
 
@@ -40,6 +41,7 @@ export function SidebarNav({ onLinkClick }: SidebarNavProps) {
         { href: "/dashboard", label: "Tableau de bord", icon: LayoutDashboard },
         { href: "/dashboard/players", label: "Joueurs", icon: Users },
         { href: "/dashboard/families", label: "Familles & Tuteurs", icon: Home },
+        { href: "/dashboard/attendance", label: "Présences", icon: CheckSquare },
         { href: "/dashboard/coaches", label: "Entraîneurs", icon: ClipboardList },
         { href: "/dashboard/events", label: "Événements", icon: Calendar },
         { href: "/dashboard/opponents", label: "Adversaires", icon: Shield },
@@ -50,7 +52,7 @@ export function SidebarNav({ onLinkClick }: SidebarNavProps) {
       title: "FINANCES",
       links: [
         { href: "/dashboard/payments", label: "Paiements Joueurs", icon: CreditCard },
-        { href: "/dashboard/salaries", label: "Salaires Staff", icon: Banknote },
+        { href: "/dashboard/salaries", label: "Staff Technique", icon: Banknote },
         { href: "/dashboard/print-center", label: "Centre d'Impression", icon: Printer },
         { href: "/dashboard/reports", label: "Rapports", icon: FileText },
       ]
