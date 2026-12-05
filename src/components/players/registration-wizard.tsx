@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -10,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { Check, User, CreditCard, ShieldCheck, Loader2 } from "lucide-react";
 import { db, auth } from "@/lib/firebase";
-import { doc, getDoc, writeBatch, collection, serverTimestamp, runTransaction } from "firebase/firestore";
+import { doc, getDoc, collection, serverTimestamp, runTransaction } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
@@ -54,9 +53,9 @@ export function RegistrationWizard() {
         try {
             const currentYear = new Date().getFullYear().toString();
             
-            // UTILISATION D'UNE TRANSACTION POUR LA NUMÉROTATION SÉQUENTIELLE
+            // TRANSACTION ATOMIQUE POUR LA NUMÉROTATION
             const result = await runTransaction(db, async (transaction) => {
-                // 1. Récupérer/Incrémenter les compteurs pour l'organisation (user.uid)
+                // 1. Gestion des compteurs par organisation
                 const countersRef = doc(db, "clubs", user.uid, "internal", "counters");
                 const countersSnap = await transaction.get(countersRef);
                 
@@ -69,18 +68,17 @@ export function RegistrationWizard() {
                     regSeq = (data.regCount || 0) + 1;
                 }
                 
-                // Mettre à jour les compteurs
                 transaction.set(countersRef, { 
                     playerCount: playerSeq, 
                     regCount: regSeq,
                     lastUpdated: serverTimestamp() 
                 }, { merge: true });
 
-                // Générer les références lisibles
-                const professionalId = `ID-${playerSeq.toString().padStart(4, '0')}`;
+                // Génération des formats JOU-XXXX et INS-AAAA-XXXX
+                const professionalId = `JOU-${playerSeq.toString().padStart(4, '0')}`;
                 const registrationRef = `INS-${currentYear}-${regSeq.toString().padStart(4, '0')}`;
 
-                // 2. Gestion du Tuteur
+                // 2. Tuteur
                 let finalGuardianId = playerData.guardianId;
                 let finalGuardianPhone = "";
                 
@@ -106,31 +104,29 @@ export function RegistrationWizard() {
                     }
                 }
 
-                // 3. Dossier Joueur
+                // 3. Joueur
                 const playerRef = doc(collection(db, "players"));
                 const { 
                     guardianFirstName, guardianLastName, guardianCin, guardianPhone, 
                     guardianWhatsapp, guardianEmail, guardianAddress, ...sanitizedPlayerData 
                 } = playerData;
 
-                const finalPlayerData = {
+                transaction.set(playerRef, {
                     ...sanitizedPlayerData,
-                    id: playerRef.id,
                     userId: user.uid,
                     guardianId: finalGuardianId,
                     tutorPhone: finalGuardianPhone,
                     createdAt: serverTimestamp(),
                     status: "Actif",
-                    professionalId: professionalId, // ID Permanent
-                    lastRegistrationRef: registrationRef, // Référence d'inscription actuelle
+                    professionalId: professionalId,
+                    lastRegistrationRef: registrationRef,
                     registrationDate: sanitizedPlayerData.registrationDate || format(new Date(), "dd/MM/yyyy")
-                };
-                transaction.set(playerRef, finalPlayerData);
+                });
 
-                // 4. Paiements (Inscription & Cotisation)
-                const regFeeRef = doc(collection(db, "payments"));
+                // 4. Paiements (Adhésion & Cotisation)
                 const regTotal = parseFloat(financialData.regFee.total || 0);
                 if (regTotal > 0) {
+                    const regFeeRef = doc(collection(db, "payments"));
                     const regTransactions = parseFloat(financialData.regFee.paid || 0) > 0 ? [{
                         amount: parseFloat(financialData.regFee.paid),
                         date: new Date(),
@@ -141,7 +137,7 @@ export function RegistrationWizard() {
                         userId: user.uid,
                         playerId: playerRef.id,
                         description: "Frais d'Adhésion Annuelle",
-                        registrationRef: registrationRef, // Lien avec l'inscription
+                        registrationRef: registrationRef,
                         totalAmount: regTotal,
                         status: financialData.regFee.status,
                         transactions: regTransactions,
@@ -150,9 +146,9 @@ export function RegistrationWizard() {
                     });
                 }
 
-                const monthFeeRef = doc(collection(db, "payments"));
                 const monthTotal = parseFloat(financialData.monthFee.total || 0);
                 if (monthTotal > 0) {
+                    const monthFeeRef = doc(collection(db, "payments"));
                     const monthTransactions = parseFloat(financialData.monthFee.paid || 0) > 0 ? [{
                         amount: parseFloat(financialData.monthFee.paid),
                         date: new Date(),
@@ -176,10 +172,10 @@ export function RegistrationWizard() {
                 const notifRef = doc(collection(db, "notifications"));
                 transaction.set(notifRef, {
                     userId: user.uid,
-                    title: "Inscription Validée",
+                    title: "Nouvelle Inscription Réussie",
                     message: `${playerData.firstName} ${playerData.name} enregistré avec succès. ID: ${professionalId}`,
                     type: "success",
-                    category: "finance",
+                    category: "player",
                     link: `/dashboard/players/${playerRef.id}`,
                     read: false,
                     createdAt: serverTimestamp()
@@ -188,11 +184,11 @@ export function RegistrationWizard() {
                 return { finalGuardianId };
             });
             
-            toast({ title: "Inscription Finalisée", description: "Le dossier familial et sportif est maintenant actif." });
+            toast({ title: "Opération Terminée", description: "Numérotation et enregistrement effectués sans erreurs." });
             router.push(`/dashboard/families/${result.finalGuardianId}`);
         } catch (e) {
-            console.error(e);
-            toast({ variant: "destructive", title: "Échec Enregistrement", description: "Une erreur est survenue lors de la validation des numéros." });
+            console.error("Transaction Error:", e);
+            toast({ variant: "destructive", title: "Erreur Transactionnelle", description: "Impossible de valider la numérotation séquentielle." });
         } finally {
             setLoading(false);
         }
@@ -267,8 +263,8 @@ export function RegistrationWizard() {
             {loading && (
                 <div className="fixed inset-0 bg-[#0B1220]/90 backdrop-blur-md z-[200] flex flex-col items-center justify-center">
                     <Loader2 className="h-20 w-20 animate-spin text-primary mb-8" />
-                    <h2 className="text-2xl font-black uppercase tracking-tighter italic text-white">Génération des références officielles...</h2>
-                    <p className="text-[#64748B] font-bold text-xs uppercase tracking-widest mt-4">Veuillez ne pas fermer cette fenêtre</p>
+                    <h2 className="text-2xl font-black uppercase tracking-tighter italic text-white text-center">Génération atomique des numéros officiels...</h2>
+                    <p className="text-[#64748B] font-bold text-xs uppercase tracking-widest mt-4">Paiements et Dossiers en cours de synchronisation</p>
                 </div>
             )}
         </div>

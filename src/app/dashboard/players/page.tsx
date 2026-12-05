@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
@@ -10,18 +9,14 @@ import {
     Trash2, 
     Pencil, 
     FileText, 
-    Filter,
     ShieldCheck,
     Download,
     Loader2,
     AlertTriangle,
     RefreshCcw,
-    Phone,
-    UserCheck,
     Fingerprint
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -48,7 +43,6 @@ import { collection, query, where, onSnapshot, doc, deleteDoc } from "firebase/f
 import { useAuthState } from "react-firebase-hooks/auth";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
 
 interface Player {
   id: string;
@@ -87,13 +81,10 @@ export default function PlayersPage() {
         setLoading(true);
         setError(null);
         
-        // Listen to Guardians to map IDs to phones
         const qG = query(collection(db, "guardians"), where("userId", "==", user.uid));
         const unsubG = onSnapshot(qG, (snap) => {
             const m: Record<string, string> = {};
-            snap.docs.forEach(doc => {
-                m[doc.id] = doc.data().phone;
-            });
+            snap.docs.forEach(doc => { m[doc.id] = doc.data().phone; });
             setGuardiansMap(m);
         });
 
@@ -108,18 +99,12 @@ export default function PlayersPage() {
             (err: any) => {
                 console.error("Firestore Error:", err);
                 setLoading(false);
-                if (err.code === 'failed-precondition') {
-                    setError("INDEX_REQUIRED");
-                } else {
-                    setError("Impossible de charger les données.");
-                }
+                if (err.code === 'failed-precondition') setError("INDEX_REQUIRED");
+                else setError("Impossible de charger les données.");
             }
         );
 
-        return () => {
-            unsubscribe();
-            unsubG();
-        };
+        return () => { unsubscribe(); unsubG(); };
     }, [user, mounted]);
 
     useEffect(() => {
@@ -141,11 +126,8 @@ export default function PlayersPage() {
         try {
             await deleteDoc(doc(db, "players", playerToDelete.id));
             toast({ title: "Joueur supprimé" });
-        } catch (e) {
-            toast({ variant: "destructive", title: "Erreur" });
-        } finally {
-            setPlayerToDelete(null);
-        }
+        } catch (e) { toast({ variant: "destructive", title: "Erreur" }); }
+        finally { setPlayerToDelete(null); }
     };
 
     if (!mounted || loading) return (
@@ -157,13 +139,9 @@ export default function PlayersPage() {
     if (error === "INDEX_REQUIRED") return (
         <div className="flex flex-col items-center justify-center min-h-[500px] text-center p-8 bg-[#111C2E] rounded-[32px] border-2 border-red-500/20">
             <AlertTriangle className="h-16 w-16 text-red-500 mb-6" />
-            <h2 className="text-2xl font-black text-white uppercase italic tracking-tighter mb-2">Indexation Requise</h2>
-            <p className="text-[#64748B] max-w-md mb-8 font-bold">
-                Firestore doit construire un index pour trier ces données. Cliquez sur le lien dans votre console Firebase ou patientez 5 minutes.
-            </p>
-            <Button onClick={() => fetchPlayers()} className="bg-[#B8F34A] text-[#101B2B] font-black uppercase px-10 h-14 rounded-2xl shadow-xl">
-                <RefreshCcw className="mr-2 h-5 w-5" /> RÉESSAYER LA SYNCHRONISATION
-            </Button>
+            <h2 className="text-2xl font-black text-white uppercase italic tracking-tighter mb-2">Audit de Numérotation Requis</h2>
+            <p className="text-[#64748B] max-w-md mb-8 font-bold">L'indexation Firestore est nécessaire pour filtrer les numéros séquentiels.</p>
+            <Button onClick={() => fetchPlayers()} className="bg-[#B8F34A] text-[#101B2B] font-black uppercase px-10 h-14 rounded-2xl shadow-xl">RÉESSAYER</Button>
         </div>
     );
 
@@ -174,7 +152,7 @@ export default function PlayersPage() {
                     <h1 className="text-5xl font-black uppercase tracking-tighter italic text-white leading-none">Effectifs Sportifs</h1>
                     <div className="text-[#64748B] font-bold text-sm flex items-center gap-3">
                         <div className="h-2 w-2 rounded-full bg-[#B8F34A]" />
-                        <span>Gestion administrative et technique des joueurs.</span>
+                        <span>Pilotage technique avec numérotation JOU-XXXX.</span>
                     </div>
                 </div>
                 <div className="flex items-center gap-4">
@@ -182,9 +160,7 @@ export default function PlayersPage() {
                         <Download className="mr-3 h-5 w-5 text-[#B8F34A]" /> EXPORTER CARTES
                     </Button>
                     <Button asChild className="bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] rounded-2xl h-14 px-10 font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-[#B8F34A]/20">
-                        <Link href="/dashboard/players/add">
-                            <PlusCircle className="mr-3 h-5 w-5" /> NOUVEAU JOUEUR
-                        </Link>
+                        <Link href="/dashboard/players/add"><PlusCircle className="mr-3 h-5 w-5" /> NOUVEAU JOUEUR</Link>
                     </Button>
                 </div>
             </div>
@@ -192,12 +168,7 @@ export default function PlayersPage() {
             <div className="flex items-center gap-4 mb-2">
                 <div className="relative flex-1 max-w-md">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
-                    <Input 
-                        placeholder="Rechercher par nom, ID, licence..."
-                        className="pl-12 h-14 bg-[#111C2E] border-none rounded-2xl text-white font-bold shadow-xl"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
+                    <Input placeholder="Rechercher par nom, ID Joueur, licence..." className="pl-12 h-14 bg-[#111C2E] border-none rounded-2xl text-white font-bold" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
                 </div>
             </div>
 
@@ -206,11 +177,11 @@ export default function PlayersPage() {
                     <table className="w-full text-left">
                         <thead>
                             <tr className="bg-[#17263A] text-[#64748B] h-16">
-                                <th className="pl-10 font-black uppercase text-[10px] tracking-[0.3em]">JOUEUR & RÉFÉRENCE</th>
+                                <th className="pl-10 font-black uppercase text-[10px] tracking-[0.3em]">JOUEUR & ID PERMANENT</th>
                                 <th className="font-black uppercase text-[10px] tracking-[0.3em]">GENRE</th>
                                 <th className="font-black uppercase text-[10px] tracking-[0.3em]">CATÉGORIE</th>
                                 <th className="font-black uppercase text-[10px] tracking-[0.3em]">LICENCE</th>
-                                <th className="font-black uppercase text-[10px] tracking-[0.3em]">TUTEUR</th>
+                                <th className="font-black uppercase text-[10px] tracking-[0.3em]">INSCRIPTION</th>
                                 <th className="pr-10 text-right font-black uppercase text-[10px] tracking-[0.3em]">STATUT</th>
                             </tr>
                         </thead>
@@ -222,110 +193,51 @@ export default function PlayersPage() {
                                             <div className="relative">
                                                 <Avatar className="h-16 w-16 border-4 border-[#17263A] ring-2 ring-white/5 shadow-xl">
                                                     <AvatarImage src={player.photoUrl} className="object-cover" />
-                                                    <AvatarFallback className="bg-[#B8F34A]/10 text-[#B8F34A] font-black text-xl italic">
-                                                        {player.name.charAt(0)}
-                                                    </AvatarFallback>
+                                                    <AvatarFallback className="bg-[#B8F34A]/10 text-[#B8F34A] font-black text-xl italic">{player.name.charAt(0)}</AvatarFallback>
                                                 </Avatar>
-                                                <div className="absolute -top-1 -right-1 bg-primary text-[#101B2B] border-2 border-[#111C2E] text-[9px] font-black h-6 w-6 rounded-full flex items-center justify-center shadow-lg">
-                                                    #{player.number || '--'}
-                                                </div>
+                                                <div className="absolute -top-1 -right-1 bg-primary text-[#101B2B] border-2 border-[#111C2E] text-[9px] font-black h-6 w-6 rounded-full flex items-center justify-center shadow-lg">#{player.number || '--'}</div>
                                             </div>
                                             <div className="flex flex-col">
-                                                <span className="font-black text-white uppercase tracking-tighter text-lg leading-none mb-1 group-hover:text-[#B8F34A]">
-                                                    {player.firstName} {player.name}
-                                                </span>
-                                                <div className="flex items-center gap-2">
-                                                    <span className="text-[9px] text-[#B8F34A] font-black uppercase tracking-[0.2em] bg-[#B8F34A]/5 px-1.5 rounded">{player.professionalId || "ID-N/A"}</span>
-                                                    <span className="text-[9px] text-[#64748B] font-black uppercase tracking-[0.1em]">{player.lastRegistrationRef || "INS-N/A"}</span>
-                                                </div>
+                                                <span className="font-black text-white uppercase tracking-tighter text-lg leading-none mb-1 group-hover:text-[#B8F34A]">{player.firstName} {player.name}</span>
+                                                <span className="text-[9px] text-[#B8F34A] font-black uppercase tracking-[0.2em] bg-[#B8F34A]/5 px-1.5 rounded w-fit">{player.professionalId || "JOU-PENDING"}</span>
                                             </div>
                                         </div>
                                     </td>
-                                    <td>
-                                        <span className="text-[11px] font-black uppercase tracking-widest text-[#64748B] italic">
-                                            {player.gender}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <span className="text-[11px] font-black uppercase tracking-widest text-[#B8F34A] bg-[#B8F34A]/5 px-4 py-1.5 rounded-full border border-[#B8F34A]/20">
-                                            {player.category}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <div className="flex items-center gap-3 text-slate-400">
-                                            <ShieldCheck className="h-4 w-4" />
-                                            <span className="text-xs font-black uppercase tracking-widest">{player.licenseNumber || 'N/A'}</span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div className="bg-[#17263A] text-white px-4 py-2 rounded-full font-black text-xs tracking-tighter w-fit shadow-md">
-                                            { (player.guardianId && guardiansMap[player.guardianId]) || player.tutorPhone || 'Non renseigné' }
-                                        </div>
-                                    </td>
+                                    <td><span className="text-[11px] font-black uppercase tracking-widest text-[#64748B] italic">{player.gender}</span></td>
+                                    <td><span className="text-[11px] font-black uppercase tracking-widest text-[#B8F34A] bg-[#B8F34A]/5 px-4 py-1.5 rounded-full border border-[#B8F34A]/20">{player.category}</span></td>
+                                    <td><div className="flex items-center gap-3 text-slate-400"><ShieldCheck className="h-4 w-4" /><span className="text-xs font-black uppercase tracking-widest">{player.licenseNumber || 'N/A'}</span></div></td>
+                                    <td><span className="text-[9px] text-[#64748B] font-black uppercase tracking-[0.1em]">{player.lastRegistrationRef || "INS-PENDING"}</span></td>
                                     <td className="pr-10 text-right">
                                         <div className="flex items-center justify-end gap-6">
-                                            <div className="bg-transparent border-2 border-[#B8F34A] text-[#B8F34A] font-black uppercase text-[10px] px-6 py-1.5 rounded-full shadow-sm">
-                                                {player.status}
-                                            </div>
+                                            <div className="bg-transparent border-2 border-[#B8F34A] text-[#B8F34A] font-black uppercase text-[10px] px-6 py-1.5 rounded-full shadow-sm">{player.status}</div>
                                             <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-white/10">
-                                                        <MoreHorizontal className="h-6 w-6 text-slate-400" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
+                                                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-white/10"><MoreHorizontal className="h-6 w-6 text-slate-400" /></Button></DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end" className="w-56 p-3 rounded-3xl border-none shadow-2xl bg-[#111C2E]">
                                                     <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-[#64748B] mb-2 px-3">Options Joueur</DropdownMenuLabel>
-                                                    <Link href={`/dashboard/players/${player.id}`} passHref>
-                                                        <DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs text-white focus:bg-[#B8F34A] focus:text-[#101B2B]">
-                                                            <FileText className="h-5 w-5 text-[#B8F34A] group-focus:text-inherit" /> Consulter Fiche
-                                                        </DropdownMenuItem>
-                                                    </Link>
-                                                    <Link href={`/dashboard/players/${player.id}/edit`} passHref>
-                                                        <DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs text-white focus:bg-[#B8F34A] focus:text-[#101B2B]">
-                                                            <Pencil className="h-5 w-5 text-[#B8F34A] group-focus:text-inherit" /> Modifier Profil
-                                                        </DropdownMenuItem>
-                                                    </Link>
+                                                    <Link href={`/dashboard/players/${player.id}`} passHref><DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs text-white focus:bg-[#B8F34A] focus:text-[#101B2B]"><FileText className="h-5 w-5 text-[#B8F34A] group-focus:text-inherit" /> Consulter Fiche</DropdownMenuItem></Link>
+                                                    <Link href={`/dashboard/players/${player.id}/edit`} passHref><DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs text-white focus:bg-[#B8F34A] focus:text-[#101B2B]"><Pencil className="h-5 w-5 text-[#B8F34A] group-focus:text-inherit" /> Modifier Profil</DropdownMenuItem></Link>
                                                     <DropdownMenuSeparator className="my-2 bg-white/5" />
-                                                    <DropdownMenuItem 
-                                                        className="text-red-600 focus:bg-red-500/10 focus:text-red-600 cursor-pointer rounded-2xl h-12 gap-4 font-black text-xs"
-                                                        onClick={() => setPlayerToDelete(player)}
-                                                    >
-                                                        <Trash2 className="h-5 w-5" /> Supprimer
-                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem className="text-red-600 focus:bg-red-500/10 focus:text-red-600 cursor-pointer rounded-2xl h-12 gap-4 font-black text-xs" onClick={() => setPlayerToDelete(player)}><Trash2 className="h-5 w-5" /> Supprimer</DropdownMenuItem>
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </div>
                                     </td>
                                 </tr>
                             )) : (
-                                <tr>
-                                    <td colSpan={6} className="h-64 text-center">
-                                        <div className="flex flex-col items-center gap-4 opacity-20">
-                                            <Users className="h-20 w-20 text-[#64748B]" />
-                                            <p className="text-xl font-black uppercase italic tracking-tighter text-white">Aucun joueur enregistré</p>
-                                        </div>
-                                    </td>
-                                </tr>
+                                <tr><td colSpan={6} className="h-64 text-center opacity-20"><Users className="h-20 w-20 text-[#64748B] mx-auto mb-4" /><p className="text-xl font-black uppercase italic tracking-tighter text-white">Aucun joueur enregistré</p></td></tr>
                             )}
                         </tbody>
                     </table>
                 </div>
             </div>
 
-            <AlertDialog open={!!playerToDelete} onOpenChange={() => setPlayerToDelete(null)}>
+            <AlertDialog open={!!playerToDelete} onOpenChange={(o) => !o && setPlayerToDelete(null)}>
                 <AlertDialogContent className="rounded-[40px] border-none shadow-2xl p-10 bg-[#111C2E]">
                     <AlertDialogHeader>
                         <AlertDialogTitle className="text-3xl font-black uppercase tracking-tighter italic text-red-600">Confirmation Finale</AlertDialogTitle>
-                        <AlertDialogDescription className="text-slate-400 font-bold text-base mt-4">
-                            Êtes-vous certain de vouloir supprimer la fiche de <span className="text-white font-black">{playerToDelete?.firstName} {playerToDelete?.name}</span> ? Cette action est irréversible.
-                        </AlertDialogDescription>
+                        <AlertDialogDescription className="text-slate-400 font-bold text-base mt-4">Voulez-vous supprimer <span className="text-white font-black">{playerToDelete?.firstName} {playerToDelete?.name}</span> ? Identifiant {playerToDelete?.professionalId}.</AlertDialogDescription>
                     </AlertDialogHeader>
-                    <AlertDialogFooter className="mt-10 gap-4">
-                        <AlertDialogCancel className="h-14 rounded-2xl px-8 font-black uppercase tracking-widest text-[10px] bg-white/5 text-white border-none">Annuler</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white h-14 rounded-2xl px-10 font-black uppercase tracking-widest text-[10px] border-none shadow-xl shadow-red-500/20">
-                            Supprimer Définitivement
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
+                    <AlertDialogFooter className="mt-10 gap-4"><AlertDialogCancel className="h-14 rounded-2xl px-8 font-black uppercase tracking-widest text-[10px] bg-white/5 text-white border-none">Annuler</AlertDialogCancel><AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white h-14 rounded-2xl px-10 font-black uppercase tracking-widest text-[10px] border-none shadow-xl shadow-red-500/20">Supprimer Définitivement</AlertDialogAction></AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
         </div>

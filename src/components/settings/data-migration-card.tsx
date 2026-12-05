@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -9,7 +8,7 @@ import { db, auth } from "@/lib/firebase";
 import { collection, query, where, getDocs, doc, runTransaction, serverTimestamp } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useToast } from "@/hooks/use-toast";
-import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 export function DataMigrationCard() {
     const [user] = useAuthState(auth);
@@ -24,7 +23,8 @@ export function DataMigrationCard() {
             const q = query(collection(db, "players"), where("userId", "==", user.uid));
             const snap = await getDocs(q);
             const players = snap.docs.map(d => d.data());
-            const toFix = players.filter(p => !p.professionalId || !p.lastRegistrationRef).length;
+            // Détecte les joueurs sans identifiants ou avec l'ancien format ID-
+            const toFix = players.filter(p => !p.professionalId || p.professionalId.startsWith('ID-') || !p.lastRegistrationRef).length;
             
             setReport({
                 total: players.length,
@@ -35,7 +35,7 @@ export function DataMigrationCard() {
             setStatus(toFix > 0 ? 'idle' : 'finished');
         } catch (e) {
             console.error(e);
-            toast({ variant: "destructive", title: "Erreur de scan" });
+            toast({ variant: "destructive", title: "Audit de base échoué" });
         }
     };
 
@@ -51,12 +51,13 @@ export function DataMigrationCard() {
         let errorCount = 0;
 
         try {
-            // 1. Récupérer les joueurs sans ID
             const q = query(collection(db, "players"), where("userId", "==", user.uid));
             const snap = await getDocs(q);
-            const playersToFix = snap.docs.filter(d => !d.data().professionalId || !d.data().lastRegistrationRef);
+            const playersToFix = snap.docs.filter(d => 
+                !d.data().professionalId || d.data().professionalId.startsWith('ID-') || !d.data().lastRegistrationRef
+            );
 
-            // 2. Transaction pour chaque joueur pour garantir l'ordre séquentiel
+            // Migration séquentielle par joueur pour respecter l'ordre des compteurs
             for (const playerDoc of playersToFix) {
                 try {
                     await runTransaction(db, async (transaction) => {
@@ -78,7 +79,7 @@ export function DataMigrationCard() {
                             lastUpdated: serverTimestamp() 
                         }, { merge: true });
 
-                        const profId = `ID-${playerSeq.toString().padStart(4, '0')}`;
+                        const profId = `JOU-${playerSeq.toString().padStart(4, '0')}`;
                         const regRef = `INS-${currentYear}-${regSeq.toString().padStart(4, '0')}`;
 
                         transaction.update(playerDoc.ref, {
@@ -89,16 +90,16 @@ export function DataMigrationCard() {
                     });
                     fixedCount++;
                 } catch (e) {
-                    console.error(e);
+                    console.error("Migration item error:", e);
                     errorCount++;
                 }
             }
 
             setReport(prev => prev ? { ...prev, fixed: fixedCount, errors: errorCount, toFix: 0 } : null);
             setStatus('finished');
-            toast({ title: "Migration terminée", description: `${fixedCount} dossiers mis à jour avec succès.` });
+            toast({ title: "Migration Terminée", description: `${fixedCount} dossiers mis en conformité.` });
         } catch (e) {
-            console.error(e);
+            console.error("Global migration error:", e);
             setStatus('idle');
         }
     };
@@ -111,9 +112,9 @@ export function DataMigrationCard() {
                         <Database className="h-6 w-6" />
                     </div>
                     <div>
-                        <CardTitle className="text-white uppercase italic tracking-tighter">Maintenance des Références</CardTitle>
+                        <CardTitle className="text-white uppercase italic tracking-tighter">Maintenance Séquentielle</CardTitle>
                         <CardDescription className="text-slate-500 font-bold uppercase text-[10px] tracking-widest mt-2">
-                            Analyse et mise à jour automatique des identifiants officiels.
+                            Mise en conformité des numéros JOU-XXXX et INS-AAAA-XXXX.
                         </CardDescription>
                     </div>
                 </div>
@@ -122,19 +123,19 @@ export function DataMigrationCard() {
                 {status === 'scanning' ? (
                     <div className="py-10 flex flex-col items-center gap-4">
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                        <p className="text-[10px] font-black uppercase text-slate-500">Analyse de la base de données...</p>
+                        <p className="text-[10px] font-black uppercase text-slate-500">Audit de l'intégrité séquentielle...</p>
                     </div>
                 ) : report ? (
                     <div className="space-y-6">
                         <div className="grid grid-cols-2 gap-4">
                             <div className="p-6 bg-[#0B1220] rounded-2xl border border-white/5">
-                                <p className="text-[9px] font-black text-slate-500 uppercase mb-1">Dossiers Vérifiés</p>
+                                <p className="text-[9px] font-black text-slate-500 uppercase mb-1">Effectif Total</p>
                                 <p className="text-2xl font-black text-white italic">{report.total}</p>
                             </div>
                             <div className="p-6 bg-[#0B1220] rounded-2xl border border-white/5">
-                                <p className="text-[9px] font-black text-slate-500 uppercase mb-1">Action Requise</p>
+                                <p className="text-[9px] font-black text-slate-500 uppercase mb-1">Dossiers Non-Conformes</p>
                                 <p className={cn("text-2xl font-black italic", report.toFix > 0 ? "text-amber-500" : "text-emerald-500")}>
-                                    {report.toFix > 0 ? `${report.toFix} Joueurs` : 'Aucune'}
+                                    {report.toFix > 0 ? `${report.toFix}` : '0'}
                                 </p>
                             </div>
                         </div>
@@ -144,9 +145,9 @@ export function DataMigrationCard() {
                                 <div className="flex items-start gap-4">
                                     <AlertTriangle className="h-6 w-6 text-amber-500 shrink-0" />
                                     <div className="space-y-1">
-                                        <h4 className="text-sm font-black text-white uppercase italic">Migration Nécessaire</h4>
+                                        <h4 className="text-sm font-black text-white uppercase italic">Attribution Manquante</h4>
                                         <p className="text-[10px] font-medium text-slate-400 leading-relaxed">
-                                            Certains joueurs ont été enregistrés avant l'activation du système de numérotation. Cliquez ci-dessous pour leur attribuer des ID professionnels sans modifier leurs données.
+                                            Le système a détecté des joueurs inscrits avant l'audit ou avec un ancien format. Cliquez pour générer des numéros JOU-XXXX définitifs sans toucher aux documents importés.
                                         </p>
                                     </div>
                                 </div>
@@ -156,7 +157,7 @@ export function DataMigrationCard() {
                                     className="w-full h-12 bg-amber-500 hover:bg-amber-600 text-[#0B1220] font-black uppercase text-[10px] tracking-widest rounded-xl"
                                 >
                                     {status === 'migrating' ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCcw className="h-4 w-4 mr-2" />}
-                                    LANCER LA MISE À JOUR SÉCURISÉE
+                                    RÉGULARISER LA NUMÉROTATION
                                 </Button>
                             </div>
                         )}
@@ -165,9 +166,9 @@ export function DataMigrationCard() {
                             <div className="p-6 bg-emerald-500/5 border-2 border-emerald-500/20 rounded-[32px] flex items-center gap-6">
                                 <CheckCircle2 className="h-10 w-10 text-emerald-500" />
                                 <div>
-                                    <h4 className="text-sm font-black text-emerald-500 uppercase italic">Système à jour</h4>
+                                    <h4 className="text-sm font-black text-emerald-500 uppercase italic">Base Intègre</h4>
                                     <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
-                                        Tous les joueurs possèdent des identifiants valides.
+                                        Tous les athlètes possèdent des identifiants professionnels JOU-XXXX.
                                     </p>
                                 </div>
                             </div>
@@ -176,7 +177,7 @@ export function DataMigrationCard() {
                         <div className="p-4 bg-white/5 rounded-2xl flex items-center gap-3">
                             <Info className="h-4 w-4 text-primary" />
                             <p className="text-[8px] font-bold text-slate-500 uppercase leading-none">
-                                Opération idempotente : Aucun doublon ne peut être créé.
+                                Transaction Firestore : Cette opération est sécurisée et atomique.
                             </p>
                         </div>
                     </div>

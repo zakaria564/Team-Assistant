@@ -17,17 +17,13 @@ import { useToast } from "@/hooks/use-toast";
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function PaymentReceiptPage({ params, searchParams }: PageProps) {
+export default function PaymentReceiptPage({ params }: PageProps) {
   const { id: paymentId } = use(params);
-  const sParams = use(searchParams);
-  
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
   const { toast } = useToast();
-  
   const [payment, setPayment] = useState<any | null>(null);
   const [clubInfo, setClubInfo] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
@@ -47,12 +43,10 @@ export default function PaymentReceiptPage({ params, searchParams }: PageProps) 
           if (pSnap.exists()) {
             const pData = pSnap.data();
             setPayment({ 
-              id: paymentSnap.id, 
-              ...data, 
-              playerName: pData.name, 
-              playerCategory: pData.category, 
-              playerProfessionalId: pData.professionalId || "N/A",
-              playerRegistrationRef: data.registrationRef || pData.lastRegistrationRef || "N/A"
+              id: paymentSnap.id, ...data, 
+              playerName: pData.name, playerCategory: pData.category, 
+              playerProfessionalId: pData.professionalId || "JOU-PENDING",
+              playerRegistrationRef: data.registrationRef || pData.lastRegistrationRef || "INS-PENDING"
             });
           }
           if (clubSnap.exists()) setClubInfo(clubSnap.data());
@@ -67,7 +61,7 @@ export default function PaymentReceiptPage({ params, searchParams }: PageProps) 
     const element = document.getElementById("printable-receipt");
     if (element) {
         try {
-            const canvas = await html2canvas(element, { scale: 3, useCORS: true, backgroundColor: "#0f172a", logging: false, allowTaint: true });
+            const canvas = await html2canvas(element, { scale: 3, useCORS: true, backgroundColor: "#ffffff", logging: false });
             const pdf = new jspdf('p', 'pt', 'a4');
             const imgData = canvas.toDataURL('image/png', 1.0);
             const imgWidth = pdf.internal.pageSize.getWidth(); 
@@ -81,112 +75,58 @@ export default function PaymentReceiptPage({ params, searchParams }: PageProps) 
   if (loading || loadingUser) return <div className="flex justify-center items-center py-20"><Loader2 className="animate-spin text-primary" /></div>;
   if (!payment) return null;
   
-  const amountPaid = payment.transactions?.reduce((sum: number, t: any) => sum + (t.amount || 0), 0) || 0;
+  const amountPaid = payment.transactions?.reduce((sum: number, t: any) => sum + (parseFloat(t.amount?.toString() || "0")), 0) || 0;
   const remaining = payment.totalAmount - amountPaid;
   const clubInitial = clubInfo?.clubName?.charAt(0)?.toUpperCase() || "C";
-  const dateObj = payment.createdAt?.seconds ? new Date(payment.createdAt.seconds * 1000) : new Date();
-  
-  // Utilisation de la référence d'inscription officielle
-  const receiptRef = payment.playerRegistrationRef !== "N/A" 
-    ? `RC-${payment.playerRegistrationRef.split('-').pop()}-${payment.id.substring(0, 4).toUpperCase()}`
-    : `RC-J-${format(dateObj, "yyyyMM")}-${payment.id.substring(0, 4).toUpperCase()}`;
+  const receiptRef = `RC-${payment.playerRegistrationRef.split('-').pop() || '0000'}-${payment.id.substring(0, 4).toUpperCase()}`;
 
   return (
     <div className="flex flex-col items-center w-full">
       <div className="w-full max-w-2xl space-y-4 text-center">
         <div className="flex justify-between items-center gap-4 mb-2 px-2">
           <Button variant="outline" size="sm" onClick={() => router.back()} className="h-9 font-bold"><ArrowLeft className="mr-2 h-4 w-4" /> Retour</Button>
-          <Button size="icon" onClick={handleDownloadPdf} disabled={loadingPdf} className="h-9 w-9 bg-primary hover:bg-primary/90 text-white shadow-lg" title="Exporter en PDF">
-              {loadingPdf ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
-          </Button>
+          <Button size="icon" onClick={handleDownloadPdf} disabled={loadingPdf} className="h-9 w-9 bg-primary hover:bg-primary/90 text-white shadow-lg" title="Exporter en PDF">{loadingPdf ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}</Button>
         </div>
 
         <div className="w-full overflow-x-auto pb-8 bg-muted/20 rounded-xl p-2 flex justify-start sm:justify-center scrollbar-thin">
             <div id="printable-receipt" className="bg-white text-slate-900 border shadow-2xl flex flex-col shrink-0" style={{ width: '595px', height: '842px', minWidth: '595px' }}>
                 <header className="p-4 bg-slate-900 text-white flex flex-row justify-between items-center gap-4 border-b-4 border-primary shrink-0">
                     <div className="flex flex-row items-center gap-3 text-left">
-                        <div className="h-14 w-[100px] border border-slate-700 shadow-xl rounded-lg overflow-hidden bg-white flex items-center justify-center shrink-0">
-                            {clubInfo?.logoUrl ? <img src={clubInfo.logoUrl} alt="Logo" className="h-full w-full object-contain p-1" /> : <div className="h-full w-full bg-primary text-white flex items-center justify-center text-lg font-black">{clubInitial}</div>}
-                        </div>
-                        <div className="space-y-0.5">
-                            <h1 className="text-xs font-black uppercase tracking-tight text-white leading-none">{clubInfo?.clubName || "VOTRE CLUB"}</h1>
-                            <div className="text-slate-400 text-[7px] font-semibold leading-tight max-w-[150px]"><p className="break-words">{clubInfo?.address || "Siège Social"}</p></div>
-                        </div>
+                        <div className="h-14 w-[100px] border border-slate-700 shadow-xl rounded-lg overflow-hidden bg-white flex items-center justify-center shrink-0">{clubInfo?.logoUrl ? <img src={clubInfo.logoUrl} alt="Logo" className="h-full w-full object-contain p-1" /> : <div className="h-full w-full bg-primary text-white flex items-center justify-center text-lg font-black">{clubInitial}</div>}</div>
+                        <div className="space-y-0.5"><h1 className="text-xs font-black uppercase tracking-tight text-white leading-none">{clubInfo?.clubName || "VOTRE CLUB"}</h1><div className="text-slate-400 text-[7px] font-semibold leading-tight max-w-[150px]"><p className="break-words">{clubInfo?.address || "Siège Social"}</p></div></div>
                     </div>
-                    <div className="text-right space-y-0.5">
-                        <h2 className="text-lg font-black uppercase italic tracking-tighter text-white leading-none">REÇU</h2>
-                        <div className="pt-0.5">
-                            <p className="text-primary font-black text-[7px] tracking-[0.2em] uppercase">REF: {receiptRef}</p>
-                            <p className="text-slate-500 text-[7px] font-bold">Le {format(new Date(), "dd/MM/yyyy")}</p>
-                        </div>
-                    </div>
+                    <div className="text-right space-y-0.5"><h2 className="text-lg font-black uppercase italic tracking-tighter text-white leading-none">REÇU</h2><div className="pt-0.5"><p className="text-primary font-black text-[7px] tracking-[0.2em] uppercase">REF: {receiptRef}</p><p className="text-slate-500 text-[7px] font-bold">Le {format(new Date(), "dd/MM/yyyy")}</p></div></div>
                 </header>
 
                 <div className="px-6 py-4 space-y-2 flex-grow flex flex-col">
                     <div className="grid grid-cols-2 gap-6 text-left">
-                        <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 shadow-sm">
-                            <h3 className="text-[6px] font-black uppercase tracking-[0.2em] text-slate-400 mb-2">Bénéficiaire (Joueur)</h3>
-                            <div className="space-y-1">
-                                <p className="text-sm font-black text-slate-900 uppercase tracking-tighter">{payment.playerName}</p>
-                                <div className="flex flex-col gap-0.5">
-                                    <p className="text-slate-600 font-bold text-[8px]"><span className="uppercase text-[5px] text-slate-400 font-black tracking-widest block leading-none">Catégorie</span> {payment.playerCategory}</p>
-                                    <div className="flex gap-2">
-                                        <p className="text-slate-700 font-black text-[7px] flex items-center gap-1 bg-white px-1 py-0.5 rounded-lg border border-slate-200 w-fit"><Fingerprint className="h-2 w-2 text-primary" /><span>ID : {payment.playerProfessionalId}</span></p>
-                                        <p className="text-slate-700 font-black text-[7px] flex items-center gap-1 bg-white px-1 py-0.5 rounded-lg border border-slate-200 w-fit"><ShieldCheck className="h-2 w-2 text-primary" /><span>INS : {payment.playerRegistrationRef}</span></p>
-                                    </div>
+                        <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 shadow-sm"><h3 className="text-[6px] font-black uppercase tracking-[0.2em] text-slate-400 mb-2">Bénéficiaire (Joueur)</h3>
+                            <div className="space-y-1"><p className="text-sm font-black text-slate-900 uppercase tracking-tighter">{payment.playerName}</p>
+                                <div className="flex flex-col gap-0.5"><p className="text-slate-600 font-bold text-[8px]"><span className="uppercase text-[5px] text-slate-400 font-black tracking-widest block leading-none">Catégorie</span> {payment.playerCategory}</p>
+                                    <div className="flex gap-2"><p className="text-slate-700 font-black text-[7px] flex items-center gap-1 bg-white px-1 py-0.5 rounded-lg border border-slate-200 w-fit"><Fingerprint className="h-2 w-2 text-primary" /><span>ID : {payment.playerProfessionalId}</span></p><p className="text-slate-700 font-black text-[7px] flex items-center gap-1 bg-white px-1 py-0.5 rounded-lg border border-slate-200 w-fit"><ShieldCheck className="h-2 w-2 text-primary" /><span>INS : {payment.playerRegistrationRef}</span></p></div>
                                 </div>
                             </div>
                         </div>
-                        <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 shadow-sm">
-                            <h3 className="text-[6px] font-black uppercase tracking-[0.2em] text-slate-400 mb-2">Motif du règlement</h3>
-                            <div className="space-y-1">
-                                <p className="text-xs font-black text-slate-900 tracking-tight leading-tight">{payment.description}</p>
-                                <p className="text-primary font-black text-[7px] uppercase tracking-widest italic">Saison Sportive En Cours</p>
-                            </div>
-                        </div>
+                        <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 shadow-sm"><h3 className="text-[6px] font-black uppercase tracking-[0.2em] text-slate-400 mb-2">Motif du règlement</h3><div className="space-y-1"><p className="text-xs font-black text-slate-900 tracking-tight leading-tight">{payment.description}</p><p className="text-primary font-black text-[7px] uppercase tracking-widest italic">Saison Sportive En Cours</p></div></div>
                     </div>
 
                     <div className="rounded-xl border-2 border-slate-200 overflow-hidden shadow-md">
                         <Table className="w-full">
-                            <TableHeader className="bg-slate-100">
-                                <TableRow className="border-b-2 border-slate-200">
-                                    <TableHead className="font-black text-slate-900 h-7 px-4 uppercase tracking-widest text-[6px]">Désignation</TableHead>
-                                    <TableHead className="font-black text-slate-900 h-7 uppercase tracking-widest text-[6px]">Date</TableHead>
-                                    <TableHead className="font-black text-slate-900 h-7 uppercase tracking-widest text-[6px]">Mode</TableHead>
-                                    <TableHead className="text-right font-black text-slate-900 h-7 px-4 uppercase tracking-widest text-[6px]">Montant</TableHead>
-                                </TableRow>
-                            </TableHeader>
+                            <TableHeader className="bg-slate-100"><TableRow className="border-b-2 border-slate-200"><TableHead className="font-black text-slate-900 h-7 px-4 uppercase tracking-widest text-[6px]">Désignation</TableHead><TableHead className="font-black text-slate-900 h-7 uppercase tracking-widest text-[6px]">Date</TableHead><TableHead className="font-black text-slate-900 h-7 uppercase tracking-widest text-[6px]">Mode</TableHead><TableHead className="text-right font-black text-slate-900 h-7 px-4 uppercase tracking-widest text-[6px]">Montant</TableHead></TableRow></TableHeader>
                             <TableBody>
                                 {payment.transactions?.map((t: any, i: number) => (
-                                <TableRow key={i} className="border-b border-slate-100 last:border-0 h-7 hover:bg-slate-50">
-                                    <TableCell className="px-4 py-1 font-bold text-slate-900 text-[9px]">Versement N°{i+1}</TableCell>
-                                    <TableCell className="py-1 text-slate-600 font-bold text-[9px]">{t.date?.seconds ? format(new Date(t.date.seconds * 1000), "dd/MM/yyyy") : 'N/A'}</TableCell>
-                                    <TableCell className="py-1 text-slate-700 font-black italic text-[9px]">{t.method}</TableCell>
-                                    <TableCell className="text-right py-1 px-4 font-black text-slate-900 text-[9px]">{t.amount.toFixed(2)} MAD</TableCell>
-                                </TableRow>
+                                <TableRow key={i} className="border-b border-slate-100 last:border-0 h-7 hover:bg-slate-50"><TableCell className="px-4 py-1 font-bold text-slate-900 text-[9px]">Versement N°{i+1}</TableCell><TableCell className="py-1 text-slate-600 font-bold text-[9px]">{t.date?.seconds ? format(new Date(t.date.seconds * 1000), "dd/MM/yyyy") : 'N/A'}</TableCell><TableCell className="py-1 text-slate-700 font-black italic text-[9px]">{t.method}</TableCell><TableCell className="text-right py-1 px-4 font-black text-slate-900 text-[9px]">{parseFloat(t.amount?.toString() || "0").toFixed(2)} MAD</TableCell></TableRow>
                                 ))}
                             </TableBody>
                         </Table>
                     </div>
 
-                    <div className="flex justify-end pt-2">
-                        <div className="w-full max-w-[180px] space-y-1.5 bg-slate-900 p-2.5 rounded-xl shadow-xl text-left border-b-4 border-primary">
-                            <div className="flex justify-between text-slate-400 font-bold text-[6px] uppercase tracking-widest"><span>Montant Dû</span><span>{payment.totalAmount.toFixed(2)} MAD</span></div>
-                            <div className="flex justify-between text-white font-black text-xs tracking-tighter"><span>Total Payé</span><span className="text-primary">{amountPaid.toFixed(2)} MAD</span></div>
-                            <Separator className="bg-slate-700 h-0.5" />
-                            <div className="flex justify-between text-slate-400 font-bold text-[6px] uppercase tracking-widest pt-0.5"><span>Reste à régler</span><span className={cn(remaining > 0.01 ? "text-red-400" : "text-green-400")}>{remaining.toFixed(2)} MAD</span></div>
-                        </div>
-                    </div>
+                    <div className="flex justify-end pt-2"><div className="w-full max-w-[180px] space-y-1.5 bg-slate-900 p-2.5 rounded-xl shadow-xl text-left border-b-4 border-primary"><div className="flex justify-between text-slate-400 font-bold text-[6px] uppercase tracking-widest"><span>Montant Dû</span><span>{parseFloat(payment.totalAmount?.toString() || "0").toFixed(2)} MAD</span></div><div className="flex justify-between text-white font-black text-xs tracking-tighter"><span>Total Payé</span><span className="text-primary">{amountPaid.toFixed(2)} MAD</span></div><Separator className="bg-slate-700 h-0.5" /><div className="flex justify-between text-slate-400 font-bold text-[6px] uppercase tracking-widest pt-0.5"><span>Reste à régler</span><span className={cn(remaining > 0.01 ? "text-red-400" : "text-green-400")}>{remaining.toFixed(2)} MAD</span></div></div></div>
 
-                    <div className="pt-12 pb-4 flex flex-col items-center mt-auto">
-                        <div className="text-center space-y-4 w-full flex flex-col items-center"><p className="text-[9px] font-black uppercase tracking-[0.4em] text-slate-600 italic">Cachet du Club & Signature</p><div className="w-32 border-b-2 border-slate-300"></div></div>
-                    </div>
+                    <div className="pt-12 pb-4 flex flex-col items-center mt-auto"><div className="text-center space-y-4 w-full flex flex-col items-center"><p className="text-[9px] font-black uppercase tracking-[0.4em] text-slate-600 italic">Cachet du Club & Signature</p><div className="w-32 border-b-2 border-slate-300"></div></div></div>
                 </div>
 
-                <footer className="p-4 bg-slate-900 text-white flex justify-between items-center gap-4 mt-0 shrink-0 border-t border-primary">
-                    <div className="text-[6px] opacity-50 font-black uppercase tracking-widest text-left"><p>© {new Date().getFullYear()} {clubInfo?.clubName || "Club Sportif"} - Team Assistant Pro</p></div>
-                    <div className="text-[7px] font-black uppercase tracking-[0.1em] text-primary italic border-b border-primary mb-1 w-fit ml-auto pb-0.5">Document Officiel</div>
-                </footer>
+                <footer className="p-4 bg-slate-900 text-white flex justify-between items-center gap-4 mt-0 shrink-0 border-t border-primary"><div className="text-[6px] opacity-50 font-black uppercase tracking-widest text-left"><p>© {new Date().getFullYear()} {clubInfo?.clubName || "Club Sportif"} - Team Assistant Pro</p></div><div className="text-[7px] font-black uppercase tracking-[0.1em] text-primary italic border-b border-primary mb-1 w-fit ml-auto pb-0.5">Document Officiel</div></footer>
             </div>
         </div>
       </div>

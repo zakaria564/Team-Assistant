@@ -37,17 +37,13 @@ const SectionTitle = ({ title, icon: Icon }: { title: string, icon?: React.Eleme
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function PlayerDetailsPdfPage({ params, searchParams }: PageProps) {
+export default function PlayerDetailsPdfPage({ params }: PageProps) {
   const { id: playerId } = use(params);
-  const sParams = use(searchParams);
-  
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
   const { toast } = useToast();
-  
   const [player, setPlayer] = useState<any | null>(null);
   const [guardian, setGuardian] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
@@ -58,23 +54,17 @@ export default function PlayerDetailsPdfPage({ params, searchParams }: PageProps
 
   useEffect(() => {
     if (!playerId || loadingUser) return;
-    if (!user) {
-        setLoading(false);
-        return;
-    }
+    if (!user) { setLoading(false); return; }
     
     let unsubGuardian: (() => void) | null = null;
-
     const unsubPlayer = onSnapshot(doc(db, "players", playerId), async (playerSnap) => {
       if (playerSnap.exists()) {
           const playerData = { id: playerSnap.id, ...playerSnap.data() };
-          
           if(playerData.coachId && playerData.coachId !== 'none' && playerData.coachId !== '') {
             const coachSnap = await getDoc(doc(db, "coaches", playerData.coachId));
             if(coachSnap.exists()) playerData.coachName = coachSnap.data().name;
           }
           setPlayer(playerData);
-
           if (playerData.guardianId) {
               if (unsubGuardian) unsubGuardian();
               unsubGuardian = onSnapshot(doc(db, "guardians", playerData.guardianId), (gSnap) => {
@@ -82,16 +72,9 @@ export default function PlayerDetailsPdfPage({ params, searchParams }: PageProps
               });
           }
           setLoading(false);
-      } else {
-          router.push("/dashboard/players");
-          setLoading(false);
-      }
-    }, (error) => {
-        console.error(error);
-        setLoading(false);
+      } else { router.push("/dashboard/players"); setLoading(false); }
     });
 
-    // Club Info
     const clubDocRef = doc(db, "clubs", user.uid);
     getDoc(clubDocRef).then((clubDoc) => {
         if (clubDoc.exists()) {
@@ -102,10 +85,7 @@ export default function PlayerDetailsPdfPage({ params, searchParams }: PageProps
         }
     });
 
-    return () => {
-        unsubPlayer();
-        if (unsubGuardian) unsubGuardian();
-    };
+    return () => { unsubPlayer(); if (unsubGuardian) unsubGuardian(); };
   }, [playerId, user, loadingUser, router]);
   
   const handleDownloadPdf = async () => {
@@ -113,7 +93,7 @@ export default function PlayerDetailsPdfPage({ params, searchParams }: PageProps
     const element = document.getElementById("printable-details");
     if (element) {
         try {
-            const canvas = await html2canvas(element, { scale: 3, useCORS: true, backgroundColor: '#0f172a', logging: false, allowTaint: true });
+            const canvas = await html2canvas(element, { scale: 3, useCORS: true, backgroundColor: '#ffffff', logging: false });
             const pdf = new jspdf({ orientation: 'portrait', unit: 'pt', format: 'a4' });
             const imgWidth = pdf.internal.pageSize.getWidth();
             const imgHeight = (canvas.height * imgWidth) / canvas.width;
@@ -129,8 +109,7 @@ export default function PlayerDetailsPdfPage({ params, searchParams }: PageProps
   
   const playerInitial = player.name?.charAt(0)?.toUpperCase() || "P";
   const clubInitial = clubName?.charAt(0)?.toUpperCase() || "C";
-  // Utilisation des identifiants séquentiels
-  const displayId = player.professionalId || `ID-PENDING`;
+  const displayId = player.professionalId || `JOU-PENDING`;
   const regRef = player.lastRegistrationRef || `INS-PENDING`;
 
   return (
@@ -171,78 +150,35 @@ export default function PlayerDetailsPdfPage({ params, searchParams }: PageProps
                                 {player.photoUrl ? <img src={player.photoUrl} alt={player.name} className="h-full w-full object-contain bg-white" /> : <AvatarFallback className="text-2xl font-black bg-slate-200 text-slate-400">{playerInitial}</AvatarFallback>}
                             </div>
                             <div className="flex flex-col gap-1 items-center">
-                                <div className="bg-slate-900 text-white px-1.5 py-0.5 rounded-full font-mono text-[6px] font-black tracking-widest flex items-center gap-1 shadow-md">
-                                    <Fingerprint className="h-2 w-2 text-primary" />{displayId}
-                                </div>
-                                <div className="bg-primary/20 text-slate-900 px-1.5 py-0.5 rounded-full font-mono text-[5px] font-black tracking-widest flex items-center gap-1">
-                                    <ShieldCheck className="h-1.5 w-1.5" />{regRef}
-                                </div>
+                                <div className="bg-slate-900 text-white px-1.5 py-0.5 rounded-full font-mono text-[6px] font-black tracking-widest flex items-center gap-1 shadow-md"><Fingerprint className="h-2 w-2 text-primary" />{displayId}</div>
+                                <div className="bg-primary/20 text-slate-900 px-1.5 py-0.5 rounded-full font-mono text-[5px] font-black tracking-widest flex items-center gap-1"><ShieldCheck className="h-1.5 w-1.5" />{regRef}</div>
                             </div>
                         </div>
                         <div className="flex-1 min-w-0 text-left">
                             <h1 className="text-base font-black text-slate-900 uppercase tracking-tighter leading-none mb-2 break-words">{player.name}</h1>
                             <div className="grid grid-cols-3 gap-2">
-                                <div className="flex flex-col items-center justify-center text-center p-1 bg-white rounded-lg border border-slate-100 shadow-sm">
-                                    <Badge className="bg-slate-900 text-white text-[7px] px-1 py-0.5 font-black uppercase tracking-widest rounded-sm w-full justify-center border-none">{player.category}</Badge>
-                                </div>
-                                <div className="flex flex-col items-center justify-center text-center p-1 bg-white rounded-lg border border-slate-100 shadow-sm">
-                                    <span className="text-slate-800 font-black text-[7px] uppercase flex items-center justify-center gap-1 bg-slate-50 px-1 py-0.5 rounded-sm w-full"><Star className="h-2 w-2 text-primary fill-primary" /> {player.positionMain || "Joueur"}</span>
-                                </div>
-                                <div className="flex flex-col items-center justify-center text-center p-1 bg-primary rounded-lg shadow-md">
-                                    <span className="text-white font-black text-xs italic">#{player.number || "--"}</span>
-                                </div>
+                                <div className="flex flex-col items-center justify-center text-center p-1 bg-white rounded-lg border border-slate-100 shadow-sm"><Badge className="bg-slate-900 text-white text-[7px] px-1 py-0.5 font-black uppercase tracking-widest rounded-sm w-full justify-center border-none">{player.category}</Badge></div>
+                                <div className="flex flex-col items-center justify-center text-center p-1 bg-white rounded-lg border border-slate-100 shadow-sm"><span className="text-slate-800 font-black text-[7px] uppercase flex items-center justify-center gap-1 bg-slate-50 px-1 py-0.5 rounded-sm w-full"><Star className="h-2 w-2 text-primary fill-primary" /> {player.positionMain || "Joueur"}</span></div>
+                                <div className="flex flex-col items-center justify-center text-center p-1 bg-primary rounded-lg shadow-md"><span className="text-white font-black text-xs italic">#{player.number || "--"}</span></div>
                             </div>
                         </div>
                     </section>
 
                     <main className="grid grid-cols-2 gap-6 mb-4">
                         <div className="space-y-2">
-                            <div>
-                                <SectionTitle title="État Civil & Contact" icon={User} />
-                                <DetailItem icon={Cake} label="Naissance" value={player.birthDate} />
-                                <DetailItem icon={VenetianMask} label="Genre" value={player.gender} />
-                                <DetailItem icon={Flag} label="Nationalité" value={player.nationality} />
-                                <DetailItem icon={Fingerprint} label="N° CIN / ID" value={player.cin} />
-                                <DetailItem icon={Mail} label="Email" value={player.email} />
-                                <DetailItem icon={Phone} label="Téléphone" value={player.phone} />
-                                <DetailItem icon={MapPin} label="Adresse" value={player.address} />
-                            </div>
+                            <div><SectionTitle title="État Civil & Contact" icon={User} /><DetailItem icon={Cake} label="Naissance" value={player.birthDate} /><DetailItem icon={VenetianMask} label="Genre" value={player.gender} /><DetailItem icon={Flag} label="Nationalité" value={player.nationality} /><DetailItem icon={Fingerprint} label="N° CIN / ID" value={player.cin} /><DetailItem icon={Mail} label="Email" value={player.email} /><DetailItem icon={Phone} label="Téléphone" value={player.phone} /><DetailItem icon={MapPin} label="Adresse" value={player.address} /></div>
                         </div>
                         <div className="space-y-2">
-                            <div>
-                                <SectionTitle title="Parcours Sportif" icon={Shield} />
-                                <DetailItem icon={ClipboardList} label="Coach" value={player.coachName || "Non assigné"} />
-                                <DetailItem icon={LogIn} label="Date d'entrée" value={player.entryDate} />
-                                <DetailItem icon={History} label="Clubs précédents" value={player.previousClubs} />
-                            </div>
-                            {guardian && (
-                                <div className="pt-2">
-                                    <SectionTitle title="Responsable Légal" icon={VenetianMask} />
-                                    <DetailItem icon={User} label="Nom du tuteur" value={`${guardian.firstName} ${guardian.lastName}`} />
-                                    <DetailItem icon={Fingerprint} label="CIN du tuteur" value={guardian.cin} />
-                                    <DetailItem icon={Phone} label="Tél. Tuteur" value={guardian.phone} />
-                                    <DetailItem icon={Mail} label="Email Tuteur" value={guardian.email} />
-                                </div>
-                            )}
+                            <div><SectionTitle title="Parcours Sportif" icon={Shield} /><DetailItem icon={ClipboardList} label="Coach" value={player.coachName || "Non assigné"} /><DetailItem icon={LogIn} label="Date d'entrée" value={player.entryDate} /><DetailItem icon={History} label="Clubs précédents" value={player.previousClubs} /></div>
+                            {guardian && (<div className="pt-2"><SectionTitle title="Responsable Légal" icon={VenetianMask} /><DetailItem icon={User} label="Nom du tuteur" value={`${guardian.firstName} ${guardian.lastName}`} /><DetailItem icon={Fingerprint} label="CIN du tuteur" value={guardian.cin} /><DetailItem icon={Phone} label="Tél. Tuteur" value={guardian.phone} /><DetailItem icon={Mail} label="Email Tuteur" value={guardian.email} /></div>)}
                         </div>
                     </main>
 
-                    <div className="pt-12 pb-4 flex flex-col items-center mt-auto">
-                        <div className="text-center space-y-4 w-full flex flex-col items-center">
-                            <p className="text-[9px] font-black uppercase tracking-[0.4em] text-slate-600 italic">Cachet du Club & Signature</p>
-                            <div className="w-32 border-b-2 border-slate-300"></div>
-                        </div>
-                    </div>
+                    <div className="pt-12 pb-4 flex flex-col items-center mt-auto"><div className="text-center space-y-4 w-full flex flex-col items-center"><p className="text-[9px] font-black uppercase tracking-[0.4em] text-slate-600 italic">Cachet du Club & Signature</p><div className="w-32 border-b-2 border-slate-300"></div></div></div>
                 </div>
 
                 <footer className="p-4 bg-slate-900 text-white flex flex-row justify-between items-end gap-4 text-left shrink-0 border-t border-primary mt-0">
-                    <div className="space-y-0.5">
-                        <div className="flex items-center gap-1 text-primary">
-                            <ShieldCheck className="h-2.5 w-2.5" />
-                            <span className="text-[6px] font-black uppercase tracking-widest italic">Certification Digitale Officielle</span>
-                        </div>
-                        <p className="text-[5px] font-bold text-slate-400 uppercase tracking-tighter">© {new Date().getFullYear()} {clubName} - Système Team Assistant Pro</p>
-                    </div>
+                    <div className="space-y-0.5"><div className="flex items-center gap-1 text-primary"><ShieldCheck className="h-2.5 w-2.5" /><span className="text-[6px] font-black uppercase tracking-widest italic">Certification Digitale Officielle</span></div><p className="text-[5px] font-bold text-slate-400 uppercase tracking-tighter">© {new Date().getFullYear()} {clubName} - Système Team Assistant Pro</p></div>
                     <div className="text-[7px] font-black uppercase tracking-[0.1em] text-primary italic border-b border-primary mb-1 w-fit ml-auto pb-0.5">Document Officiel</div>
                 </footer>
             </div>
