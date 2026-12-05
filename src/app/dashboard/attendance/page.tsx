@@ -1,7 +1,6 @@
-
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { 
     CheckSquare, 
     PlusCircle, 
@@ -14,7 +13,9 @@ import {
     Loader2,
     MoreHorizontal,
     FileText,
-    Trash2
+    Trash2,
+    AlertTriangle,
+    RefreshCcw
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -36,11 +37,18 @@ export default function AttendancePage() {
     const { toast } = useToast();
     const [sheets, setSheets] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
     const [searchTerm, setSearchTerm] = useState("");
+    const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
-        if (!user) return;
+        setMounted(true);
+    }, []);
+
+    const fetchSheets = useCallback(() => {
+        if (!user || !mounted) return;
         setLoading(true);
+        setError(null);
 
         const q = query(
             collection(db, "attendanceSheets"),
@@ -52,13 +60,24 @@ export default function AttendancePage() {
         const unsub = onSnapshot(q, (snap) => {
             setSheets(snap.docs.map(d => ({ id: d.id, ...d.data(), date: d.data().date?.toDate() })));
             setLoading(false);
-        }, (err) => {
-            console.error(err);
+            setError(null);
+        }, (err: any) => {
+            console.error("Firestore Error (Attendance):", err);
             setLoading(false);
+            if (err.code === 'failed-precondition') {
+                setError("INDEX_REQUIRED");
+            } else {
+                setError("Erreur lors de la récupération des registres.");
+            }
         });
 
         return () => unsub();
-    }, [user]);
+    }, [user, mounted]);
+
+    useEffect(() => {
+        const unsub = fetchSheets();
+        return () => { if (unsub) unsub(); };
+    }, [fetchSheets]);
 
     const filteredSheets = useMemo(() => {
         return sheets.filter(s => 
@@ -76,10 +95,23 @@ export default function AttendancePage() {
         }
     };
 
-    if (loading) return (
+    if (!mounted || loading) return (
         <div className="flex flex-col items-center justify-center py-40">
             <Loader2 className="h-12 w-12 animate-spin text-primary" />
             <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">Accès aux registres...</p>
+        </div>
+    );
+
+    if (error === "INDEX_REQUIRED") return (
+        <div className="flex flex-col items-center justify-center min-h-[500px] gap-6 text-center bg-[#111C2E] rounded-[40px] border-2 border-red-500/20 p-8">
+            <AlertTriangle className="h-16 w-16 text-orange-400" />
+            <div className="space-y-2">
+                <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white">Indexation Firestore Nécessaire</h2>
+                <p className="text-slate-500 font-bold max-w-md">Firebase doit construire un index pour trier les registres de présence. Cliquez sur le lien dans votre console.</p>
+            </div>
+            <Button onClick={() => fetchSheets()} className="bg-primary text-[#0B1220] font-black uppercase tracking-widest gap-3 h-14 px-10 rounded-2xl shadow-xl">
+                <RefreshCcw className="h-5 w-5" /> Réessayer
+            </Button>
         </div>
     );
 
