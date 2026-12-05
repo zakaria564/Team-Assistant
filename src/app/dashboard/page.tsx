@@ -45,7 +45,7 @@ const formatAmount = (val: number) => {
 };
 
 export default function Dashboard() {
-  const [user] = useAuthState(auth);
+  const [user, loadingUser] = useAuthState(auth);
   const [players, setPlayers] = useState<Player[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [coachesCount, setCoachesCount] = useState(0);
@@ -59,20 +59,33 @@ export default function Dashboard() {
     setMounted(true);
   }, []);
 
+  // Effect to handle the end of initial loading state
+  useEffect(() => {
+    if (!mounted || loadingUser) return;
+    
+    // If auth finished and no user, we stop loading
+    if (!user) {
+        setLoading(false);
+        return;
+    }
+
+    // Otherwise, we wait for the first data to arrive from players
+    // This will be handled inside the players snapshot listener
+  }, [mounted, loadingUser, user]);
+
   // Centralized Listeners
   useEffect(() => {
     if (!user || !mounted) return;
 
-    setLoading(true);
     setError(null);
 
-    // 1. Players Listener
+    // 1. Players Listener (The primary data source that dictates the 'ready' state)
     const unsubPlayers = onSnapshot(
         query(collection(db, "players"), where("userId", "==", user.uid)), 
         (snap) => {
             const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as any));
             setPlayers(data);
-            setLoading(false); // Stop main loader as soon as core data arrives
+            setLoading(false); // Stop main loader as soon as core data (even empty) arrives
         },
         (err) => {
             console.error("Players error:", err);
@@ -175,7 +188,7 @@ export default function Dashboard() {
     }));
   }, [players]);
 
-  if (!mounted || loading) return (
+  if (!mounted || loadingUser || (loading && user)) return (
     <div className="flex flex-col items-center justify-center min-h-[400px]">
         <Loader2 className="h-12 w-12 animate-spin text-[#B8F34A]" />
         <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 animate-pulse">Calcul des statistiques en cours...</p>
