@@ -169,23 +169,6 @@ export default function FamilyDetailPage({ params, searchParams }: PageProps) {
                             </div>
                         </CardContent>
                     </Card>
-
-                    {/* Quick Stats */}
-                    <div className="bg-[#111C2E] p-8 rounded-[40px] border border-white/5 space-y-6 shadow-xl">
-                        <h3 className="text-[10px] font-black uppercase tracking-widest text-slate-500 border-b border-white/5 pb-4">BILAN FINANCIER FAMILLE</h3>
-                        <div className="space-y-4">
-                            <div className="flex justify-between items-end">
-                                <span className="text-[9px] font-bold text-slate-500 uppercase">Total Versé</span>
-                                <span className="text-xl font-black text-white italic">{financialStats.totalPaid} DH</span>
-                            </div>
-                            <div className="flex justify-between items-end">
-                                <span className="text-[9px] font-bold text-slate-500 uppercase">Reste global</span>
-                                <span className={cn("text-xl font-black italic", financialStats.remaining > 0 ? "text-red-500" : "text-emerald-500")}>
-                                    {financialStats.remaining} DH
-                                </span>
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
                 {/* Main Content Area */}
@@ -306,7 +289,7 @@ export default function FamilyDetailPage({ params, searchParams }: PageProps) {
                                                         </div>
                                                         <Badge className={cn(
                                                             "text-[7px] font-black uppercase px-2 h-4",
-                                                            p.status === 'Payé' ? "bg-emerald-500/20 text-emerald-500" : "bg-red-500/20 text-red-500"
+                                                            p.status === 'Payé' ? "bg-emerald-500/20 text-emerald-500" : "bg-red-500/10 text-red-500"
                                                         )}>
                                                             {p.status}
                                                         </Badge>
