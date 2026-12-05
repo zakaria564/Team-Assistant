@@ -83,6 +83,11 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
     const dateStr = format(new Date(), 'dd MMMM yyyy', { locale: fr });
     const isFemale = player.gender === 'Féminin';
     
+    // Extraire uniquement l'intitulé sans le mot "DIPLÔME" pour le sous-titre
+    const awardSubTitle = type.label
+        .replace(/^DIPLÔME (DU |DE LA |DES |D')?/i, '')
+        .toUpperCase();
+    
     let statValue = "";
     if (type.id === 'top_scorer') statValue = `${stats.goals} ${isFemale ? 'BUTS MARQUÉS' : 'BUTS MARQUÉS'}`;
     if (type.id === 'best_passer') statValue = `${stats.assists} ${isFemale ? 'PASSES DÉCISIVES' : 'PASSES DÉCISIVES'}`;
@@ -131,14 +136,14 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                     {/* Contenu du Diplôme */}
                     <div className="absolute inset-0 flex flex-col items-center p-20 z-10">
                         {/* Header avec Logo Club */}
-                        <header className="w-full flex justify-between items-center mb-10">
+                        <header className="w-full flex justify-between items-center mb-6">
                             <div className="flex items-center gap-6">
-                                <div className="h-28 w-28 bg-white rounded-3xl p-3 border-4 border-[#D4AF37] shadow-xl overflow-hidden flex items-center justify-center rotate-3">
-                                    {club?.logoUrl ? <img src={club.logoUrl} className="h-full w-full object-contain" alt="Club Logo" /> : <span className="text-4xl font-black text-[#0B1220]">{club?.clubName?.charAt(0) || 'C'}</span>}
+                                <div className="h-24 w-24 bg-white rounded-3xl p-2.5 border-4 border-[#D4AF37] shadow-xl overflow-hidden flex items-center justify-center rotate-3">
+                                    {club?.logoUrl ? <img src={club.logoUrl} className="h-full w-full object-contain" alt="Club Logo" /> : <span className="text-3xl font-black text-[#0B1220]">{club?.clubName?.charAt(0) || 'C'}</span>}
                                 </div>
                                 <div className="text-left">
-                                    <h1 className="text-2xl font-black uppercase tracking-[0.2em] text-[#0B1220] leading-none mb-1">{club?.clubName || "VOTRE CLUB FC"}</h1>
-                                    <p className="text-[10px] font-bold text-[#D4AF37] uppercase tracking-[0.4em]">Académie de Football d'Excellence</p>
+                                    <h1 className="text-xl font-black uppercase tracking-[0.2em] text-[#0B1220] leading-none mb-1">{club?.clubName || "VOTRE CLUB FC"}</h1>
+                                    <p className="text-[9px] font-bold text-[#D4AF37] uppercase tracking-[0.4em]">Académie de Football d'Excellence</p>
                                 </div>
                             </div>
                             <div className="text-right">
@@ -148,24 +153,30 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                             </div>
                         </header>
 
-                        {/* Titre Principal */}
+                        {/* Titre Principal Restructuré */}
                         <main className="flex-grow flex flex-col items-center text-center w-full">
-                            <div className="space-y-4 mb-8">
-                                <p className="text-xl font-bold italic text-slate-500 uppercase tracking-[0.3em]">
+                            <div className="space-y-2 mb-6">
+                                <p className="text-xl font-bold italic text-slate-500 uppercase tracking-[0.3em] mb-2">
                                     {isFemale ? 'Le club félicite Madame' : 'Le club félicite Monsieur'}
                                 </p>
-                                <div className="relative group">
-                                    <h2 className="text-7xl font-black uppercase italic tracking-tighter text-[#0B1220] drop-shadow-xl filter animate-pulse" style={{ textShadow: '4px 4px 0px rgba(212, 175, 55, 0.1)' }}>
-                                        {type.label}
-                                    </h2>
-                                    <div className="absolute -bottom-2 left-0 right-0 h-2 bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent opacity-50"></div>
-                                </div>
+                                
+                                {/* GRAND TITRE : DIPLÔME */}
+                                <h2 className="text-8xl font-black uppercase tracking-[0.1em] text-[#0B1220] drop-shadow-xl" style={{ textShadow: '4px 4px 0px rgba(212, 175, 55, 0.1)' }}>
+                                    DIPLÔME
+                                </h2>
+                                
+                                <div className="h-1.5 w-64 bg-[#D4AF37] mx-auto rounded-full mb-2"></div>
+                                
+                                {/* SOUS-TITRE : INTITULÉ DE LA RÉCOMPENSE */}
+                                <p className="text-4xl font-black uppercase italic tracking-tighter text-[#D4AF37] drop-shadow-sm">
+                                    {awardSubTitle}
+                                </p>
                             </div>
 
                             {/* Section Joueur avec Photo */}
-                            <div className="flex items-center justify-center gap-16 py-10 w-full max-w-4xl bg-white/50 backdrop-blur-sm rounded-[60px] border-2 border-[#D4AF37]/20 shadow-inner">
+                            <div className="flex items-center justify-center gap-16 py-8 w-full max-w-4xl bg-white/50 backdrop-blur-sm rounded-[60px] border-2 border-[#D4AF37]/20 shadow-inner">
                                 <div className="relative">
-                                    <div className="h-56 w-56 border-8 border-white rounded-[40px] overflow-hidden bg-slate-100 shadow-2xl rotate-[-3deg]">
+                                    <div className="h-48 w-48 border-8 border-white rounded-[40px] overflow-hidden bg-slate-100 shadow-2xl rotate-[-3deg]">
                                         {player.photoUrl ? (
                                             <img src={player.photoUrl} className="h-full w-full object-cover" alt={player.name} />
                                         ) : (
@@ -179,10 +190,10 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                                     </div>
                                 </div>
 
-                                <div className="text-left space-y-6">
-                                    <div className="space-y-2">
+                                <div className="text-left space-y-4">
+                                    <div className="space-y-1">
                                         <p className="text-xl font-medium text-[#D4AF37] uppercase tracking-widest">Décerné à l'athlète :</p>
-                                        <h3 className="text-7xl font-black uppercase tracking-tight text-[#0B1220] italic">{player.firstName} {player.name}</h3>
+                                        <h3 className="text-6xl font-black uppercase tracking-tight text-[#0B1220] italic">{player.firstName} {player.name}</h3>
                                     </div>
                                     
                                     <div className="flex items-center gap-6">
@@ -199,13 +210,13 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                                 </div>
                             </div>
 
-                            <p className="mt-12 text-lg font-bold text-slate-400 max-w-3xl leading-relaxed italic">
+                            <p className="mt-8 text-lg font-bold text-slate-400 max-w-3xl leading-relaxed italic">
                                 « En reconnaissance de son talent exceptionnel, de sa détermination sans faille et de son esprit sportif exemplaire ayant contribué au rayonnement du club. »
                             </p>
                         </main>
 
                         {/* Footer avec Signatures et Certification */}
-                        <footer className="mt-auto w-full flex justify-between items-end border-t-2 border-slate-100 pt-10">
+                        <footer className="mt-auto w-full flex justify-between items-end border-t-2 border-slate-100 pt-6">
                             <div className="text-left space-y-4">
                                 <div className="flex items-center gap-2 text-[#D4AF37]">
                                     <ShieldCheck className="h-6 w-6" />
@@ -218,7 +229,7 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                             </div>
 
                             <div className="text-center min-w-[280px] space-y-6">
-                                <p className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-400 italic mb-10">Cachet & Signature de la Direction</p>
+                                <p className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-400 italic mb-8">Cachet & Signature de la Direction</p>
                                 <div className="w-full border-b-4 border-[#D4AF37] opacity-30"></div>
                             </div>
                         </footer>
