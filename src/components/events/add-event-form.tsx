@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, useCallback } from "react";
-import { Loader2, Calendar as CalendarIcon, Trophy, MapPin, Users, CheckSquare, Flag, Info, ShieldCheck } from "lucide-react";
+import { Loader2, Calendar as CalendarIcon, Trophy, MapPin, Users, CheckSquare, Flag, Info, ShieldCheck, Search, CheckCircle2, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
@@ -60,6 +60,7 @@ export function AddEventForm({ event }: { event?: any }) {
     const [players, setPlayers] = useState<any[]>([]);
     const [attendance, setAttendance] = useState<Record<string, string>>({});
     const [loadingPlayers, setLoadingPlayers] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
 
     const router = useRouter();
     const isEditMode = !!event;
@@ -168,6 +169,19 @@ export function AddEventForm({ event }: { event?: any }) {
         setAttendance(prev => ({ ...prev, [playerId]: status }));
     };
 
+    const handleBulkStatusChange = (status: string) => {
+        const newMap = { ...attendance };
+        players.forEach(p => {
+            newMap[p.id] = status;
+        });
+        setAttendance(newMap);
+        toast({ title: `Action groupée : ${status === 'P' ? 'Tous présents' : 'Tous absents'}` });
+    };
+
+    const filteredPlayers = players.filter(p => 
+        `${p.firstName} ${p.name}`.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         if (!user) return;
         setLoading(true);
@@ -198,20 +212,17 @@ export function AddEventForm({ event }: { event?: any }) {
             batch.set(eventRef, eventData, { merge: true });
 
             // Manage Attendance Records
-            // 1. Fetch existing records to either update them or know what to create
             const qExisting = query(collection(db, "attendanceRecords"), where("eventId", "==", eventRef.id));
             const existingSnap = await getDocs(qExisting);
-            const existingRecordsMap: Record<string, string> = {}; // playerId -> docId
+            const existingRecordsMap: Record<string, string> = {}; 
             existingSnap.docs.forEach(d => existingRecordsMap[d.data().playerId] = d.id);
 
             players.forEach(p => {
                 const status = attendance[p.id] || "NR";
                 if (existingRecordsMap[p.id]) {
-                    // Update existing
                     const recRef = doc(db, "attendanceRecords", existingRecordsMap[p.id]);
                     batch.update(recRef, { status, date: combinedDate, category: values.category });
                 } else {
-                    // Create new
                     const recRef = doc(collection(db, "attendanceRecords"));
                     batch.set(recRef, {
                         eventId: eventRef.id,
@@ -389,6 +400,40 @@ export function AddEventForm({ event }: { event?: any }) {
                                     </Badge>
                                 </div>
 
+                                {players.length > 0 && (
+                                    <div className="p-4 bg-white/5 border-b border-white/5 flex flex-col gap-4">
+                                        <div className="relative">
+                                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
+                                            <Input 
+                                                placeholder="Rechercher un joueur..." 
+                                                value={searchQuery}
+                                                onChange={(e) => setSearchQuery(e.target.value)}
+                                                className="h-9 pl-9 bg-[#0B1220] border-white/5 text-[10px] font-bold"
+                                            />
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <Button 
+                                                type="button" 
+                                                variant="ghost" 
+                                                size="sm" 
+                                                onClick={() => handleBulkStatusChange('P')}
+                                                className="flex-1 h-8 text-[9px] font-black uppercase text-emerald-500 bg-emerald-500/5 hover:bg-emerald-500/10 rounded-xl"
+                                            >
+                                                <CheckCircle2 className="h-3 w-3 mr-1" /> TOUT PRÉSENT
+                                            </Button>
+                                            <Button 
+                                                type="button" 
+                                                variant="ghost" 
+                                                size="sm" 
+                                                onClick={() => handleBulkStatusChange('A')}
+                                                className="flex-1 h-8 text-[9px] font-black uppercase text-red-500 bg-red-500/5 hover:bg-red-500/10 rounded-xl"
+                                            >
+                                                <XCircle className="h-3 w-3 mr-1" /> TOUT ABSENT
+                                            </Button>
+                                        </div>
+                                    </div>
+                                )}
+
                                 {loadingPlayers ? (
                                     <div className="flex-1 flex flex-col items-center justify-center p-20">
                                         <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
@@ -401,7 +446,7 @@ export function AddEventForm({ event }: { event?: any }) {
                                     </div>
                                 ) : (
                                     <div className="flex-1 overflow-y-auto p-4 space-y-3 max-h-[600px] scrollbar-premium">
-                                        {players.map((player) => (
+                                        {filteredPlayers.map((player) => (
                                             <div key={player.id} className="bg-[#0B1220] p-4 rounded-2xl border border-white/5 flex items-center justify-between transition-all hover:border-primary/20">
                                                 <div className="flex items-center gap-4">
                                                     <Avatar className="h-10 w-10 border-2 border-white/5">
