@@ -28,6 +28,16 @@ import {
     DropdownMenuLabel, 
     DropdownMenuSeparator 
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { db, auth } from "@/lib/firebase";
 import { collection, query, where, onSnapshot, doc, deleteDoc, getDocs } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
@@ -52,6 +62,7 @@ export default function FamiliesPage() {
     const [playersCountMap, setPlayersCountMap] = useState<Record<string, number>>({});
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
+    const [guardianToDelete, setGuardianToDelete] = useState<Guardian | null>(null);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -87,6 +98,18 @@ export default function FamiliesPage() {
             g.cin.toLowerCase().includes(searchTerm.toLowerCase())
         );
     }, [guardians, searchTerm]);
+
+    const handleDelete = async () => {
+        if (!guardianToDelete) return;
+        try {
+            await deleteDoc(doc(db, "guardians", guardianToDelete.id));
+            toast({ title: "Dossier familial supprimé" });
+        } catch (e) {
+            toast({ variant: "destructive", title: "Erreur lors de la suppression" });
+        } finally {
+            setGuardianToDelete(null);
+        }
+    };
 
     if (loading) return (
         <div className="flex flex-col items-center justify-center min-h-[500px]">
@@ -126,8 +149,24 @@ export default function FamiliesPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredGuardians.length > 0 ? filteredGuardians.map((g) => (
-                    <Link key={g.id} href={`/dashboard/families/${g.id}`}>
-                        <div className="bg-[#111C2E] p-8 rounded-[40px] border border-white/5 hover:border-[#B8F34A]/30 transition-all group shadow-xl relative overflow-hidden">
+                    <Link key={g.id} href={`/dashboard/families/${g.id}`} className="relative group">
+                        <div className="bg-[#111C2E] p-8 rounded-[40px] border border-white/5 hover:border-[#B8F34A]/30 transition-all shadow-xl relative overflow-hidden h-full">
+                            {/* Actions Overlay */}
+                            <div className="absolute top-6 right-6 z-20 flex gap-2">
+                                <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-10 w-10 rounded-xl bg-white/5 hover:bg-red-500/10 text-slate-500 hover:text-red-500 transition-all border border-white/5"
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        setGuardianToDelete(g);
+                                    }}
+                                >
+                                    <Trash2 className="h-5 w-5" />
+                                </Button>
+                            </div>
+
                             <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
                                 <Home className="h-24 w-24 text-white" />
                             </div>
@@ -194,6 +233,28 @@ export default function FamiliesPage() {
                     </div>
                 )}
             </div>
+
+            <AlertDialog open={!!guardianToDelete} onOpenChange={(o) => !o && setGuardianToDelete(null)}>
+                <AlertDialogContent className="rounded-[40px] border-none shadow-2xl p-10 bg-[#111C2E]">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className="text-3xl font-black uppercase tracking-tighter italic text-red-600">Confirmation de Suppression</AlertDialogTitle>
+                        <AlertDialogDescription className="text-slate-400 font-bold text-base mt-4">
+                            Voulez-vous vraiment supprimer le tuteur <span className="text-white font-black">{guardianToDelete?.firstName} {guardianToDelete?.lastName}</span> ? 
+                            <br /><br />
+                            <span className="text-red-400/80 text-xs italic">Note : Cela ne supprimera pas les dossiers des enfants, mais ils ne seront plus liés à ce tuteur.</span>
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="mt-10 gap-4">
+                        <AlertDialogCancel className="h-14 rounded-2xl px-8 font-black uppercase tracking-widest text-[10px] bg-white/5 text-white border-none hover:bg-white/10">Annuler</AlertDialogCancel>
+                        <AlertDialogAction 
+                            onClick={handleDelete}
+                            className="bg-red-600 hover:bg-red-700 text-white h-14 rounded-2xl px-10 font-black uppercase tracking-widest text-[10px] border-none shadow-xl shadow-red-500/20"
+                        >
+                            Confirmer la suppression
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }
