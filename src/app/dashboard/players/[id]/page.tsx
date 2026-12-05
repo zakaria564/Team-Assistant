@@ -244,8 +244,8 @@ export default function PlayerDetailPage({ params }: PageProps) {
                                 <div className="h-full w-full flex items-center justify-center text-6xl font-black text-slate-800">{player.name.charAt(0)}</div>
                             )}
                         </div>
-                        {/* Numéro de maillot amélioré pour une meilleure visibilité */}
-                        <div className="absolute -bottom-4 -right-4 bg-[#0B1220] text-white h-20 w-20 rounded-[32px] flex items-center justify-center font-black text-4xl italic shadow-2xl border-4 border-primary z-10 scale-110 md:scale-100">
+                        {/* Numéro de maillot optimisé pour lisibilité maximale */}
+                        <div className="absolute -bottom-4 -right-4 bg-primary text-[#0B1220] h-20 w-20 rounded-[32px] flex items-center justify-center font-black text-4xl italic shadow-2xl border-4 border-[#111C2E] z-20 scale-110 md:scale-100">
                             #{player.number || '--'}
                         </div>
                     </div>
@@ -367,9 +367,55 @@ export default function PlayerDetailPage({ params }: PageProps) {
                             </div>
                         </div>
                     </div>
-                    {/* ... (Existing payment table) */}
                 </TabsContent>
-                {/* ... (Other existing tabs) */}
+
+                <TabsContent value="civil" className="space-y-6 outline-none">
+                    <div className="grid sm:grid-cols-2 gap-6">
+                        <DetailItem icon={User} label="Nom et Prénom" value={`${player.firstName} ${player.name}`} />
+                        <DetailItem icon={Cake} label="Date de naissance" value={player.birthDate} />
+                        <DetailItem icon={MapPin} label="Lieu de naissance" value={player.birthPlace} />
+                        <DetailItem icon={Flag} label="Nationalité" value={player.nationality} />
+                        <DetailItem icon={Fingerprint} label="CIN / ID" value={player.cin} />
+                        <DetailItem icon={Globe} label="Ville" value={player.city} />
+                        <DetailItem icon={Home} label="Adresse Résidentielle" value={player.address} />
+                        <DetailItem icon={Mail} label="Email Personnel" value={player.email} />
+                        <DetailItem icon={Phone} label="Téléphone Personnel" value={player.phone} />
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="medical" className="space-y-6 outline-none">
+                    <div className="grid sm:grid-cols-3 gap-6">
+                        <DetailItem icon={HeartPulse} label="Groupe Sanguin" value={player.bloodGroup} variant="medical" />
+                        <DetailItem icon={Ruler} label="Taille (cm)" value={player.heightCm} variant="medical" />
+                        <DetailItem icon={Weight} label="Poids (kg)" value={player.weightKg} variant="medical" />
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-6">
+                        <DetailItem icon={ShieldAlert} label="Allergies" value={player.allergies || 'Aucune'} variant="medical" />
+                        <DetailItem icon={Stethoscope} label="Notes Médicales" value={player.medicalNotes || 'RAS'} variant="medical" />
+                        <DetailItem icon={User} label="Contact d'Urgence" value={player.emergencyContact} variant="medical" />
+                        <DetailItem icon={Phone} label="Tél. Urgence" value={player.emergencyPhone} variant="medical" />
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="legal" className="space-y-6 outline-none">
+                    {guardian ? (
+                        <div className="grid sm:grid-cols-2 gap-6">
+                            <DetailItem icon={User} label="Nom du Tuteur" value={`${guardian.firstName} ${guardian.lastName}`} />
+                            <DetailItem icon={VenetianMask} label="Lien de parenté" value={player.tutorRelation} />
+                            <DetailItem icon={Phone} label="Téléphone Tuteur" value={guardian.phone} />
+                            <DetailItem icon={MessageSquare} label="WhatsApp" value={guardian.whatsapp || 'Non renseigné'} />
+                            <DetailItem icon={Fingerprint} label="CIN Tuteur" value={guardian.cin} />
+                            <DetailItem icon={Mail} label="Email Tuteur" value={guardian.email || 'Non renseigné'} />
+                            <div className="sm:col-span-2">
+                                <DetailItem icon={MapPin} label="Adresse Tuteur" value={guardian.address || 'Non renseigné'} />
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="py-20 text-center bg-white/5 rounded-[40px] border-2 border-dashed border-white/5">
+                            <p className="text-slate-500 font-bold italic">Aucune information tuteur liée.</p>
+                        </div>
+                    )}
+                </TabsContent>
             </Tabs>
         </div>
       </div>
