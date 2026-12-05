@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, useCallback } from "react";
-import { Loader2, Calendar as CalendarIcon, Trophy, MapPin, Users, CheckSquare, Flag, Info } from "lucide-react";
+import { Loader2, Calendar as CalendarIcon, Trophy, MapPin, Users, CheckSquare, Flag, Info, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
