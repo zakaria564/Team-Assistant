@@ -156,10 +156,6 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                         {/* Titre Principal Restructuré */}
                         <main className="flex-grow flex flex-col items-center text-center w-full">
                             <div className="space-y-2 mb-6">
-                                <p className="text-xl font-bold italic text-slate-500 uppercase tracking-[0.3em] mb-2">
-                                    {isFemale ? 'Le club félicite Madame' : 'Le club félicite Monsieur'}
-                                </p>
-                                
                                 {/* GRAND TITRE : DIPLÔME */}
                                 <h2 className="text-8xl font-black uppercase tracking-[0.1em] text-[#0B1220] drop-shadow-xl" style={{ textShadow: '4px 4px 0px rgba(212, 175, 55, 0.1)' }}>
                                     DIPLÔME
@@ -192,6 +188,9 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
 
                                 <div className="text-left space-y-4">
                                     <div className="space-y-1">
+                                        <p className="text-sm font-black italic text-slate-500 uppercase tracking-[0.2em] mb-1">
+                                            {isFemale ? 'Le club félicite Madame' : 'Le club félicite Monsieur'}
+                                        </p>
                                         <p className="text-xl font-medium text-[#D4AF37] uppercase tracking-widest">Décerné à l'athlète :</p>
                                         <h3 className="text-6xl font-black uppercase tracking-tight text-[#0B1220] italic">{player.firstName} {player.name}</h3>
                                     </div>
