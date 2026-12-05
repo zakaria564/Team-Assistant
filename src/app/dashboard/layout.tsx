@@ -47,6 +47,7 @@ export default function DashboardAppLayout({
   const [user] = useAuthState(auth);
   const router = useRouter();
   const [clubName, setClubName] = useState("VOTRE CLUB FC");
+  const [clubLogo, setClubLogo] = useState<string | null>(null);
   const [adminName, setAdminName] = useState("Administrateur");
   const [userPhoto, setUserPhoto] = useState<string | null>(null);
   const pathname = usePathname();
@@ -57,6 +58,7 @@ export default function DashboardAppLayout({
       if (docSnap.exists()) {
         const data = docSnap.data();
         setClubName(data.clubName?.toUpperCase() || "VOTRE CLUB FC");
+        setClubLogo(data.logoUrl || null);
         setAdminName(user.displayName || "Administrateur");
         setUserPhoto(data.adminPhotoUrl || null);
       }
@@ -75,14 +77,18 @@ export default function DashboardAppLayout({
       <aside className="hidden md:flex flex-col w-[280px] bg-[#101B2B] border-r border-white/5 z-30">
         <div className="p-8 pb-4">
           <Link href="/dashboard" className="flex items-center gap-4">
-            <div className="h-12 w-12 bg-[#B8F34A]/10 rounded-xl flex items-center justify-center border-2 border-[#B8F34A]/30">
-              <span className="text-[#B8F34A] font-black text-sm italic">TMFC</span>
+            <div className="h-12 w-12 bg-[#B8F34A]/10 rounded-xl flex items-center justify-center border-2 border-[#B8F34A]/30 overflow-hidden shadow-lg">
+              {clubLogo ? (
+                <img src={clubLogo} alt="Club Logo" className="h-full w-full object-contain p-1" />
+              ) : (
+                <span className="text-[#B8F34A] font-black text-sm italic">TMFC</span>
+              )}
             </div>
             <div className="flex flex-col">
-              <span className="font-black uppercase tracking-tighter text-white text-base leading-none">
-                TEAM MANAGER
+              <span className="font-black uppercase tracking-tighter text-white text-sm leading-none truncate max-w-[150px]">
+                {clubName}
               </span>
-              <span className="text-[#B8F34A] text-[10px] font-black uppercase tracking-[0.2em] leading-none mt-1">PRO</span>
+              <span className="text-[#B8F34A] text-[10px] font-black uppercase tracking-[0.2em] leading-none mt-1">PRO MANAGER</span>
             </div>
           </Link>
         </div>
@@ -102,7 +108,7 @@ export default function DashboardAppLayout({
                         </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
-                        <p className="text-[9px] font-black text-[#64748B] uppercase tracking-widest leading-none mb-1">CLUB {clubName}</p>
+                        <p className="text-[9px] font-black text-[#64748B] uppercase tracking-widest leading-none mb-1">ACCÈS ADMIN</p>
                         <p className="text-xs font-black text-white truncate uppercase tracking-tight">{adminName}</p>
                     </div>
                 </div>
@@ -132,10 +138,14 @@ export default function DashboardAppLayout({
               <SheetContent side="left" className="p-0 w-[280px] bg-[#101B2B] border-none">
                  <div className="p-8">
                     <Link href="/dashboard" className="flex items-center gap-4">
-                        <div className="h-10 w-10 bg-[#B8F34A] rounded-lg flex items-center justify-center">
-                            <span className="text-[#101B2B] font-black text-xs">TM</span>
+                        <div className="h-10 w-10 bg-primary/10 rounded-lg flex items-center justify-center border border-primary/30 overflow-hidden">
+                            {clubLogo ? (
+                                <img src={clubLogo} alt="Logo" className="h-full w-full object-contain p-1" />
+                            ) : (
+                                <span className="text-[#B8F34A] font-black text-xs">TM</span>
+                            )}
                         </div>
-                        <span className="font-black uppercase tracking-tighter text-white">Team Manager</span>
+                        <span className="font-black uppercase tracking-tighter text-white text-sm">{clubName}</span>
                     </Link>
                  </div>
                  <SidebarNav onLinkClick={() => {}} />
@@ -143,10 +153,10 @@ export default function DashboardAppLayout({
             </Sheet>
             
             <div className="hidden lg:flex flex-col">
-                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#64748B] leading-none mb-1">TABLEAU DE BORD</span>
+                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#64748B] leading-none mb-1">SYSTÈME DE GESTION</span>
                 <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#B8F34A]">
                     <ChevronRight className="h-3 w-3" />
-                    <span className="italic">PILOTAGE</span>
+                    <span className="italic">PILOTAGE UNITÉ {clubName}</span>
                 </div>
             </div>
           </div>
