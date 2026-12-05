@@ -149,81 +149,83 @@ export default function FamiliesPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredGuardians.length > 0 ? filteredGuardians.map((g) => (
-                    <Link key={g.id} href={`/dashboard/families/${g.id}`} className="relative group">
-                        <div className="bg-[#111C2E] p-8 rounded-[40px] border border-white/5 hover:border-[#B8F34A]/30 transition-all shadow-xl relative overflow-hidden h-full">
-                            {/* Actions Overlay */}
-                            <div className="absolute top-6 right-6 z-20 flex gap-2">
-                                <Button 
-                                    variant="ghost" 
-                                    size="icon" 
-                                    className="h-10 w-10 rounded-xl bg-white/5 hover:bg-red-500/10 text-slate-500 hover:text-red-500 transition-all border border-white/5"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        setGuardianToDelete(g);
-                                    }}
-                                >
-                                    <Trash2 className="h-5 w-5" />
-                                </Button>
-                            </div>
+                    <div key={g.id} className="relative group">
+                        <Link href={`/dashboard/families/${g.id}`} className="block h-full">
+                            <div className="bg-[#111C2E] p-8 rounded-[40px] border border-white/5 hover:border-[#B8F34A]/30 transition-all shadow-xl relative overflow-hidden h-full">
+                                <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
+                                    <Home className="h-24 w-24 text-white" />
+                                </div>
+                                
+                                <div className="flex items-center gap-6 mb-8">
+                                    <Avatar className="h-16 w-16 border-4 border-white/5 shadow-2xl">
+                                        <AvatarFallback className="bg-primary/10 text-primary font-black text-xl italic">
+                                            {g.lastName.charAt(0)}
+                                        </AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                        <h3 className="text-xl font-black uppercase tracking-tighter italic text-white leading-none mb-1 group-hover:text-primary transition-colors">
+                                            {g.firstName} {g.lastName}
+                                        </h3>
+                                        <div className="flex items-center gap-2">
+                                            <Badge className="bg-white/5 text-slate-400 border-none text-[8px] font-black uppercase px-2 h-5">
+                                                TUTEUR RÉFÉRENT
+                                            </Badge>
+                                        </div>
+                                    </div>
+                                </div>
 
-                            <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
-                                <Home className="h-24 w-24 text-white" />
-                            </div>
-                            
-                            <div className="flex items-center gap-6 mb-8">
-                                <Avatar className="h-16 w-16 border-4 border-white/5 shadow-2xl">
-                                    <AvatarFallback className="bg-primary/10 text-primary font-black text-xl italic">
-                                        {g.lastName.charAt(0)}
-                                    </AvatarFallback>
-                                </Avatar>
-                                <div>
-                                    <h3 className="text-xl font-black uppercase tracking-tighter italic text-white leading-none mb-1 group-hover:text-primary transition-colors">
-                                        {g.firstName} {g.lastName}
-                                    </h3>
-                                    <div className="flex items-center gap-2">
-                                        <Badge className="bg-white/5 text-slate-400 border-none text-[8px] font-black uppercase px-2 h-5">
-                                            TUTEUR RÉFÉRENT
-                                        </Badge>
+                                <div className="space-y-4">
+                                    <div className="flex items-center gap-3 text-slate-400">
+                                        <div className="h-8 w-8 rounded-xl bg-white/5 flex items-center justify-center text-primary">
+                                            <Users className="h-4 w-4" />
+                                        </div>
+                                        <span className="text-xs font-bold uppercase tracking-widest">
+                                            {playersCountMap[g.id] || 0} Enfant(s) inscrit(s)
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-3 text-slate-400">
+                                        <div className="h-8 w-8 rounded-xl bg-white/5 flex items-center justify-center">
+                                            <Phone className="h-4 w-4" />
+                                        </div>
+                                        <span className="text-xs font-mono font-bold tracking-tighter">
+                                            {g.phone}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-3 text-slate-400">
+                                        <div className="h-8 w-8 rounded-xl bg-white/5 flex items-center justify-center">
+                                            <Fingerprint className="h-4 w-4" />
+                                        </div>
+                                        <span className="text-[10px] font-black uppercase tracking-widest">
+                                            CIN : {g.cin}
+                                        </span>
                                     </div>
                                 </div>
-                            </div>
 
-                            <div className="space-y-4">
-                                <div className="flex items-center gap-3 text-slate-400">
-                                    <div className="h-8 w-8 rounded-xl bg-white/5 flex items-center justify-center text-primary">
-                                        <Users className="h-4 w-4" />
+                                <div className="mt-8 pt-6 border-t border-white/5 flex items-center justify-between">
+                                    <span className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-500">VOIR LE DOSSIER</span>
+                                    <div className="h-10 w-10 rounded-2xl bg-white/5 flex items-center justify-center text-slate-500 group-hover:bg-primary group-hover:text-[#0B1220] transition-all">
+                                        <ChevronRight className="h-5 w-5" />
                                     </div>
-                                    <span className="text-xs font-bold uppercase tracking-widest">
-                                        {playersCountMap[g.id] || 0} Enfant(s) inscrit(s)
-                                    </span>
-                                </div>
-                                <div className="flex items-center gap-3 text-slate-400">
-                                    <div className="h-8 w-8 rounded-xl bg-white/5 flex items-center justify-center">
-                                        <Phone className="h-4 w-4" />
-                                    </div>
-                                    <span className="text-xs font-mono font-bold tracking-tighter">
-                                        {g.phone}
-                                    </span>
-                                </div>
-                                <div className="flex items-center gap-3 text-slate-400">
-                                    <div className="h-8 w-8 rounded-xl bg-white/5 flex items-center justify-center">
-                                        <Fingerprint className="h-4 w-4" />
-                                    </div>
-                                    <span className="text-[10px] font-black uppercase tracking-widest">
-                                        CIN : {g.cin}
-                                    </span>
                                 </div>
                             </div>
-
-                            <div className="mt-8 pt-6 border-t border-white/5 flex items-center justify-between">
-                                <span className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-500">VOIR LE DOSSIER</span>
-                                <div className="h-10 w-10 rounded-2xl bg-white/5 flex items-center justify-center text-slate-500 group-hover:bg-primary group-hover:text-[#0B1220] transition-all">
-                                    <ChevronRight className="h-5 w-5" />
-                                </div>
-                            </div>
+                        </Link>
+                        
+                        {/* Bouton supprimer positionné au dessus du lien */}
+                        <div className="absolute top-6 right-6 z-30">
+                            <Button 
+                                variant="destructive" 
+                                size="icon" 
+                                className="h-10 w-10 rounded-xl shadow-lg border-2 border-white/10 hover:scale-110 transition-transform"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setGuardianToDelete(g);
+                                }}
+                            >
+                                <Trash2 className="h-5 w-5" />
+                            </Button>
                         </div>
-                    </Link>
+                    </div>
                 )) : (
                     <div className="col-span-full py-32 text-center opacity-20">
                         <Home className="h-24 w-24 mx-auto mb-6 text-white" />
