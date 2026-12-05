@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from "react";
@@ -23,7 +22,7 @@ export function RegistrationConfirmationStep({ playerData, financialData, onBack
 
     return (
         <div className="space-y-10 max-w-4xl mx-auto">
-            <Card className="border-none shadow-2xl bg-[#111C2E] rounded-[48px] overflow-hidden relative">
+            <Card className="border-none shadow-2xl bg-[#111C2E] rounded-[48px] overflow-visible relative">
                 <div className="absolute top-0 right-0 p-12 opacity-5">
                     <ShieldCheck className="h-64 w-64 text-primary" />
                 </div>
@@ -38,7 +37,7 @@ export function RegistrationConfirmationStep({ playerData, financialData, onBack
                                     <div className="h-full w-full flex items-center justify-center text-4xl font-black text-slate-800">{playerData.name.charAt(0)}</div>
                                 )}
                             </div>
-                            <div className="absolute -bottom-4 -right-4 bg-primary text-[#0B1220] h-12 w-12 rounded-2xl flex items-center justify-center font-black text-xl italic shadow-2xl">
+                            <div className="absolute -bottom-4 -right-4 bg-primary text-[#0B1220] h-12 w-12 rounded-full flex items-center justify-center font-black text-xl italic shadow-2xl border-4 border-[#111C2E]">
                                 #{playerData.number || '--'}
                             </div>
                         </div>

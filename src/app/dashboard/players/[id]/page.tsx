@@ -64,16 +64,6 @@ type PageProps = {
   params: Promise<{ id: string }>;
 };
 
-const DOCUMENT_CATEGORIES = [
-    "Identité",
-    "Administratif",
-    "Médical",
-    "Inscription",
-    "Autorisations",
-    "Photos",
-    "Autres"
-];
-
 const STATUSES_META: Record<string, any> = {
     'P': { label: 'Présent', color: 'bg-emerald-500/10 text-emerald-500' },
     'A': { label: 'Absent', color: 'bg-red-500/10 text-red-500' },
@@ -235,7 +225,7 @@ export default function PlayerDetailPage({ params }: PageProps) {
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">
         <div className="lg:col-span-1 space-y-6">
-            <Card className="border-none shadow-2xl overflow-hidden rounded-[48px] bg-[#111C2E]">
+            <Card className="border-none shadow-2xl rounded-[48px] bg-[#111C2E] overflow-visible">
                 <CardContent className="pt-12 flex flex-col items-center gap-8">
                     <div className="relative">
                         <div className="h-56 w-56 border-8 border-[#17263A] rounded-[56px] overflow-hidden bg-[#0B1220] shadow-2xl">
@@ -245,7 +235,7 @@ export default function PlayerDetailPage({ params }: PageProps) {
                                 <div className="h-full w-full flex items-center justify-center text-6xl font-black text-slate-800">{player.name.charAt(0)}</div>
                             )}
                         </div>
-                        <div className="absolute -bottom-4 -right-4 bg-primary text-[#0B1220] h-20 w-20 rounded-[32px] flex items-center justify-center font-black text-4xl italic shadow-2xl border-4 border-[#111C2E] z-20 scale-110 md:scale-100">
+                        <div className="absolute -bottom-4 -right-4 bg-primary text-[#0B1220] h-20 w-20 rounded-full flex items-center justify-center font-black text-4xl italic shadow-2xl border-8 border-[#111C2E] z-20 scale-110 md:scale-100">
                             #{player.number || '--'}
                         </div>
                     </div>
@@ -375,7 +365,7 @@ export default function PlayerDetailPage({ params }: PageProps) {
                         <DetailItem icon={Cake} label="Date de naissance" value={player.birthDate} />
                         <DetailItem icon={MapPin} label="Lieu de naissance" value={player.birthPlace} />
                         <DetailItem icon={Flag} label="Nationalité" value={player.nationality} />
-                        <DetailItem icon={Fingerprint} label="CIN / ID" value={player.cin} />
+                        <DetailItem icon={Fingerprint} label="N° CIN / ID" value={player.cin} />
                         <DetailItem icon={Globe} label="Ville" value={player.city} />
                         <DetailItem icon={Home} label="Adresse Résidentielle" value={player.address} />
                         <DetailItem icon={Mail} label="Email Personnel" value={player.email} />
