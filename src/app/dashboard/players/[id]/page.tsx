@@ -71,6 +71,34 @@ const STATUSES_META: Record<string, any> = {
     'R': { label: 'Retard', color: 'bg-orange-500/10 text-orange-500' }
 };
 
+const DOCUMENT_CATEGORIES = [
+    "Identité (CIN/Passeport)",
+    "Certificat Médical",
+    "Attestation d'Assurance",
+    "Photo d'identité",
+    "Contrat / Engagement",
+    "Autorisation Parentale",
+    "Autre"
+];
+
+const compressImage = (dataUrl: string, maxSize: number = 800): Promise<string> => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.src = dataUrl;
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let width = img.width;
+      let height = img.height;
+      if (width > height) { if (width > maxSize) { height *= maxSize / width; width = maxSize; } }
+      else { if (height > maxSize) { width *= maxSize / height; height = maxSize; } }
+      canvas.width = width; canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx?.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', 0.8));
+    };
+  });
+};
+
 const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { icon: any, label: string, value?: string | number, href?: string, variant?: "default" | "medical" }) => (
   <div className={cn(
     "flex items-start gap-4 p-5 rounded-3xl border border-white/5 transition-all group",
@@ -110,9 +138,8 @@ export default function PlayerDetailPage({ params }: PageProps) {
   const [loading, setLoading] = useState(true);
   
   const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [selectedDocCategory, setSelectedDocCategory] = useState("Identité");
+  const [selectedDocCategory, setSelectedDocCategory] = useState("Identité (CIN/Passeport)");
 
   useEffect(() => {
     if (!playerId || loadingUser) return;
@@ -189,6 +216,51 @@ export default function PlayerDetailPage({ params }: PageProps) {
       const rate = Math.round(((present + late) / total) * 100);
       return { present, absent, justified, late, rate };
   }, [attendanceRecords]);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file || !user || !player) return;
+
+      setUploading(true);
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+          try {
+              const base64Data = event.target?.result as string;
+              let finalUrl = base64Data;
+              
+              if (file.type.startsWith('image/')) {
+                  finalUrl = await compressImage(base64Data);
+              }
+
+              await addDoc(collection(db, "playerDocuments"), {
+                  playerId: player.id,
+                  userId: user.uid,
+                  name: file.name,
+                  category: selectedDocCategory,
+                  url: finalUrl,
+                  type: file.type,
+                  createdAt: serverTimestamp()
+              });
+
+              toast({ title: "Document ajouté", description: "Le fichier a été enregistré dans le dossier du joueur." });
+          } catch (error) {
+              console.error(error);
+              toast({ variant: "destructive", title: "Erreur lors de l'importation" });
+          } finally {
+              setUploading(false);
+          }
+      };
+      reader.readAsDataURL(file);
+  };
+
+  const handleDeleteDoc = async (docId: string) => {
+      try {
+          await deleteDoc(doc(db, "playerDocuments", docId));
+          toast({ title: "Document supprimé" });
+      } catch (error) {
+          toast({ variant: "destructive", title: "Erreur technique" });
+      }
+  };
 
   if (loading || loadingUser) return (
     <div className="flex flex-col items-center justify-center py-40">
@@ -355,6 +427,104 @@ export default function PlayerDetailPage({ params }: PageProps) {
                                     </span>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="dossier" className="space-y-8 outline-none">
+                    <div className="flex flex-col md:flex-row gap-6">
+                        <div className="flex-1 bg-[#111C2E] p-8 rounded-[40px] border border-white/5 space-y-6 shadow-xl">
+                            <div className="flex items-center justify-between mb-2">
+                                <div className="flex items-center gap-3">
+                                    <Upload className="h-5 w-5 text-primary" />
+                                    <h3 className="text-sm font-black text-white uppercase tracking-widest">Nouveau Document</h3>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Catégorie</label>
+                                    <Select value={selectedDocCategory} onValueChange={setSelectedDocCategory}>
+                                        <SelectTrigger className="bg-[#0B1220] border-white/5 h-12 text-white font-bold">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent className="bg-[#111C2E] border-white/10 text-white">
+                                            {DOCUMENT_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="flex items-end">
+                                    <input type="file" ref={fileInputRef} className="hidden" accept="image/*,application/pdf" onChange={handleFileUpload} />
+                                    <Button 
+                                        onClick={() => fileInputRef.current?.click()} 
+                                        disabled={uploading}
+                                        className="w-full h-12 bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-xl font-black uppercase text-[10px] tracking-widest shadow-lg"
+                                    >
+                                        {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <><PlusCircle className="mr-2 h-4 w-4" /> IMPORTER FICHIER</>}
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="bg-[#111C2E] rounded-[40px] border border-white/5 overflow-hidden shadow-2xl">
+                        <div className="p-8 border-b border-white/5">
+                            <h3 className="text-xl font-black text-white uppercase italic tracking-tighter">Dossier Numérisé</h3>
+                        </div>
+                        <div className="p-2 space-y-1">
+                            {playerDocs.length === 0 ? (
+                                <div className="py-20 text-center opacity-20">
+                                    <FileText className="h-16 w-16 mx-auto mb-4 text-white" />
+                                    <p className="text-sm font-black uppercase tracking-widest text-white italic">Dossier vide</p>
+                                </div>
+                            ) : (
+                                playerDocs.map((doc) => (
+                                    <div key={doc.id} className="flex items-center justify-between p-6 rounded-[28px] hover:bg-white/5 transition-all group">
+                                        <div className="flex items-center gap-6">
+                                            <div className="h-12 w-12 rounded-2xl bg-white/5 flex items-center justify-center text-primary group-hover:bg-primary/20 transition-all">
+                                                <FileText className="h-6 w-6" />
+                                            </div>
+                                            <div>
+                                                <p className="text-sm font-black text-white uppercase italic tracking-tight truncate max-w-[200px]">{doc.name}</p>
+                                                <Badge className="bg-white/5 text-slate-500 border-none text-[8px] font-black uppercase px-2 mt-1">{doc.category}</Badge>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <Dialog>
+                                                <DialogTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-white/10 text-slate-400">
+                                                        <Eye className="h-5 w-5" />
+                                                    </Button>
+                                                </DialogTrigger>
+                                                <DialogContent className="max-w-3xl bg-[#111C2E] border-white/10">
+                                                    <DialogHeader><DialogTitle className="text-white uppercase italic">{doc.name}</DialogTitle></DialogHeader>
+                                                    <div className="mt-4 rounded-2xl overflow-hidden border border-white/5 flex justify-center bg-[#0B1220]">
+                                                        {doc.type?.startsWith('image/') ? (
+                                                            <img src={doc.url} alt={doc.name} className="max-w-full h-auto max-h-[70vh] object-contain" />
+                                                        ) : (
+                                                            <div className="p-20 text-center space-y-4">
+                                                                <FileText className="h-20 w-20 mx-auto text-primary" />
+                                                                <p className="text-white font-bold">Document PDF / Autre</p>
+                                                                <Button asChild><a href={doc.url} target="_blank">Télécharger pour voir</a></Button>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </DialogContent>
+                                            </Dialog>
+                                            <Button variant="ghost" size="icon" asChild className="h-10 w-10 rounded-xl hover:bg-white/10 text-slate-400">
+                                                <a href={doc.url} download={doc.name}><Download className="h-5 w-5" /></a>
+                                            </Button>
+                                            <Button 
+                                                variant="ghost" 
+                                                size="icon" 
+                                                onClick={() => handleDeleteDoc(doc.id)}
+                                                className="h-10 w-10 rounded-xl hover:bg-red-500/10 text-red-500"
+                                            >
+                                                <Trash2 className="h-5 w-5" />
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
                         </div>
                     </div>
                 </TabsContent>
