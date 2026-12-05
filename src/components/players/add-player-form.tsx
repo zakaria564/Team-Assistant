@@ -56,7 +56,11 @@ const playerStatuses = ["Actif", "Inactif", "Suspendu", "En attente"] as const;
 const genderOptions = ["Masculin", "Féminin"] as const;
 const feetOptions = ["Droit", "Gauche", "Les deux"] as const;
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "Inconnu"] as const;
-const playerCategories = ["U7", "U8", "U9", "U10", "U11", "U12", "U13", "U14", "U15", "U16", "U17", "U18", "U19", "Seniors", "Vétérans"];
+const playerCategories = [
+    "Seniors", "Seniors F", "U19", "U19 F", "U18", "U18 F", "U17", "U17 F", "U16", "U16 F", 
+    "U15", "U15 F", "U14", "U14 F", "U13", "U13 F", "U12", "U12 F", "U11", "U11 F", 
+    "U10", "U10 F", "U9", "U9 F", "U8", "U8 F", "U7", "U7 F", "U6", "U6 F", "Vétérans"
+];
 const playerPositions = [
     "Gardien de but", "Défenseur Central", "Arrière Latéral", "Milieu Défensif", 
     "Milieu Central", "Milieu Offensif", "Ailier", "Attaquant de pointe", "Avant-centre"

@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
@@ -31,7 +30,7 @@ import { cn } from "@/lib/utils";
 const PLAYER_CATEGORIES = [
     "Seniors", "Seniors F", "U19", "U19 F", "U18", "U18 F", "U17", "U17 F", "U16", "U16 F", 
     "U15", "U15 F", "U14", "U14 F", "U13", "U13 F", "U12", "U12 F", "U11", "U11 F", 
-    "U10", "U10 F", "U9", "U9 F", "U8", "U8 F", "U7", "U7 F"
+    "U10", "U10 F", "U9", "U9 F", "U8", "U8 F", "U7", "U7 F", "U6", "U6 F", "Vétérans"
 ];
 
 const ATTENDANCE_TYPES = ["Entraînement", "Match"];
