@@ -26,6 +26,7 @@ import { db, auth } from "@/lib/firebase";
 import { startOfDay } from "date-fns";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { PlayersByCategoryChart } from "@/components/dashboard/players-by-category-chart";
+import { useRouter } from "next/navigation";
 
 interface Player {
     id: string;
@@ -46,12 +47,14 @@ const formatAmount = (val: number) => {
 
 export default function Dashboard() {
   const [user, loadingUser] = useAuthState(auth);
+  const router = useRouter();
+  
   const [players, setPlayers] = useState<Player[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [coachesCount, setCoachesCount] = useState(0);
   const [upcomingEventsCount, setUpcomingEventsCount] = useState(0);
   
-  const [loading, setLoading] = useState(true);
+  const [loadingData, setLoadingData] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
 
@@ -59,38 +62,33 @@ export default function Dashboard() {
     setMounted(true);
   }, []);
 
-  // Effect to handle the end of initial loading state
+  // Redirection si non connecté après chargement de l'auth
   useEffect(() => {
-    if (!mounted || loadingUser) return;
-    
-    // If auth finished and no user, we stop loading
-    if (!user) {
-        setLoading(false);
-        return;
+    if (mounted && !loadingUser && !user) {
+      router.push("/login");
     }
-
-    // Otherwise, we wait for the first data to arrive from players
-    // This will be handled inside the players snapshot listener
-  }, [mounted, loadingUser, user]);
+  }, [mounted, loadingUser, user, router]);
 
   // Centralized Listeners
   useEffect(() => {
     if (!user || !mounted) return;
 
     setError(null);
+    let playersLoaded = false;
 
-    // 1. Players Listener (The primary data source that dictates the 'ready' state)
+    // 1. Players Listener
     const unsubPlayers = onSnapshot(
         query(collection(db, "players"), where("userId", "==", user.uid)), 
         (snap) => {
             const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as any));
             setPlayers(data);
-            setLoading(false); // Stop main loader as soon as core data (even empty) arrives
+            playersLoaded = true;
+            setLoadingData(false); // On libère l'UI dès que les joueurs (base de l'app) sont chargés
         },
         (err) => {
             console.error("Players error:", err);
             if (err.code === 'failed-precondition') setError("INDEX_REQUIRED");
-            setLoading(false);
+            setLoadingData(false);
         }
     );
 
@@ -126,11 +124,17 @@ export default function Dashboard() {
         (err) => console.error("Events error:", err)
     );
 
+    // Sécurité : si après 5 secondes rien n'est chargé, on force l'affichage (peut-être base vide)
+    const timeout = setTimeout(() => {
+      if (!playersLoaded) setLoadingData(false);
+    }, 5000);
+
     return () => {
         unsubPlayers();
         unsubPayments();
         unsubCoaches();
         unsubEvents();
+        clearTimeout(timeout);
     };
   }, [user, mounted]);
 
@@ -188,10 +192,10 @@ export default function Dashboard() {
     }));
   }, [players]);
 
-  if (!mounted || loadingUser || (loading && user)) return (
+  if (!mounted || loadingUser || (loadingData && user)) return (
     <div className="flex flex-col items-center justify-center min-h-[400px]">
         <Loader2 className="h-12 w-12 animate-spin text-[#B8F34A]" />
-        <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 animate-pulse">Calcul des statistiques en cours...</p>
+        <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 animate-pulse">Accès aux données sécurisées...</p>
     </div>
   );
 
@@ -212,7 +216,7 @@ export default function Dashboard() {
     <div className="space-y-12 animate-in fade-in duration-1000">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
           <div className="space-y-3">
-            <h1 className="text-6xl font-black text-white uppercase tracking-tighter leading-none italic">
+            <h1 className="text-5xl md:text-6xl font-black text-white uppercase tracking-tighter leading-none italic">
                 TABLEAU DE BORD
             </h1>
             <p className="text-[#64748B] font-bold text-sm flex items-center gap-3">
@@ -220,7 +224,7 @@ export default function Dashboard() {
                 PILOTAGE FINANCIER ET TECHNIQUE EN TEMPS RÉEL.
             </p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
               <Button asChild variant="outline" className="bg-[#111C2E] border-white/5 rounded-2xl h-14 px-8 font-black text-white text-[10px] tracking-widest uppercase hover:bg-[#17263A]">
                   <Link href="/dashboard/payments"><TrendingUp className="mr-3 h-5 w-5 text-emerald-400" /> COMPTABILITÉ</Link>
               </Button>
@@ -306,7 +310,7 @@ export default function Dashboard() {
               <div className="h-[250px] flex items-center justify-center border-2 border-white/5 rounded-3xl border-dashed">
                 <div className="text-center space-y-2">
                     <Calendar className="h-10 w-10 text-[#64748B] mx-auto mb-4" />
-                    <p className="text-[10px] font-black uppercase tracking-widest text-[#64748B] italic">{upcomingEventsCount} ÉVÉNEMENTS CETTE SEMAINE</p>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-[#64748B] italic">{upcomingEventsCount} ÉVÉNEMENTS À VENIR</p>
                     <Button asChild variant="link" className="text-primary text-[10px] font-black uppercase p-0 h-auto">
                         <Link href="/dashboard/events">Consulter le planning <ChevronRight className="h-3 w-3 ml-1" /></Link>
                     </Button>
