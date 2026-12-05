@@ -1,7 +1,7 @@
 // Import the functions you need from the SDKs you need
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
-import { initializeFirestore } from "firebase/firestore";
+import { getFirestore, initializeFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 
 // Your web app's Firebase configuration
@@ -18,11 +18,20 @@ const firebaseConfig = {
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 const auth = getAuth(app);
 
-// Fix for "Could not reach Cloud Firestore backend"
-// Switching to long polling to avoid stream issues in proxy/cloud environments
-const db = initializeFirestore(app, {
-  experimentalForceLongPolling: true,
-});
+/**
+ * Firestore Initialization
+ * We use experimentalForceLongPolling to prevent "unavailable" errors in cloud IDEs/proxies.
+ * We use a try/catch to avoid "Firestore has already been started" errors during HMR.
+ */
+let db: any;
+try {
+  db = initializeFirestore(app, {
+    experimentalForceLongPolling: true,
+  });
+} catch (e) {
+  // If already initialized, get the existing instance
+  db = getFirestore(app);
+}
 
 const storage = getStorage(app);
 
