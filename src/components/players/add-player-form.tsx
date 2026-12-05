@@ -540,7 +540,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                           <FormField control={form.control} name="bloodGroup" render={({ field }) => (
                             <FormItem>
                                 <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Groupe Sanguin</FormLabel>
-                                <Select onValueChange={field.onChange} value={field.value || "Inconnu"}><FormControl><SelectTrigger className="elite-input font-bold"><SelectValue /></SelectTrigger></FormControl><SelectContent>{bloodGroups.map(bg => <SelectItem key={cat} value={bg}>{bg}</SelectItem>)}</SelectContent></Select>
+                                <Select onValueChange={field.onChange} value={field.value || "Inconnu"}><FormControl><SelectTrigger className="elite-input font-bold"><SelectValue /></SelectTrigger></FormControl><SelectContent>{bloodGroups.map(bg => <SelectItem key={bg} value={bg}>{bg}</SelectItem>)}</SelectContent></Select>
                             </FormItem>
                           )} />
                           <FormField control={form.control} name="heightCm" render={({ field }) => (
