@@ -50,6 +50,7 @@ export default function AttendancePage() {
         setLoading(true);
         setError(null);
 
+        // Requête principale nécessitant l'index (userId, date DESC)
         const q = query(
             collection(db, "attendanceSheets"),
             where("userId", "==", user.uid),
@@ -64,7 +65,7 @@ export default function AttendancePage() {
         }, (err: any) => {
             console.error("Firestore Error (Attendance):", err);
             setLoading(false);
-            if (err.code === 'failed-precondition') {
+            if (err.code === 'failed-precondition' || err.message?.includes("requires an index")) {
                 setError("INDEX_REQUIRED");
             } else {
                 setError("Erreur lors de la récupération des registres.");
@@ -107,10 +108,10 @@ export default function AttendancePage() {
             <AlertTriangle className="h-16 w-16 text-orange-400" />
             <div className="space-y-2">
                 <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white">Indexation Firestore Nécessaire</h2>
-                <p className="text-slate-500 font-bold max-w-md">Firebase doit construire un index pour trier les registres de présence. Cliquez sur le lien dans votre console.</p>
+                <p className="text-slate-500 font-bold max-w-md">Firestore a besoin d'un index composite pour trier les registres par date pour votre compte. Le déploiement est automatique après modification du fichier de configuration.</p>
             </div>
             <Button onClick={() => fetchSheets()} className="bg-primary text-[#0B1220] font-black uppercase tracking-widest gap-3 h-14 px-10 rounded-2xl shadow-xl">
-                <RefreshCcw className="h-5 w-5" /> Réessayer
+                <RefreshCcw className="h-5 w-5" /> Vérifier à nouveau
             </Button>
         </div>
     );
