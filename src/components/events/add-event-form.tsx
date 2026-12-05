@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -9,23 +8,33 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { useState, useEffect } from "react";
-import { Loader2, Calendar as CalendarIcon, Trophy, MapPin } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { Loader2, Calendar as CalendarIcon, Trophy, MapPin, Users, CheckSquare, Flag, Info } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
-import { collection, addDoc, doc, updateDoc, getDoc, getDocs, query, where } from "firebase/firestore";
+import { collection, addDoc, doc, updateDoc, getDoc, getDocs, query, where, writeBatch, serverTimestamp } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { useAuthState } from "react-firebase-hooks/auth";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
 
 const eventTypes = ["Match de Championnat", "Match Amical", "Match de Coupe", "Tournoi", "Entraînement", "Stage", "Détection", "Réunion", "Événement Spécial"] as const;
 const eventStatuses = ["Prévu", "En cours", "Terminé", "Annulé", "Reporté"] as const;
 
-const playerCategories = [
+const PLAYER_CATEGORIES = [
     "Seniors", "Seniors F", "U19", "U19 F", "U18", "U18 F", "U17", "U17 F", "U16", "U16 F", 
     "U15", "U15 F", "U14", "U14 F", "U13", "U13 F", "U12", "U12 F", "U11", "U11 F", 
-    "U10", "U10 F", "U9", "U9 F", "U8", "U8 F", "U7", "U7 F", "U6", "U6 F", "Vétérans"
+    "U10", "U10 F", "U9", "U9 F", "U8", "U8 F", "U7", "U7 F", "Vétérans"
+];
+
+const ATTENDANCE_STATUSES = [
+    { code: 'P', label: 'Présent', activeColor: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' },
+    { code: 'A', label: 'Absent', activeColor: 'bg-red-500/10 text-red-500 border-red-500/20' },
+    { code: 'AJ', label: 'Justifié', activeColor: 'bg-blue-500/10 text-blue-500 border-blue-500/20' },
+    { code: 'R', label: 'Retard', activeColor: 'bg-orange-500/10 text-orange-500 border-orange-500/20' },
+    { code: 'NR', label: 'N/R', activeColor: 'bg-slate-500/10 text-slate-500 border-slate-500/20' }
 ];
 
 const formSchema = z.object({
@@ -45,6 +54,12 @@ export function AddEventForm({ event }: { event?: any }) {
     const [loading, setLoading] = useState(false);
     const [opponents, setOpponents] = useState<string[]>([]);
     const [clubName, setClubName] = useState("Votre Club");
+    
+    // Attendance State
+    const [players, setPlayers] = useState<any[]>([]);
+    const [attendance, setAttendance] = useState<Record<string, string>>({});
+    const [loadingPlayers, setLoadingPlayers] = useState(false);
+
     const router = useRouter();
     const isEditMode = !!event;
 
@@ -63,10 +78,12 @@ export function AddEventForm({ event }: { event?: any }) {
     });
 
     const watchType = form.watch("type");
+    const watchCategory = form.watch("category");
     const watchHome = form.watch("teamHome");
     const watchAway = form.watch("teamAway");
     const isMatch = watchType.includes("Match") || watchType.includes("Tournoi");
 
+    // Load initial data (Opponents & Club)
     useEffect(() => {
         const fetchInitial = async () => {
             if (!user) return;
@@ -80,20 +97,75 @@ export function AddEventForm({ event }: { event?: any }) {
         fetchInitial();
     }, [user]);
 
+    // Fill form if edit mode
     useEffect(() => {
         if(isEditMode && event) {
             form.reset({
                 type: event.type, 
                 category: event.category, 
                 status: event.status || "Prévu",
-                date: event.date ? format(new Date(event.date.seconds * 1000), "yyyy-MM-dd") : "",
-                time: event.date ? format(new Date(event.date.seconds * 1000), "HH:mm") : "",
+                date: event.date ? format(event.date, "yyyy-MM-dd") : "",
+                time: event.date ? format(event.date, "HH:mm") : "",
                 location: event.location || "", 
                 teamHome: event.teamHome || "", 
                 teamAway: event.teamAway || "",
             });
+            fetchExistingAttendance(event.id);
         }
     }, [event, isEditMode, form]);
+
+    // Fetch players and existing attendance when category changes
+    useEffect(() => {
+        if (!watchCategory || !user) {
+            setPlayers([]);
+            return;
+        }
+        
+        const fetchPlayers = async () => {
+            setLoadingPlayers(true);
+            try {
+                const q = query(
+                    collection(db, "players"),
+                    where("userId", "==", user.uid),
+                    where("category", "==", watchCategory),
+                    where("status", "==", "Actif")
+                );
+                const snap = await getDocs(q);
+                const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                setPlayers(data.sort((a,b) => a.name.localeCompare(b.name)));
+                
+                // Set default attendance status to NR (Non Renseigné) if not already loaded
+                if (!isEditMode) {
+                    const newMap: Record<string, string> = {};
+                    data.forEach(p => newMap[p.id] = "NR");
+                    setAttendance(newMap);
+                }
+            } catch (e) {
+                console.error(e);
+            } finally {
+                setLoadingPlayers(false);
+            }
+        };
+        fetchPlayers();
+    }, [watchCategory, user, isEditMode]);
+
+    const fetchExistingAttendance = async (eventId: string) => {
+        try {
+            const q = query(collection(db, "attendanceRecords"), where("eventId", "==", eventId));
+            const snap = await getDocs(q);
+            const map: Record<string, string> = {};
+            snap.docs.forEach(d => {
+                map[d.data().playerId] = d.data().status;
+            });
+            setAttendance(prev => ({ ...prev, ...map }));
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
+    const handleStatusChange = (playerId: string, status: string) => {
+        setAttendance(prev => ({ ...prev, [playerId]: status }));
+    };
 
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         if (!user) return;
@@ -103,177 +175,280 @@ export function AddEventForm({ event }: { event?: any }) {
             const combinedDate = new Date(values.date); 
             combinedDate.setHours(h, m, 0, 0);
             
-            const data: any = { 
+            const batch = writeBatch(db);
+            const eventRef = isEditMode ? doc(db, "events", event.id) : doc(collection(db, "events"));
+            
+            const eventData: any = { 
                 userId: user.uid, 
                 type: values.type, 
                 date: combinedDate, 
                 category: values.category, 
                 status: values.status, 
-                location: values.location || null 
+                location: values.location || null,
+                updatedAt: serverTimestamp()
             };
 
+            if (!isEditMode) eventData.createdAt = serverTimestamp();
             if (isMatch) { 
-                data.teamHome = values.teamHome || null; 
-                data.teamAway = values.teamAway || null; 
+                eventData.teamHome = values.teamHome || null; 
+                eventData.teamAway = values.teamAway || null; 
             }
 
-            if(isEditMode) await updateDoc(doc(db, "events", event.id), data);
-            else await addDoc(collection(db, "events"), data);
+            batch.set(eventRef, eventData, { merge: true });
+
+            // Manage Attendance Records
+            // 1. Fetch existing records to either update them or know what to create
+            const qExisting = query(collection(db, "attendanceRecords"), where("eventId", "==", eventRef.id));
+            const existingSnap = await getDocs(qExisting);
+            const existingRecordsMap: Record<string, string> = {}; // playerId -> docId
+            existingSnap.docs.forEach(d => existingRecordsMap[d.data().playerId] = d.id);
+
+            players.forEach(p => {
+                const status = attendance[p.id] || "NR";
+                if (existingRecordsMap[p.id]) {
+                    // Update existing
+                    const recRef = doc(db, "attendanceRecords", existingRecordsMap[p.id]);
+                    batch.update(recRef, { status, date: combinedDate, category: values.category });
+                } else {
+                    // Create new
+                    const recRef = doc(collection(db, "attendanceRecords"));
+                    batch.set(recRef, {
+                        eventId: eventRef.id,
+                        playerId: p.id,
+                        userId: user.uid,
+                        status,
+                        date: combinedDate,
+                        category: values.category,
+                        type: values.type,
+                        gender: p.gender || (values.category.includes('F') ? 'Féminin' : 'Masculin'),
+                    });
+                }
+            });
+
+            await batch.commit();
             
-            toast({ title: "Événement enregistré avec succès !" }); 
+            toast({ title: isEditMode ? "Événement modifié" : "Événement créé", description: "Les présences ont également été synchronisées." }); 
             router.push("/dashboard/events"); 
-            router.refresh();
         } catch (error) { 
-            toast({ variant: "destructive", title: "Erreur lors de l'enregistrement" }); 
+            console.error(error);
+            toast({ variant: "destructive", title: "Erreur technique" }); 
         } finally { setLoading(false); }
     }
     
     return (
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-w-2xl mx-auto">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <FormField control={form.control} name="type" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Nature de l'événement</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                                <FormControl>
-                                    <SelectTrigger className="bg-background border-slate-200 h-11">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {eventTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                        </FormItem>
-                    )} />
-                    <FormField control={form.control} name="status" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Statut actuel</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                                <FormControl>
-                                    <SelectTrigger className="bg-background border-slate-200 h-11">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {eventStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                        </FormItem>
-                    )} />
-                </div>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-10 max-w-5xl mx-auto">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                    {/* LEFT COLUMN: Event Details */}
+                    <div className="space-y-6">
+                        <div className="bg-[#111C2E] p-8 rounded-[32px] border border-white/5 space-y-6 shadow-xl">
+                            <h3 className="font-black text-primary uppercase text-[10px] tracking-widest flex items-center gap-3 italic">
+                                <CalendarIcon className="h-4 w-4" /> Informations Générales
+                            </h3>
+                            
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                <FormField control={form.control} name="type" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Nature</FormLabel>
+                                        <Select onValueChange={field.onChange} value={field.value}>
+                                            <FormControl>
+                                                <SelectTrigger className="bg-[#0B1220] border-white/5 h-11 text-white font-bold">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent className="bg-[#111C2E] border-white/10 text-white">
+                                                {eventTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </FormItem>
+                                )} />
+                                <FormField control={form.control} name="status" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Statut</FormLabel>
+                                        <Select onValueChange={field.onChange} value={field.value}>
+                                            <FormControl>
+                                                <SelectTrigger className="bg-[#0B1220] border-white/5 h-11 text-white font-bold">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                            </FormControl>
+                                            <SelectContent className="bg-[#111C2E] border-white/10 text-white">
+                                                {eventStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </FormItem>
+                                )} />
+                            </div>
 
-                {isMatch && (
-                    <div className="p-6 border-2 border-primary/10 rounded-2xl bg-primary/5 space-y-6 shadow-inner">
-                        <h3 className="font-black text-primary uppercase text-[10px] tracking-widest flex items-center gap-2">
-                            <Trophy className="h-4 w-4" /> Détails de la rencontre
-                        </h3>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                            <FormField control={form.control} name="teamHome" render={({ field }) => (
+                            <FormField control={form.control} name="category" render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Équipe Domicile</FormLabel>
-                                    <Select onValueChange={field.onChange} value={field.value || ''}>
+                                    <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Catégorie Concernée</FormLabel>
+                                    <Select onValueChange={field.onChange} value={field.value}>
                                         <FormControl>
-                                            <SelectTrigger className="bg-background border-slate-200 h-11 font-bold">
-                                                <SelectValue placeholder="Choisir..." />
+                                            <SelectTrigger className="bg-[#0B1220] border-white/5 h-11 text-white font-bold">
+                                                <SelectValue placeholder="Sélectionner..." />
                                             </SelectTrigger>
                                         </FormControl>
-                                        <SelectContent>
-                                            {watchAway !== clubName && <SelectItem value={clubName}>{clubName}</SelectItem>}
-                                            {opponents.filter(opp => opp !== watchAway).map(opp => <SelectItem key={opp} value={opp}>{opp}</SelectItem>)}
+                                        <SelectContent className="bg-[#111C2E] border-white/10 text-white">
+                                            {PLAYER_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
                                         </SelectContent>
                                     </Select>
+                                    <FormMessage />
                                 </FormItem>
                             )} />
-                            <FormField control={form.control} name="teamAway" render={({ field }) => (
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                <FormField control={form.control} name="date" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Date</FormLabel>
+                                        <Input type="date" {...field} className="bg-[#0B1220] border-white/5 h-11 text-white font-bold" />
+                                    </FormItem>
+                                )} />
+                                <FormField control={form.control} name="time" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Coup d'envoi</FormLabel>
+                                        <Input type="time" {...field} className="bg-[#0B1220] border-white/5 h-11 text-white font-bold" />
+                                    </FormItem>
+                                )} />
+                            </div>
+
+                            <FormField control={form.control} name="location" render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Équipe Extérieur</FormLabel>
-                                    <Select onValueChange={field.onChange} value={field.value || ''}>
-                                        <FormControl>
-                                            <SelectTrigger className="bg-background border-slate-200 h-11 font-bold">
-                                                <SelectValue placeholder="Choisir..." />
-                                            </SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                            {watchHome !== clubName && <SelectItem value={clubName}>{clubName}</SelectItem>}
-                                            {opponents.filter(opp => opp !== watchHome).map(opp => <SelectItem key={opp} value={opp}>{opp}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
+                                    <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Lieu / Stade</FormLabel>
+                                    <FormControl>
+                                        <div className="relative">
+                                            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                                            <Input {...field} placeholder="Ex: Stade Municipal" className="pl-10 bg-[#0B1220] border-white/5 h-11 text-white font-bold" />
+                                        </div>
+                                    </FormControl>
                                 </FormItem>
                             )} />
                         </div>
-                    </div>
-                )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <FormField control={form.control} name="category" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Catégorie concernée</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                                <FormControl>
-                                    <SelectTrigger className="bg-background border-slate-200 h-11">
-                                        <SelectValue placeholder="Sélectionner un groupe..." />
-                                    </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                    {playerCategories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                        </FormItem>
-                    )} />
-                    <FormField control={form.control} name="location" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Lieu / Stade</FormLabel>
-                            <FormControl>
-                                <div className="relative">
-                                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                    <Input {...field} placeholder="Ex: Stade Municipal" className="pl-10 bg-background border-slate-200 h-11" />
+                        {isMatch && (
+                            <div className="p-8 border border-primary/10 rounded-[32px] bg-primary/5 space-y-6 shadow-inner">
+                                <h3 className="font-black text-primary uppercase text-[10px] tracking-widest flex items-center gap-3 italic">
+                                    <Trophy className="h-4 w-4" /> Détails Rencontre
+                                </h3>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                    <FormField control={form.control} name="teamHome" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className="font-black text-[10px] uppercase text-slate-500">Domicile</FormLabel>
+                                            <Select onValueChange={field.onChange} value={field.value || ''}>
+                                                <FormControl>
+                                                    <SelectTrigger className="bg-[#0B1220] border-white/5 h-11 text-white font-bold">
+                                                        <SelectValue placeholder="Choisir..." />
+                                                    </SelectTrigger>
+                                                </FormControl>
+                                                <SelectContent className="bg-[#111C2E] border-white/10 text-white">
+                                                    <SelectItem value={clubName}>{clubName}</SelectItem>
+                                                    {opponents.filter(opp => opp !== watchAway).map(opp => <SelectItem key={opp} value={opp}>{opp}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
+                                        </FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="teamAway" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className="font-black text-[10px] uppercase text-slate-500">Extérieur</FormLabel>
+                                            <Select onValueChange={field.onChange} value={field.value || ''}>
+                                                <FormControl>
+                                                    <SelectTrigger className="bg-[#0B1220] border-white/5 h-11 text-white font-bold">
+                                                        <SelectValue placeholder="Choisir..." />
+                                                    </SelectTrigger>
+                                                </FormControl>
+                                                <SelectContent className="bg-[#111C2E] border-white/10 text-white">
+                                                    <SelectItem value={clubName}>{clubName}</SelectItem>
+                                                    {opponents.filter(opp => opp !== watchHome).map(opp => <SelectItem key={opp} value={opp}>{opp}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
+                                        </FormItem>
+                                    )} />
                                 </div>
-                            </FormControl>
-                        </FormItem>
-                    )} />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <FormField control={form.control} name="date" render={({ field }) => (
-                        <FormItem className="flex flex-col">
-                            <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Date</FormLabel>
-                            <div className="flex gap-2">
-                                <FormControl>
-                                    <Input type="date" {...field} className="flex-1 bg-background border-slate-200 h-11" />
-                                </FormControl>
-                                <Popover>
-                                    <PopoverTrigger asChild>
-                                        <Button variant="outline" size="icon" className="h-11 w-11 bg-background border-slate-200">
-                                            <CalendarIcon className="h-4 w-4 text-primary" />
-                                        </Button>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0" align="end">
-                                        <Calendar 
-                                            mode="single" 
-                                            selected={field.value ? new Date(field.value) : undefined} 
-                                            onSelect={(d) => d && field.onChange(format(d, "yyyy-MM-dd"))} 
-                                            initialFocus 
-                                        />
-                                    </PopoverContent>
-                                </Popover>
                             </div>
-                        </FormItem>
-                    )} />
-                    <FormField control={form.control} name="time" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Heure du coup d'envoi</FormLabel>
-                            <FormControl>
-                                <Input type="time" {...field} className="bg-background border-slate-200 h-11" />
-                            </FormControl>
-                        </FormItem>
-                    )} />
+                        )}
+                    </div>
+
+                    {/* RIGHT COLUMN: Attendance (Dynamic) */}
+                    <div className="space-y-6">
+                        {!watchCategory ? (
+                            <div className="h-full min-h-[400px] flex flex-col items-center justify-center bg-[#111C2E] rounded-[32px] border-4 border-dashed border-white/5 opacity-40 p-10 text-center">
+                                <Users className="h-20 w-20 text-slate-700 mb-6" />
+                                <p className="text-xl font-black uppercase italic tracking-tighter text-slate-500">Sélectionnez une catégorie pour ouvrir la feuille de présence</p>
+                            </div>
+                        ) : (
+                            <div className="bg-[#111C2E] rounded-[32px] border border-white/5 flex flex-col h-full shadow-2xl overflow-hidden">
+                                <div className="p-8 border-b border-white/5 flex items-center justify-between">
+                                    <div>
+                                        <h3 className="font-black text-white uppercase text-sm tracking-widest flex items-center gap-3">
+                                            <CheckSquare className="h-5 w-5 text-primary" /> Présences & Absences
+                                        </h3>
+                                        <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mt-1">Groupe {watchCategory}</p>
+                                    </div>
+                                    <Badge className="bg-primary/10 text-primary border-none text-[10px] font-black">
+                                        {players.length} JOUEURS
+                                    </Badge>
+                                </div>
+
+                                {loadingPlayers ? (
+                                    <div className="flex-1 flex flex-col items-center justify-center p-20">
+                                        <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
+                                        <p className="text-[10px] font-black uppercase text-slate-500">Chargement de l'effectif...</p>
+                                    </div>
+                                ) : players.length === 0 ? (
+                                    <div className="flex-1 flex flex-col items-center justify-center p-20 text-center opacity-30">
+                                        <Info className="h-16 w-16 mb-4" />
+                                        <p className="font-bold text-sm">Aucun joueur actif dans cette catégorie.</p>
+                                    </div>
+                                ) : (
+                                    <div className="flex-1 overflow-y-auto p-4 space-y-3 max-h-[600px] scrollbar-premium">
+                                        {players.map((player) => (
+                                            <div key={player.id} className="bg-[#0B1220] p-4 rounded-2xl border border-white/5 flex items-center justify-between transition-all hover:border-primary/20">
+                                                <div className="flex items-center gap-4">
+                                                    <Avatar className="h-10 w-10 border-2 border-white/5">
+                                                        <AvatarImage src={player.photoUrl} className="object-cover" />
+                                                        <AvatarFallback className="bg-primary/10 text-primary font-black italic text-xs">{player.name.charAt(0)}</AvatarFallback>
+                                                    </Avatar>
+                                                    <div className="min-w-0">
+                                                        <h4 className="text-xs font-black text-white uppercase italic truncate">{player.firstName} {player.name}</h4>
+                                                        <p className="text-[8px] font-black text-slate-500 uppercase mt-0.5">Licence: {player.licenseNumber || '---'}</p>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div className="flex gap-1">
+                                                    {ATTENDANCE_STATUSES.map((s) => (
+                                                        <button
+                                                            key={s.code}
+                                                            type="button"
+                                                            onClick={() => handleStatusChange(player.id, s.code)}
+                                                            className={cn(
+                                                                "w-8 h-8 rounded-lg flex items-center justify-center text-[9px] font-black transition-all border",
+                                                                attendance[player.id] === s.code 
+                                                                    ? s.activeColor
+                                                                    : "bg-white/5 border-transparent text-slate-600 hover:bg-white/10"
+                                                            )}
+                                                            title={s.label}
+                                                        >
+                                                            {s.code}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
                 </div>
 
-                <Button type="submit" disabled={loading} className="w-full h-14 font-black uppercase tracking-[0.2em] text-lg shadow-xl !mt-10">
-                    {loading ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : isEditMode ? "Enregistrer les modifications" : "Créer l'événement"}
-                </Button>
+                <div className="pt-6">
+                    <Button 
+                        type="submit" 
+                        disabled={loading} 
+                        className="w-full h-20 bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-[32px] font-black uppercase text-xl italic tracking-tighter shadow-2xl transition-all flex items-center justify-center gap-4"
+                    >
+                        {loading ? <Loader2 className="h-8 w-8 animate-spin" /> : <><ShieldCheck className="h-8 w-8" /> {isEditMode ? "SAUVEGARDER LES MODIFICATIONS" : "VALIDER & PLANIFIER"}</>}
+                    </Button>
+                </div>
             </form>
         </Form>
     );
