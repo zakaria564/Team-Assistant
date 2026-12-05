@@ -52,6 +52,7 @@ import { cn } from "@/lib/utils";
 interface Player {
   id: string;
   name: string;
+  firstName: string;
   category: string;
   gender: "Masculin" | "Féminin";
   status: "Actif" | "Inactif" | "Suspendu" | "En attente";
@@ -125,6 +126,7 @@ export default function PlayersPage() {
     const filteredPlayers = useMemo(() => {
         return players.filter(p => 
             p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            p.firstName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
             p.licenseNumber?.toLowerCase().includes(searchTerm.toLowerCase())
         );
     }, [players, searchTerm]);
@@ -182,6 +184,18 @@ export default function PlayersPage() {
                 </div>
             </div>
 
+            <div className="flex items-center gap-4 mb-2">
+                <div className="relative flex-1 max-w-md">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
+                    <Input 
+                        placeholder="Rechercher par nom, prénom, licence..."
+                        className="pl-12 h-14 bg-white border-none rounded-2xl text-[#101B2B] font-bold shadow-xl"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+            </div>
+
             <div className="bg-white rounded-[40px] overflow-hidden shadow-2xl border-4 border-white/10">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left">
@@ -213,7 +227,7 @@ export default function PlayersPage() {
                                             </div>
                                             <div className="flex flex-col">
                                                 <span className="font-black text-slate-900 uppercase tracking-tighter text-lg leading-none mb-1 group-hover:text-[#101B2B]">
-                                                    {player.name}
+                                                    {player.firstName} {player.name}
                                                 </span>
                                                 <span className="text-[10px] text-[#64748B] font-black uppercase tracking-[0.2em]">{player.id.substring(0, 8)}</span>
                                             </div>
@@ -295,7 +309,7 @@ export default function PlayersPage() {
                     <AlertDialogHeader>
                         <AlertDialogTitle className="text-3xl font-black uppercase tracking-tighter italic text-red-600">Confirmation Finale</AlertDialogTitle>
                         <AlertDialogDescription className="text-slate-600 font-bold text-base mt-4">
-                            Êtes-vous certain de vouloir supprimer la fiche de <span className="text-[#101B2B] font-black">{playerToDelete?.name}</span> ? Cette action est irréversible.
+                            Êtes-vous certain de vouloir supprimer la fiche de <span className="text-[#101B2B] font-black">{playerToDelete?.firstName} {playerToDelete?.name}</span> ? Cette action est irréversible.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="mt-10 gap-4">
