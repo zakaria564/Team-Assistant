@@ -21,7 +21,19 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
-const eventTypes = ["Match de Championnat", "Match Amical", "Match de Coupe", "Tournoi", "Entraînement", "Stage", "Détection", "Réunion", "Événement Spécial"] as const;
+const eventTypes = [
+    "Entraînement", 
+    "Match de Championnat", 
+    "Match Amical", 
+    "Match de Coupe", 
+    "Tournoi", 
+    "Stage", 
+    "Détection", 
+    "Réunion", 
+    "Tournoi Interne", 
+    "Sortie / Loisir", 
+    "Événement Spécial"
+] as const;
 const eventStatuses = ["Prévu", "En cours", "Terminé", "Annulé", "Reporté"] as const;
 
 const PLAYER_CATEGORIES = [

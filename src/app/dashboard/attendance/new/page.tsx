@@ -33,7 +33,20 @@ const PLAYER_CATEGORIES = [
     "U10", "U10 F", "U9", "U9 F", "U8", "U8 F", "U7", "U7 F", "U6", "U6 F", "Vétérans"
 ];
 
-const ATTENDANCE_TYPES = ["Entraînement", "Match"];
+const ATTENDANCE_TYPES = [
+    "Entraînement", 
+    "Match de Championnat", 
+    "Match Amical", 
+    "Match de Coupe", 
+    "Tournoi", 
+    "Stage", 
+    "Détection", 
+    "Réunion", 
+    "Tournoi Interne", 
+    "Sortie / Loisir", 
+    "Événement Spécial"
+];
+
 const STATUSES = [
     { code: 'P', label: 'Présent', color: 'bg-emerald-500', activeColor: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' },
     { code: 'A', label: 'Absent', color: 'bg-red-500', activeColor: 'bg-red-500/10 text-red-500 border-red-500/20' },
