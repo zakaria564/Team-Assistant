@@ -129,7 +129,9 @@ export default function PlayerDetailsPdfPage({ params, searchParams }: PageProps
   
   const playerInitial = player.name?.charAt(0)?.toUpperCase() || "P";
   const clubInitial = clubName?.charAt(0)?.toUpperCase() || "C";
-  const displayId = player.professionalId || `PL-REF-${player.id.substring(0, 6).toUpperCase()}`;
+  // Utilisation des identifiants séquentiels
+  const displayId = player.professionalId || `ID-PENDING`;
+  const regRef = player.lastRegistrationRef || `INS-PENDING`;
 
   return (
     <div className="flex flex-col items-center w-full">
@@ -168,8 +170,13 @@ export default function PlayerDetailsPdfPage({ params, searchParams }: PageProps
                             <div className="h-16 w-16 border-2 border-white shadow-lg rounded-xl overflow-hidden bg-white flex items-center justify-center relative">
                                 {player.photoUrl ? <img src={player.photoUrl} alt={player.name} className="h-full w-full object-contain bg-white" /> : <AvatarFallback className="text-2xl font-black bg-slate-200 text-slate-400">{playerInitial}</AvatarFallback>}
                             </div>
-                            <div className="bg-slate-900 text-white px-1.5 py-0.5 rounded-full font-mono text-[6px] font-black tracking-widest flex items-center gap-1 shadow-md">
-                                <Fingerprint className="h-2 w-2 text-primary" />{displayId}
+                            <div className="flex flex-col gap-1 items-center">
+                                <div className="bg-slate-900 text-white px-1.5 py-0.5 rounded-full font-mono text-[6px] font-black tracking-widest flex items-center gap-1 shadow-md">
+                                    <Fingerprint className="h-2 w-2 text-primary" />{displayId}
+                                </div>
+                                <div className="bg-primary/20 text-slate-900 px-1.5 py-0.5 rounded-full font-mono text-[5px] font-black tracking-widest flex items-center gap-1">
+                                    <ShieldCheck className="h-1.5 w-1.5" />{regRef}
+                                </div>
                             </div>
                         </div>
                         <div className="flex-1 min-w-0 text-left">

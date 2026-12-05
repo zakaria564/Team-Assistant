@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, use, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { doc, collection, query, where, onSnapshot, addDoc, serverTimestamp, deleteDoc, getDocs } from "firebase/firestore";
+import { doc, collection, query, where, onSnapshot, addDoc, serverTimestamp, deleteDoc } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { 
     Loader2, 
@@ -53,13 +53,11 @@ import { useAuthState } from "react-firebase-hooks/auth";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Progress } from "@/components/ui/progress";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -280,9 +278,15 @@ export default function PlayerDetailPage({ params }: PageProps) {
           </Button>
           <div>
             <h1 className="text-4xl font-black uppercase tracking-tighter italic text-white leading-none">{player.firstName} {player.name}</h1>
-            <div className="flex items-center gap-3 mt-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">
-                <div className="h-2 w-2 rounded-full bg-primary" />
-                Dossier : {player.professionalId || player.id.substring(0, 8)}
+            <div className="flex items-center gap-4 mt-2">
+                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-primary bg-primary/10 px-3 py-1 rounded-full">
+                    <Fingerprint className="h-3 w-3" />
+                    ID JOUEUR : {player.professionalId || "---"}
+                </div>
+                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">
+                    <ShieldCheck className="h-3 w-3" />
+                    INSCRIPTION : {player.lastRegistrationRef || "---"}
+                </div>
             </div>
           </div>
         </div>
@@ -357,6 +361,8 @@ export default function PlayerDetailPage({ params }: PageProps) {
 
                 <TabsContent value="sportif" className="space-y-6 outline-none">
                     <div className="grid sm:grid-cols-2 gap-6">
+                        <DetailItem icon={Fingerprint} label="Identifiant Permanent" value={player.professionalId} />
+                        <DetailItem icon={ShieldCheck} label="Dernière Inscription" value={player.lastRegistrationRef} />
                         <DetailItem icon={Shield} label="Catégorie Assignée" value={player.category} />
                         <DetailItem icon={Star} label="Poste Principal" value={player.positionMain} />
                         <DetailItem icon={Shirt} label="Poste Secondaire" value={player.positionSecondary || '--'} />
@@ -431,6 +437,47 @@ export default function PlayerDetailPage({ params }: PageProps) {
                                     </span>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                    <div className="bg-[#111C2E] rounded-[40px] border border-white/5 overflow-hidden shadow-2xl">
+                        <div className="p-8 border-b border-white/5">
+                            <h3 className="text-xl font-black text-white uppercase italic tracking-tighter">Historique des Paiements</h3>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <Table>
+                                <TableHeader className="bg-[#17263A] border-none">
+                                    <TableRow className="border-none">
+                                        <TableHead className="pl-8 text-slate-400">RÉFÉRENCE</TableHead>
+                                        <TableHead className="text-slate-400">DESCRIPTION</TableHead>
+                                        <TableHead className="text-right text-slate-400">TOTAL</TableHead>
+                                        <TableHead className="text-center text-slate-400">STATUT</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {payments.length === 0 ? (
+                                        <TableRow><TableCell colSpan={4} className="h-32 text-center text-slate-500 font-bold italic">Aucun paiement enregistré.</TableCell></TableRow>
+                                    ) : (
+                                        payments.map((p) => (
+                                            <TableRow key={p.id} className="border-white/5 hover:bg-white/5 h-16">
+                                                <TableCell className="pl-8 font-mono text-[10px] text-primary">
+                                                    {p.registrationRef || "---"}
+                                                </TableCell>
+                                                <TableCell className="text-white font-bold text-xs uppercase">
+                                                    {p.description}
+                                                </TableCell>
+                                                <TableCell className="text-right text-white font-black">
+                                                    {p.totalAmount} DH
+                                                </TableCell>
+                                                <TableCell className="text-center">
+                                                    <Badge className={cn("text-[9px] font-black uppercase px-4", p.status === 'Payé' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500')}>
+                                                        {p.status}
+                                                    </Badge>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    )}
+                                </TableBody>
+                            </Table>
                         </div>
                     </div>
                 </TabsContent>

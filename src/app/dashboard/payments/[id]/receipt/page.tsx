@@ -43,7 +43,18 @@ export default function PaymentReceiptPage({ params, searchParams }: PageProps) 
           const data = paymentSnap.data();
           const pSnap = await getDoc(doc(db, "players", data.playerId));
           const clubSnap = await getDoc(doc(db, "clubs", user.uid));
-          setPayment({ id: paymentSnap.id, ...data, playerName: pSnap.exists() ? pSnap.data().name : "Inconnu", playerCategory: pSnap.exists() ? pSnap.data().category : "N/A", playerProfessionalId: pSnap.exists() ? pSnap.data().professionalId : "N/A" });
+          
+          if (pSnap.exists()) {
+            const pData = pSnap.data();
+            setPayment({ 
+              id: paymentSnap.id, 
+              ...data, 
+              playerName: pData.name, 
+              playerCategory: pData.category, 
+              playerProfessionalId: pData.professionalId || "N/A",
+              playerRegistrationRef: data.registrationRef || pData.lastRegistrationRef || "N/A"
+            });
+          }
           if (clubSnap.exists()) setClubInfo(clubSnap.data());
         } else { router.push('/dashboard/payments'); }
       } catch (error) { console.error(error); } finally { setLoading(false); }
@@ -74,7 +85,11 @@ export default function PaymentReceiptPage({ params, searchParams }: PageProps) 
   const remaining = payment.totalAmount - amountPaid;
   const clubInitial = clubInfo?.clubName?.charAt(0)?.toUpperCase() || "C";
   const dateObj = payment.createdAt?.seconds ? new Date(payment.createdAt.seconds * 1000) : new Date();
-  const receiptRef = `RC-J-${format(dateObj, "yyyyMM")}-${payment.id.substring(0, 4).toUpperCase()}`;
+  
+  // Utilisation de la référence d'inscription officielle
+  const receiptRef = payment.playerRegistrationRef !== "N/A" 
+    ? `RC-${payment.playerRegistrationRef.split('-').pop()}-${payment.id.substring(0, 4).toUpperCase()}`
+    : `RC-J-${format(dateObj, "yyyyMM")}-${payment.id.substring(0, 4).toUpperCase()}`;
 
   return (
     <div className="flex flex-col items-center w-full">
@@ -115,7 +130,10 @@ export default function PaymentReceiptPage({ params, searchParams }: PageProps) 
                                 <p className="text-sm font-black text-slate-900 uppercase tracking-tighter">{payment.playerName}</p>
                                 <div className="flex flex-col gap-0.5">
                                     <p className="text-slate-600 font-bold text-[8px]"><span className="uppercase text-[5px] text-slate-400 font-black tracking-widest block leading-none">Catégorie</span> {payment.playerCategory}</p>
-                                    <p className="text-slate-700 font-black text-[7px] flex items-center gap-1.5 bg-white px-1 py-0.5 rounded-lg border border-slate-200 w-fit"><Fingerprint className="h-2 w-2 text-primary" /><span>ID : {payment.playerProfessionalId}</span></p>
+                                    <div className="flex gap-2">
+                                        <p className="text-slate-700 font-black text-[7px] flex items-center gap-1 bg-white px-1 py-0.5 rounded-lg border border-slate-200 w-fit"><Fingerprint className="h-2 w-2 text-primary" /><span>ID : {payment.playerProfessionalId}</span></p>
+                                        <p className="text-slate-700 font-black text-[7px] flex items-center gap-1 bg-white px-1 py-0.5 rounded-lg border border-slate-200 w-fit"><ShieldCheck className="h-2 w-2 text-primary" /><span>INS : {payment.playerRegistrationRef}</span></p>
+                                    </div>
                                 </div>
                             </div>
                         </div>

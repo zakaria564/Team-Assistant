@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
@@ -63,6 +62,8 @@ interface Player {
   guardianId?: string;
   photoUrl?: string;
   createdAt: any;
+  professionalId?: string;
+  lastRegistrationRef?: string;
 }
 
 export default function PlayersPage() {
@@ -129,7 +130,8 @@ export default function PlayersPage() {
         return players.filter(p => 
             p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             p.firstName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            p.licenseNumber?.toLowerCase().includes(searchTerm.toLowerCase())
+            p.licenseNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            p.professionalId?.toLowerCase().includes(searchTerm.toLowerCase())
         );
     }, [players, searchTerm]);
 
@@ -190,7 +192,7 @@ export default function PlayersPage() {
                 <div className="relative flex-1 max-w-md">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
                     <Input 
-                        placeholder="Rechercher par nom, prénom, licence..."
+                        placeholder="Rechercher par nom, ID, licence..."
                         className="pl-12 h-14 bg-[#111C2E] border-none rounded-2xl text-white font-bold shadow-xl"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
@@ -203,7 +205,7 @@ export default function PlayersPage() {
                     <table className="w-full text-left">
                         <thead>
                             <tr className="bg-[#17263A] text-[#64748B] h-16">
-                                <th className="pl-10 font-black uppercase text-[10px] tracking-[0.3em]">JOUEUR</th>
+                                <th className="pl-10 font-black uppercase text-[10px] tracking-[0.3em]">JOUEUR & RÉFÉRENCE</th>
                                 <th className="font-black uppercase text-[10px] tracking-[0.3em]">GENRE</th>
                                 <th className="font-black uppercase text-[10px] tracking-[0.3em]">CATÉGORIE</th>
                                 <th className="font-black uppercase text-[10px] tracking-[0.3em]">LICENCE</th>
@@ -223,7 +225,7 @@ export default function PlayersPage() {
                                                         {player.name.charAt(0)}
                                                     </AvatarFallback>
                                                 </Avatar>
-                                                <div className="absolute -top-1 -right-1 bg-[#101B2B] text-white border-2 border-white text-[9px] font-black h-6 w-6 rounded-full flex items-center justify-center shadow-lg">
+                                                <div className="absolute -top-1 -right-1 bg-primary text-[#101B2B] border-2 border-[#111C2E] text-[9px] font-black h-6 w-6 rounded-full flex items-center justify-center shadow-lg">
                                                     #{player.number || '--'}
                                                 </div>
                                             </div>
@@ -231,7 +233,10 @@ export default function PlayersPage() {
                                                 <span className="font-black text-white uppercase tracking-tighter text-lg leading-none mb-1 group-hover:text-[#B8F34A]">
                                                     {player.firstName} {player.name}
                                                 </span>
-                                                <span className="text-[10px] text-[#64748B] font-black uppercase tracking-[0.2em]">{player.id.substring(0, 8)}</span>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-[9px] text-[#B8F34A] font-black uppercase tracking-[0.2em] bg-[#B8F34A]/5 px-1.5 rounded">{player.professionalId || "ID-N/A"}</span>
+                                                    <span className="text-[9px] text-[#64748B] font-black uppercase tracking-[0.1em]">{player.lastRegistrationRef || "INS-N/A"}</span>
+                                                </div>
                                             </div>
                                         </div>
                                     </td>
