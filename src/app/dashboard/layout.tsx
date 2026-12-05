@@ -50,7 +50,12 @@ export default function DashboardAppLayout({
   const [clubLogo, setClubLogo] = useState<string | null>(null);
   const [adminName, setAdminName] = useState("Administrateur");
   const [userPhoto, setUserPhoto] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -78,7 +83,7 @@ export default function DashboardAppLayout({
         <div className="p-8 pb-4">
           <Link href="/dashboard" className="flex items-center gap-4">
             <div className="h-12 w-12 bg-[#B8F34A]/10 rounded-xl flex items-center justify-center border-2 border-[#B8F34A]/30 overflow-hidden shadow-lg">
-              {clubLogo ? (
+              {mounted && clubLogo ? (
                 <img src={clubLogo} alt="Club Logo" className="h-full w-full object-contain p-1" />
               ) : (
                 <span className="text-[#B8F34A] font-black text-sm italic">TMFC</span>
@@ -86,7 +91,7 @@ export default function DashboardAppLayout({
             </div>
             <div className="flex flex-col">
               <span className="font-black uppercase tracking-tighter text-white text-sm leading-none truncate max-w-[150px]">
-                {clubName}
+                {mounted ? clubName : "VOTRE CLUB FC"}
               </span>
               <span className="text-[#B8F34A] text-[10px] font-black uppercase tracking-[0.2em] leading-none mt-1">PRO MANAGER</span>
             </div>
@@ -102,14 +107,14 @@ export default function DashboardAppLayout({
             <div className="bg-[#17263A] p-4 rounded-2xl border border-white/5 space-y-4 shadow-xl">
                 <div className="flex items-center gap-4">
                     <Avatar className="h-10 w-10 border-2 border-[#B8F34A]/20">
-                        <AvatarImage src={userPhoto || undefined} />
+                        <AvatarImage src={mounted ? (userPhoto || undefined) : undefined} />
                         <AvatarFallback className="bg-[#B8F34A] text-[#101B2B] font-black">
                             {adminName.charAt(0)}
                         </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
                         <p className="text-[9px] font-black text-[#64748B] uppercase tracking-widest leading-none mb-1">ACCÈS ADMIN</p>
-                        <p className="text-xs font-black text-white truncate uppercase tracking-tight">{adminName}</p>
+                        <p className="text-xs font-black text-white truncate uppercase tracking-tight">{mounted ? adminName : "Administrateur"}</p>
                     </div>
                 </div>
 
@@ -139,13 +144,13 @@ export default function DashboardAppLayout({
                  <div className="p-8">
                     <Link href="/dashboard" className="flex items-center gap-4">
                         <div className="h-10 w-10 bg-primary/10 rounded-lg flex items-center justify-center border border-primary/30 overflow-hidden">
-                            {clubLogo ? (
+                            {mounted && clubLogo ? (
                                 <img src={clubLogo} alt="Logo" className="h-full w-full object-contain p-1" />
                             ) : (
                                 <span className="text-[#B8F34A] font-black text-xs">TM</span>
                             )}
                         </div>
-                        <span className="font-black uppercase tracking-tighter text-white text-sm">{clubName}</span>
+                        <span className="font-black uppercase tracking-tighter text-white text-sm">{mounted ? clubName : "VOTRE CLUB FC"}</span>
                     </Link>
                  </div>
                  <SidebarNav onLinkClick={() => {}} />
@@ -156,7 +161,7 @@ export default function DashboardAppLayout({
                 <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#64748B] leading-none mb-1">SYSTÈME DE GESTION</span>
                 <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#B8F34A]">
                     <ChevronRight className="h-3 w-3" />
-                    <span className="italic">PILOTAGE UNITÉ {clubName}</span>
+                    <span className="italic">PILOTAGE UNITÉ {mounted ? clubName : "VOTRE CLUB FC"}</span>
                 </div>
             </div>
           </div>
@@ -208,7 +213,7 @@ export default function DashboardAppLayout({
                 <div className="h-10 w-px bg-white/5 mx-2 hidden md:block"></div>
                 
                 <Avatar className="h-10 w-10 border-2 border-[#B8F34A]/50">
-                   <AvatarImage src={userPhoto || undefined} />
+                   <AvatarImage src={mounted ? (userPhoto || undefined) : undefined} />
                    <AvatarFallback className="bg-[#17263A] text-white">{adminName.charAt(0)}</AvatarFallback>
                 </Avatar>
             </div>
