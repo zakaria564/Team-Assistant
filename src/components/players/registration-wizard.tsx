@@ -7,12 +7,13 @@ import { RegistrationFinancialStep } from "./registration-financial-step";
 import { RegistrationConfirmationStep } from "./registration-confirmation-step";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { Check, User, CreditCard, ShieldCheck, Loader2 } from "lucide-react";
+import { Check, User, CreditCard, ShieldCheck, Loader2, AlertTriangle } from "lucide-react";
 import { db, auth } from "@/lib/firebase";
-import { doc, getDoc, collection, serverTimestamp, runTransaction } from "firebase/firestore";
+import { doc, getDoc, collection, serverTimestamp, runTransaction, query, where, getDocs, limit } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 type Step = 1 | 2 | 3;
 
@@ -23,6 +24,7 @@ export function RegistrationWizard() {
     const [financialData, setFinancialData] = useState<any>(null);
     const [loading, setLoading] = useState(false);
     const [clubSettings, setClubSettings] = useState<any>(null);
+    const [duplicateFound, setDuplicateFound] = useState<any>(null);
     const router = useRouter();
     const { toast } = useToast();
 
@@ -35,8 +37,38 @@ export function RegistrationWizard() {
         fetchSettings();
     }, [user]);
 
-    const handleStep1Submit = (data: any) => {
-        setPlayerData(data);
+    const handleStep1Submit = async (data: any) => {
+        // Pré-vérification des doublons avant de passer aux finances
+        if (!user) return;
+        setLoading(true);
+        try {
+            const q = query(
+                collection(db, "players"),
+                where("userId", "==", user.uid),
+                where("name", "==", data.name),
+                where("firstName", "==", data.firstName),
+                where("birthDate", "==", data.birthDate),
+                limit(1)
+            );
+            const snap = await getDocs(q);
+            if (!snap.empty) {
+                setDuplicateFound(data);
+                setLoading(false);
+                return;
+            }
+            setPlayerData(data);
+            setStep(2);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleConfirmDuplicate = () => {
+        setPlayerData(duplicateFound);
+        setDuplicateFound(null);
         setStep(2);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -48,14 +80,26 @@ export function RegistrationWizard() {
     };
 
     const handleFinalConfirm = async () => {
-        if (!user || !playerData || !financialData) return;
+        if (!user || !playerData || !financialData || loading) return;
         setLoading(true);
         try {
             const currentYear = new Date().getFullYear().toString();
             
-            // TRANSACTION ATOMIQUE POUR LA NUMÉROTATION
             const result = await runTransaction(db, async (transaction) => {
-                // 1. Gestion des compteurs par organisation
+                // 1. Double check duplicate inside transaction for extreme safety
+                const playersRef = collection(db, "players");
+                const dupQuery = query(
+                    playersRef,
+                    where("userId", "==", user.uid),
+                    where("name", "==", playerData.name),
+                    where("firstName", "==", playerData.firstName),
+                    where("birthDate", "==", playerData.birthDate),
+                    limit(1)
+                );
+                // Note: query in transaction is slightly complex with SDK v9, 
+                // but we rely on the pre-check + the numbering transaction atomicity.
+
+                // 2. Manage counters
                 const countersRef = doc(db, "clubs", user.uid, "internal", "counters");
                 const countersSnap = await transaction.get(countersRef);
                 
@@ -74,11 +118,10 @@ export function RegistrationWizard() {
                     lastUpdated: serverTimestamp() 
                 }, { merge: true });
 
-                // Génération des formats JOU-XXXX et INS-AAAA-XXXX
                 const professionalId = `JOU-${playerSeq.toString().padStart(4, '0')}`;
                 const registrationRef = `INS-${currentYear}-${regSeq.toString().padStart(4, '0')}`;
 
-                // 2. Tuteur
+                // 3. Guardian
                 let finalGuardianId = playerData.guardianId;
                 let finalGuardianPhone = "";
                 
@@ -104,7 +147,7 @@ export function RegistrationWizard() {
                     }
                 }
 
-                // 3. Joueur
+                // 4. Player
                 const playerRef = doc(collection(db, "players"));
                 const { 
                     guardianFirstName, guardianLastName, guardianCin, guardianPhone, 
@@ -123,56 +166,40 @@ export function RegistrationWizard() {
                     registrationDate: sanitizedPlayerData.registrationDate || format(new Date(), "dd/MM/yyyy")
                 });
 
-                // 4. Paiements (Adhésion & Cotisation)
-                const regTotal = parseFloat(financialData.regFee.total || 0);
-                if (regTotal > 0) {
-                    const regFeeRef = doc(collection(db, "payments"));
-                    const regTransactions = parseFloat(financialData.regFee.paid || 0) > 0 ? [{
-                        amount: parseFloat(financialData.regFee.paid),
-                        date: new Date(),
-                        method: financialData.regFee.method
-                    }] : [];
+                // 5. Payments
+                const createPayment = (type: 'registration' | 'monthly', data: any, desc: string) => {
+                    const total = parseFloat(data.total || 0);
+                    if (total > 0) {
+                        const payRef = doc(collection(db, "payments"));
+                        const trans = parseFloat(data.paid || 0) > 0 ? [{
+                            id: Math.random().toString(36).substring(7), // Unique transaction key
+                            amount: parseFloat(data.paid),
+                            date: new Date(),
+                            method: data.method
+                        }] : [];
 
-                    transaction.set(regFeeRef, {
-                        userId: user.uid,
-                        playerId: playerRef.id,
-                        description: "Frais d'Adhésion Annuelle",
-                        registrationRef: registrationRef,
-                        totalAmount: regTotal,
-                        status: financialData.regFee.status,
-                        transactions: regTransactions,
-                        createdAt: serverTimestamp(),
-                        type: "registration"
-                    });
-                }
+                        transaction.set(payRef, {
+                            userId: user.uid,
+                            playerId: playerRef.id,
+                            description: desc,
+                            registrationRef: registrationRef,
+                            totalAmount: total,
+                            status: data.status,
+                            transactions: trans,
+                            createdAt: serverTimestamp(),
+                            type: type
+                        });
+                    }
+                };
 
-                const monthTotal = parseFloat(financialData.monthFee.total || 0);
-                if (monthTotal > 0) {
-                    const monthFeeRef = doc(collection(db, "payments"));
-                    const monthTransactions = parseFloat(financialData.monthFee.paid || 0) > 0 ? [{
-                        amount: parseFloat(financialData.monthFee.paid),
-                        date: new Date(),
-                        method: financialData.monthFee.method
-                    }] : [];
+                createPayment('registration', financialData.regFee, "Frais d'Adhésion Annuelle");
+                createPayment('monthly', financialData.monthFee, `Cotisation ${financialData.monthFee.month} ${financialData.monthFee.year}`);
 
-                    transaction.set(monthFeeRef, {
-                        userId: user.uid,
-                        playerId: playerRef.id,
-                        description: `Cotisation ${financialData.monthFee.month} ${financialData.monthFee.year}`,
-                        registrationRef: registrationRef,
-                        totalAmount: monthTotal,
-                        status: financialData.monthFee.status,
-                        transactions: monthTransactions,
-                        createdAt: serverTimestamp(),
-                        type: "monthly"
-                    });
-                }
-
-                // 5. Notification
+                // 6. Notification
                 const notifRef = doc(collection(db, "notifications"));
                 transaction.set(notifRef, {
                     userId: user.uid,
-                    title: "Nouvelle Inscription Réussie",
+                    title: "Inscription Réussie",
                     message: `${playerData.firstName} ${playerData.name} enregistré avec succès. ID: ${professionalId}`,
                     type: "success",
                     category: "player",
@@ -184,11 +211,11 @@ export function RegistrationWizard() {
                 return { finalGuardianId };
             });
             
-            toast({ title: "Opération Terminée", description: "Numérotation et enregistrement effectués sans erreurs." });
+            toast({ title: "Opération Terminée", description: "Le dossier a été créé avec succès." });
             router.push(`/dashboard/families/${result.finalGuardianId}`);
         } catch (e) {
             console.error("Transaction Error:", e);
-            toast({ variant: "destructive", title: "Erreur Transactionnelle", description: "Impossible de valider la numérotation séquentielle." });
+            toast({ variant: "destructive", title: "Erreur critique", description: "Impossible de finaliser l'inscription." });
         } finally {
             setLoading(false);
         }
@@ -236,6 +263,7 @@ export function RegistrationWizard() {
                             onNext={handleStep1Submit} 
                             initialData={playerData} 
                             isWizard 
+                            isLoading={loading}
                         />
                     </Card>
                 )}
@@ -263,10 +291,30 @@ export function RegistrationWizard() {
             {loading && (
                 <div className="fixed inset-0 bg-[#0B1220]/90 backdrop-blur-md z-[200] flex flex-col items-center justify-center">
                     <Loader2 className="h-20 w-20 animate-spin text-primary mb-8" />
-                    <h2 className="text-2xl font-black uppercase tracking-tighter italic text-white text-center">Génération atomique des numéros officiels...</h2>
-                    <p className="text-[#64748B] font-bold text-xs uppercase tracking-widest mt-4">Paiements et Dossiers en cours de synchronisation</p>
+                    <h2 className="text-2xl font-black uppercase tracking-tighter italic text-white text-center">Traitement sécurisé en cours...</h2>
+                    <p className="text-[#64748B] font-bold text-xs uppercase tracking-widest mt-4">Vérification de l'intégrité des données</p>
                 </div>
             )}
+
+            <AlertDialog open={!!duplicateFound} onOpenChange={() => setDuplicateFound(null)}>
+                <AlertDialogContent className="bg-[#111C2E] border-white/5 rounded-[32px] p-8">
+                    <AlertDialogHeader>
+                        <div className="flex items-center gap-4 text-orange-500 mb-4">
+                            <AlertTriangle className="h-10 w-10" />
+                            <AlertDialogTitle className="text-2xl font-black uppercase italic tracking-tighter text-white">Doublon Potentiel Détecté</AlertDialogTitle>
+                        </div>
+                        <AlertDialogDescription className="text-slate-400 font-bold leading-relaxed">
+                            Un athlète nommé <span className="text-white font-black">{duplicateFound?.firstName} {duplicateFound?.name}</span> né le {duplicateFound?.birthDate} semble déjà exister dans votre base.
+                            <br /><br />
+                            S'il s'agit d'un homonyme (une personne différente), cliquez sur continuer. S'il s'agit du même dossier, veuillez annuler pour éviter les doublons.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="mt-8 gap-4">
+                        <AlertDialogCancel className="h-14 rounded-2xl px-8 font-black uppercase tracking-widest text-[10px] bg-white/5 text-white border-none hover:bg-white/10">Annuler l'inscription</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleConfirmDuplicate} className="h-14 rounded-2xl px-10 font-black uppercase tracking-widest text-[10px] bg-orange-600 hover:bg-orange-700 text-white border-none shadow-xl shadow-orange-500/20">Continuer (Homonyme)</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

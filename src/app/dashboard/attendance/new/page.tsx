@@ -13,15 +13,15 @@ import {
     Flag
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { db, auth } from "@/lib/firebase";
-import { collection, query, where, getDocs, addDoc, serverTimestamp, doc, getDoc, writeBatch } from "firebase/firestore";
+import { collection, query, where, getDocs, addDoc, serverTimestamp, doc, getDoc, writeBatch, Timestamp } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useRouter } from "next/navigation";
-import { format } from "date-fns";
+import { format, startOfDay, endOfDay } from "date-fns";
 import { fr } from "date-fns/locale";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
@@ -105,7 +105,7 @@ export default function NewAttendancePage() {
     };
 
     const handleSave = async () => {
-        if (!user || !selectedCategory) return;
+        if (!user || !selectedCategory || saving) return;
 
         // Validation: all players must have a status
         const missing = Object.values(attendance).some(v => v === "");
@@ -116,21 +116,22 @@ export default function NewAttendancePage() {
 
         setSaving(true);
         try {
-            // Check for duplicate
+            // Check for duplicate with strict time range
             const dateObj = new Date(selectedDate);
-            dateObj.setHours(12, 0, 0, 0); // Normalized time
+            const startDay = startOfDay(dateObj);
+            const endDay = endOfDay(dateObj);
 
             const qDup = query(
                 collection(db, "attendanceSheets"),
                 where("userId", "==", user.uid),
                 where("category", "==", selectedCategory),
                 where("type", "==", selectedType),
-                where("date", ">=", dateObj),
-                where("date", "<=", dateObj)
+                where("date", ">=", startDay),
+                where("date", "<=", endDay)
             );
             const snapDup = await getDocs(qDup);
             if (!snapDup.empty) {
-                toast({ variant: "destructive", title: "Doublon détecté", description: "Une feuille d'appel existe déjà pour cette catégorie et cette date." });
+                toast({ variant: "destructive", title: "Doublon détecté", description: "Une feuille d'appel existe déjà pour ce groupe et ce type aujourd'hui." });
                 setSaving(false);
                 return;
             }
@@ -146,10 +147,10 @@ export default function NewAttendancePage() {
             // 1. Create Sheet metadata
             batch.set(sheetRef, {
                 userId: user.uid,
-                coachId: user.uid, // By default current user
+                coachId: user.uid,
                 category: selectedCategory,
                 gender: selectedCategory.includes('F') ? 'Féminin' : 'Masculin',
-                date: dateObj,
+                date: Timestamp.fromDate(dateObj),
                 type: selectedType,
                 presentCount: stats.present,
                 totalCount: stats.total,
@@ -165,9 +166,10 @@ export default function NewAttendancePage() {
                     playerId: p.id,
                     userId: user.uid,
                     status: attendance[p.id],
-                    date: dateObj,
+                    date: Timestamp.fromDate(dateObj),
                     category: selectedCategory,
                     gender: p.gender || (selectedCategory.includes('F') ? 'Féminin' : 'Masculin'),
+                    createdAt: serverTimestamp()
                 });
             });
 
@@ -191,7 +193,7 @@ export default function NewAttendancePage() {
                     </Button>
                     <div>
                         <h1 className="text-4xl font-black uppercase tracking-tighter italic text-white leading-none">Nouvel Appel</h1>
-                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 mt-2">Registre d'assiduité technique</p>
+                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 mt-2">Registre d'assiduité technique protégé</p>
                     </div>
                 </div>
             </div>

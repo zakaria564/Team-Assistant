@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -10,9 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, Suspense, useMemo } from "react";
-import { Loader2, AlertCircle, CheckCircle2, AlertTriangle, Fingerprint, DollarSign } from "lucide-react";
+import { Loader2, AlertCircle, CheckCircle2, AlertTriangle, Fingerprint, DollarSign, ShieldCheck } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { collection, getDocs, query, addDoc, doc, updateDoc, arrayUnion, where, getDoc } from "firebase/firestore";
+import { collection, getDocs, query, addDoc, doc, updateDoc, arrayUnion, where, getDoc, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { createNotification } from "@/lib/notifications";
 import { format } from "date-fns";
@@ -36,7 +35,7 @@ interface PaymentData {
     totalAmount: number;
     description: string;
     status: 'Payé' | 'Partiel' | 'En attente' | 'En retard';
-    transactions: { amount: number; date: any; method: string; }[];
+    transactions: { id?: string; amount: number; date: any; method: string; }[];
     type: 'registration' | 'monthly';
 }
 
@@ -141,39 +140,80 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
     }, [user]);
 
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
-        if (!user) return;
+        if (!user || loading) return;
         const newVal = parseFloat(values.newTransactionAmount || "0");
         setLoading(true);
+        
         try {
-            const trans = newVal > 0 ? { amount: newVal, date: new Date(), method: values.newTransactionMethod || "Espèces" } : null;
-            let docId = initialPayment?.id;
-            
-            if (isEditMode && initialPayment) {
-                const update: any = { totalAmount: values.totalAmount, status: values.status, description: values.description };
-                if(trans) update.transactions = arrayUnion(trans);
-                await updateDoc(doc(db, "payments", initialPayment.id), update);
-            } else { 
-                const res = await addDoc(collection(db, "payments"), {
-                    userId: user.uid, playerId: values.playerId, totalAmount: values.totalAmount,
-                    description: values.description, status: values.status, createdAt: new Date(),
-                    type: values.type,
-                    transactions: trans ? [trans] : [],
-                });
-                docId = res.id;
-            }
+            await runTransaction(db, async (transaction) => {
+                const transId = Math.random().toString(36).substring(7);
+                const trans = newVal > 0 ? { 
+                    id: transId,
+                    amount: newVal, 
+                    date: new Date(), 
+                    method: values.newTransactionMethod || "Espèces" 
+                } : null;
 
-            await createNotification({
-              userId: user.uid,
-              title: values.status === 'Payé' ? "Règlement Finalisé" : "Nouveau Versement",
-              message: `${newVal} DH reçus pour ${selectedPlayerInfo?.name}. Dossier: ${values.description}`,
-              type: values.status === 'Payé' ? "success" : "warning",
-              category: "finance",
-              link: `/dashboard/payments/${docId}`
+                let finalDocId;
+                if (isEditMode && initialPayment) {
+                    const payRef = doc(db, "payments", initialPayment.id);
+                    const freshSnap = await transaction.get(payRef);
+                    if (!freshSnap.exists()) throw new Error("Payment document not found.");
+                    
+                    const data = freshSnap.data();
+                    const existingPaid = (data.transactions || []).reduce((acc: number, t: any) => acc + (parseFloat(t.amount?.toString() || "0")), 0);
+                    
+                    // Logic to prevent overpayment in transaction
+                    if (newVal > (data.totalAmount - existingPaid + 0.01)) {
+                        throw new Error("Overpayment detected during transaction.");
+                    }
+
+                    transaction.update(payRef, {
+                        totalAmount: values.totalAmount,
+                        status: values.status,
+                        description: values.description,
+                        transactions: trans ? arrayUnion(trans) : data.transactions,
+                        updatedAt: serverTimestamp()
+                    });
+                    finalDocId = initialPayment.id;
+                } else { 
+                    const payRef = doc(collection(db, "payments"));
+                    transaction.set(payRef, {
+                        userId: user.uid, 
+                        playerId: values.playerId, 
+                        totalAmount: values.totalAmount,
+                        description: values.description, 
+                        status: values.status, 
+                        createdAt: serverTimestamp(),
+                        updatedAt: serverTimestamp(),
+                        type: values.type,
+                        transactions: trans ? [trans] : [],
+                    });
+                    finalDocId = payRef.id;
+                }
+
+                // Add audit notification record in the same transaction
+                if (newVal > 0) {
+                    const notifRef = doc(collection(db, "notifications"));
+                    transaction.set(notifRef, {
+                        userId: user.uid,
+                        title: values.status === 'Payé' ? "Règlement Finalisé" : "Nouveau Versement",
+                        message: `${newVal} DH encaissés pour ${selectedPlayerInfo?.name}. Dossier: ${values.description}`,
+                        type: values.status === 'Payé' ? "success" : "warning",
+                        category: "finance",
+                        link: `/dashboard/payments/${finalDocId}`,
+                        read: false,
+                        createdAt: serverTimestamp()
+                    });
+                }
             });
 
-            toast({ title: "Opération validée" });
+            toast({ title: "Opération sécurisée validée" });
             router.push("/dashboard/payments");
-        } catch (e) { toast({ variant: "destructive", title: "Erreur" }); } finally { setLoading(false); }
+        } catch (e: any) { 
+            console.error(e);
+            toast({ variant: "destructive", title: "Échec de l'opération", description: e.message || "Erreur technique de protection des données." }); 
+        } finally { setLoading(false); }
     }
     
     const totalVal = parseFloat(watchTotal?.toString() || "0");
@@ -282,13 +322,13 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
 
                 <div className="flex items-center justify-between p-6 bg-slate-900 rounded-[24px] border-b-4 border-primary">
                     <div>
-                        <p className="text-[9px] font-black text-slate-500 uppercase tracking-[0.2em] mb-1">STATUT COMPTABLE AUTOMATIQUE</p>
+                        <p className="text-[9px] font-black text-slate-500 uppercase tracking-[0.2em] mb-1">PROTECTION TRANSACTIONNELLE ACTIVE</p>
                         <Badge className={cn("text-xs font-black uppercase px-4", getBadgeClass(form.watch('status')))}>
                             {form.watch('status')}
                         </Badge>
                     </div>
                     <Button type="submit" disabled={loading} className="h-14 px-10 rounded-2xl font-black uppercase text-[12px] tracking-widest bg-primary hover:bg-[#A7E635] text-[#111C2E] shadow-2xl">
-                        {loading ? <Loader2 className="animate-spin h-6 w-6" /> : "Valider le règlement"}
+                        {loading ? <Loader2 className="animate-spin h-6 w-6" /> : <><ShieldCheck className="mr-3 h-5 w-5" /> Valider le règlement</>}
                     </Button>
                 </div>
             </form>
