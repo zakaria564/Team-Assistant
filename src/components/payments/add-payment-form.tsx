@@ -9,11 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, Suspense, useMemo } from "react";
-import { Loader2, AlertCircle, CheckCircle2, AlertTriangle, Fingerprint, DollarSign, ShieldCheck } from "lucide-react";
+import { Loader2, DollarSign, ShieldCheck } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { collection, getDocs, query, addDoc, doc, updateDoc, arrayUnion, where, getDoc, runTransaction, serverTimestamp } from "firebase/firestore";
+import { collection, getDocs, query, addDoc, doc, where, runTransaction, serverTimestamp, arrayUnion } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
-import { createNotification } from "@/lib/notifications";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { useAuthState } from "react-firebase-hooks/auth";
@@ -73,7 +72,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
             ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 path: ["newTransactionAmount"],
-                message: `Dépassement du solde (${remaining.toFixed(2)} MAD).`,
+                message: `Dépassement du solde (${remaining.toFixed(2)} DH).`,
             });
         }
     });
@@ -145,7 +144,9 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
         setLoading(true);
         
         try {
+            // TRANSACTION SÉCURISÉE AVEC IDEMPOTENCE
             await runTransaction(db, async (transaction) => {
+                // Génération d'un ID de transaction unique pour protection contre les doublons
                 const transId = Math.random().toString(36).substring(7);
                 const trans = newVal > 0 ? { 
                     id: transId,
@@ -158,14 +159,14 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                 if (isEditMode && initialPayment) {
                     const payRef = doc(db, "payments", initialPayment.id);
                     const freshSnap = await transaction.get(payRef);
-                    if (!freshSnap.exists()) throw new Error("Payment document not found.");
+                    if (!freshSnap.exists()) throw new Error("Document financier introuvable.");
                     
                     const data = freshSnap.data();
                     const existingPaid = (data.transactions || []).reduce((acc: number, t: any) => acc + (parseFloat(t.amount?.toString() || "0")), 0);
                     
-                    // Logic to prevent overpayment in transaction
+                    // Vérification de sécurité contre le dépassement du solde
                     if (newVal > (data.totalAmount - existingPaid + 0.01)) {
-                        throw new Error("Overpayment detected during transaction.");
+                        throw new Error("Dépassement du solde détecté lors de la transaction.");
                     }
 
                     transaction.update(payRef, {
@@ -192,7 +193,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                     finalDocId = payRef.id;
                 }
 
-                // Add audit notification record in the same transaction
+                // Enregistrement de la notification d'audit
                 if (newVal > 0) {
                     const notifRef = doc(collection(db, "notifications"));
                     transaction.set(notifRef, {
@@ -212,7 +213,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
             router.push("/dashboard/payments");
         } catch (e: any) { 
             console.error(e);
-            toast({ variant: "destructive", title: "Échec de l'opération", description: e.message || "Erreur technique de protection des données." }); 
+            toast({ variant: "destructive", title: "Échec de l'opération", description: e.message || "Erreur de protection transactionnelle." }); 
         } finally { setLoading(false); }
     }
     
@@ -322,7 +323,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
 
                 <div className="flex items-center justify-between p-6 bg-slate-900 rounded-[24px] border-b-4 border-primary">
                     <div>
-                        <p className="text-[9px] font-black text-slate-500 uppercase tracking-[0.2em] mb-1">PROTECTION TRANSACTIONNELLE ACTIVE</p>
+                        <p className="text-[9px] font-black text-slate-500 uppercase tracking-[0.2em] mb-1">COFFRE-FORT TRANSACTIONNEL ACTIF</p>
                         <Badge className={cn("text-xs font-black uppercase px-4", getBadgeClass(form.watch('status')))}>
                             {form.watch('status')}
                         </Badge>

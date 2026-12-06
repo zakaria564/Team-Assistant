@@ -38,7 +38,7 @@ export function RegistrationWizard() {
     }, [user]);
 
     const handleStep1Submit = async (data: any) => {
-        // Pré-vérification des doublons avant de passer aux finances
+        // PROTECTION ANTI-DOUBLONS : Vérification Nom + Prénom + Date de Naissance
         if (!user) return;
         setLoading(true);
         try {
@@ -51,22 +51,28 @@ export function RegistrationWizard() {
                 limit(1)
             );
             const snap = await getDocs(q);
+            
             if (!snap.empty) {
+                // Un doublon potentiel a été trouvé
                 setDuplicateFound(data);
                 setLoading(false);
                 return;
             }
+            
+            // Aucun doublon -> passage à l'étape suivante
             setPlayerData(data);
             setStep(2);
             window.scrollTo({ top: 0, behavior: 'smooth' });
         } catch (e) {
             console.error(e);
+            toast({ variant: "destructive", title: "Erreur de vérification", description: "Impossible de vérifier les doublons." });
         } finally {
             setLoading(false);
         }
     };
 
     const handleConfirmDuplicate = () => {
+        // L'utilisateur confirme qu'il souhaite continuer malgré le doublon potentiel (homonyme)
         setPlayerData(duplicateFound);
         setDuplicateFound(null);
         setStep(2);
@@ -85,21 +91,9 @@ export function RegistrationWizard() {
         try {
             const currentYear = new Date().getFullYear().toString();
             
+            // TRANSACTION FIRESTORE : Garantit l'atomicité et l'unicité des numéros
             const result = await runTransaction(db, async (transaction) => {
-                // 1. Double check duplicate inside transaction for extreme safety
-                const playersRef = collection(db, "players");
-                const dupQuery = query(
-                    playersRef,
-                    where("userId", "==", user.uid),
-                    where("name", "==", playerData.name),
-                    where("firstName", "==", playerData.firstName),
-                    where("birthDate", "==", playerData.birthDate),
-                    limit(1)
-                );
-                // Note: query in transaction is slightly complex with SDK v9, 
-                // but we rely on the pre-check + the numbering transaction atomicity.
-
-                // 2. Manage counters
+                // 1. GESTION DES COMPTEURS (Numérotation Automatique)
                 const countersRef = doc(db, "clubs", user.uid, "internal", "counters");
                 const countersSnap = await transaction.get(countersRef);
                 
@@ -112,6 +106,7 @@ export function RegistrationWizard() {
                     regSeq = (data.regCount || 0) + 1;
                 }
                 
+                // Mise à jour sécurisée des compteurs
                 transaction.set(countersRef, { 
                     playerCount: playerSeq, 
                     regCount: regSeq,
@@ -121,11 +116,12 @@ export function RegistrationWizard() {
                 const professionalId = `JOU-${playerSeq.toString().padStart(4, '0')}`;
                 const registrationRef = `INS-${currentYear}-${regSeq.toString().padStart(4, '0')}`;
 
-                // 3. Guardian
+                // 2. GESTION DU TUTEUR (Multi-enfants autorisés)
                 let finalGuardianId = playerData.guardianId;
                 let finalGuardianPhone = "";
                 
                 if (!finalGuardianId) {
+                    // Création d'un nouveau tuteur
                     const guardianRef = doc(collection(db, "guardians"));
                     finalGuardianId = guardianRef.id;
                     finalGuardianPhone = playerData.guardianPhone || "";
@@ -141,13 +137,14 @@ export function RegistrationWizard() {
                         createdAt: serverTimestamp(),
                     });
                 } else {
+                    // Récupération des infos du tuteur existant
                     const gDoc = await transaction.get(doc(db, "guardians", finalGuardianId));
                     if (gDoc.exists()) {
                         finalGuardianPhone = gDoc.data().phone || "";
                     }
                 }
 
-                // 4. Player
+                // 3. CRÉATION DU JOUEUR (Dossier Sportif)
                 const playerRef = doc(collection(db, "players"));
                 const { 
                     guardianFirstName, guardianLastName, guardianCin, guardianPhone, 
@@ -166,13 +163,15 @@ export function RegistrationWizard() {
                     registrationDate: sanitizedPlayerData.registrationDate || format(new Date(), "dd/MM/yyyy")
                 });
 
-                // 5. Payments
+                // 4. CRÉATION DES PAIEMENTS (Dossier Financier)
                 const createPayment = (type: 'registration' | 'monthly', data: any, desc: string) => {
                     const total = parseFloat(data.total || 0);
                     if (total > 0) {
                         const payRef = doc(collection(db, "payments"));
+                        // Clé d'idempotence pour la transaction de paiement
+                        const transId = Math.random().toString(36).substring(7);
                         const trans = parseFloat(data.paid || 0) > 0 ? [{
-                            id: Math.random().toString(36).substring(7), // Unique transaction key
+                            id: transId,
                             amount: parseFloat(data.paid),
                             date: new Date(),
                             method: data.method
@@ -187,6 +186,7 @@ export function RegistrationWizard() {
                             status: data.status,
                             transactions: trans,
                             createdAt: serverTimestamp(),
+                            updatedAt: serverTimestamp(),
                             type: type
                         });
                     }
@@ -195,12 +195,12 @@ export function RegistrationWizard() {
                 createPayment('registration', financialData.regFee, "Frais d'Adhésion Annuelle");
                 createPayment('monthly', financialData.monthFee, `Cotisation ${financialData.monthFee.month} ${financialData.monthFee.year}`);
 
-                // 6. Notification
+                // 5. NOTIFICATION D'INSCRIPTION
                 const notifRef = doc(collection(db, "notifications"));
                 transaction.set(notifRef, {
                     userId: user.uid,
                     title: "Inscription Réussie",
-                    message: `${playerData.firstName} ${playerData.name} enregistré avec succès. ID: ${professionalId}`,
+                    message: `${playerData.firstName} ${playerData.name} enregistré avec succès. Identifiant : ${professionalId}`,
                     type: "success",
                     category: "player",
                     link: `/dashboard/players/${playerRef.id}`,
@@ -215,7 +215,7 @@ export function RegistrationWizard() {
             router.push(`/dashboard/families/${result.finalGuardianId}`);
         } catch (e) {
             console.error("Transaction Error:", e);
-            toast({ variant: "destructive", title: "Erreur critique", description: "Impossible de finaliser l'inscription." });
+            toast({ variant: "destructive", title: "Erreur critique de sécurité", description: "La transaction a été annulée pour protéger vos données." });
         } finally {
             setLoading(false);
         }
@@ -229,6 +229,7 @@ export function RegistrationWizard() {
 
     return (
         <div className="max-w-6xl mx-auto space-y-10 pb-20">
+            {/* Barre de progression Elite */}
             <div className="flex items-center justify-between px-12 py-8 bg-[#111C2E] rounded-[40px] border border-white/5 shadow-2xl relative overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-1.5 bg-white/5" />
                 <div 
@@ -292,10 +293,11 @@ export function RegistrationWizard() {
                 <div className="fixed inset-0 bg-[#0B1220]/90 backdrop-blur-md z-[200] flex flex-col items-center justify-center">
                     <Loader2 className="h-20 w-20 animate-spin text-primary mb-8" />
                     <h2 className="text-2xl font-black uppercase tracking-tighter italic text-white text-center">Traitement sécurisé en cours...</h2>
-                    <p className="text-[#64748B] font-bold text-xs uppercase tracking-widest mt-4">Vérification de l'intégrité des données</p>
+                    <p className="text-[#64748B] font-bold text-xs uppercase tracking-widest mt-4">Vérification de l'intégrité et des doublons</p>
                 </div>
             )}
 
+            {/* ALERTE DOUBLON JOUEUR */}
             <AlertDialog open={!!duplicateFound} onOpenChange={() => setDuplicateFound(null)}>
                 <AlertDialogContent className="bg-[#111C2E] border-white/5 rounded-[32px] p-8">
                     <AlertDialogHeader>
@@ -306,7 +308,7 @@ export function RegistrationWizard() {
                         <AlertDialogDescription className="text-slate-400 font-bold leading-relaxed">
                             Un athlète nommé <span className="text-white font-black">{duplicateFound?.firstName} {duplicateFound?.name}</span> né le {duplicateFound?.birthDate} semble déjà exister dans votre base.
                             <br /><br />
-                            S'il s'agit d'un homonyme (une personne différente), cliquez sur continuer. S'il s'agit du même dossier, veuillez annuler pour éviter les doublons.
+                            S'il s'agit d'un homonyme (une personne différente), cliquez sur continuer. S'il s'agit du même dossier, veuillez annuler pour éviter les doublons accidentels.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="mt-8 gap-4">

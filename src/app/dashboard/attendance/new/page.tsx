@@ -117,7 +117,7 @@ export default function NewAttendancePage() {
 
         setSaving(true);
         try {
-            // Check for duplicate with strict time range
+            // PROTECTION ANTI-DOUBLONS : Un seul registre par jour/catégorie/type
             const dateObj = new Date(selectedDate);
             const startDay = startOfDay(dateObj);
             const endDay = endOfDay(dateObj);
@@ -132,7 +132,7 @@ export default function NewAttendancePage() {
             );
             const snapDup = await getDocs(qDup);
             if (!snapDup.empty) {
-                toast({ variant: "destructive", title: "Doublon détecté", description: "Une feuille d'appel existe déjà pour ce groupe et ce type aujourd'hui." });
+                toast({ variant: "destructive", title: "Doublon détecté", description: "Une feuille d'appel existe déjà pour ce groupe et ce type à cette date." });
                 setSaving(false);
                 return;
             }
@@ -159,7 +159,7 @@ export default function NewAttendancePage() {
                 updatedAt: serverTimestamp()
             });
 
-            // 2. Create individual records
+            // 2. Create individual records (Une seule écriture par joueur par événement)
             players.forEach(p => {
                 const recordRef = doc(collection(db, "attendanceRecords"));
                 batch.set(recordRef, {
@@ -179,7 +179,7 @@ export default function NewAttendancePage() {
             router.push("/dashboard/attendance");
         } catch (e) {
             console.error(e);
-            toast({ variant: "destructive", title: "Erreur technique" });
+            toast({ variant: "destructive", title: "Erreur de protection des données" });
         } finally {
             setSaving(false);
         }
