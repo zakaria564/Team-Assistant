@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo, use, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { doc, collection, query, where, onSnapshot, addDoc, serverTimestamp, deleteDoc } from "firebase/firestore";
+import { doc, collection, query, where, onSnapshot, addDoc, serverTimestamp, deleteDoc, getDoc } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { 
     Loader2, 
@@ -96,7 +96,7 @@ const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { i
     "flex items-start gap-4 p-5 rounded-3xl border border-white/5 transition-all group",
     variant === "medical" ? "bg-red-500/5 hover:bg-red-500/10" : "bg-white/5 hover:bg-white/10"
   )}>
-    <div className={cn("p-3 rounded-2xl shrink-0", variant === "medical" ? "bg-red-500/20 text-red-500" : "bg-[#B8F34A]/10 text-[#B8F34A]")}><Icon className="h-5 w-5" /></div>
+    <div className={cn("p-3 rounded-2xl shrink-0", variant === "medical" ? "bg-red-500/20 text-red-500" : "bg-primary/10 text-primary")}><Icon className="h-5 w-5" /></div>
     <div className="min-w-0 flex-1"><p className="text-[10px] font-black uppercase text-slate-500 tracking-[0.2em] mb-1">{label}</p>
       {href ? (<a href={href} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-white hover:text-primary flex items-center gap-2 truncate">{value || "---"} <ExternalLink className="h-3 w-3" /></a>) : (<p className="text-sm font-bold text-white truncate uppercase tracking-tight">{value || "---"}</p>)}
     </div>
@@ -122,11 +122,16 @@ export default function PlayerDetailPage({ params }: PageProps) {
     if (!playerId || loadingUser) return;
     if (!user) { setLoading(false); router.push('/login'); return; }
     
+    // 1. Ecoute du Joueur
     const unsubPlayer = onSnapshot(doc(db, "players", playerId), (snap) => {
-      if (snap.exists()) { setPlayer({ id: snap.id, ...snap.data() }); setLoading(false); }
+      if (snap.exists()) { 
+        setPlayer({ id: snap.id, ...snap.data() }); 
+        setLoading(false); 
+      }
       else { router.push('/dashboard/players'); setLoading(false); }
     }, (err) => { console.error(err); setLoading(false); });
 
+    // 2. Ecoute des Paiements
     const qPayments = query(collection(db, "payments"), where("playerId", "==", playerId), where("userId", "==", user.uid));
     const unsubPayments = onSnapshot(qPayments, (snap) => {
         const data = snap.docs.map(d => {
@@ -137,18 +142,33 @@ export default function PlayerDetailPage({ params }: PageProps) {
         setPayments(data.sort((a, b) => (a.type === 'registration' ? -1 : 1)));
     });
 
+    // 3. Ecoute des Documents
     const qDocs = query(collection(db, "playerDocuments"), where("playerId", "==", playerId), where("userId", "==", user.uid));
-    const unsubDocs = onSnapshot(qDocs, (snap) => { setPlayerDocs(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a: any, b: any) => b.createdAt?.seconds - a.createdAt?.seconds)); });
+    const unsubDocs = onSnapshot(qDocs, (snap) => { 
+        setPlayerDocs(snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a: any, b: any) => b.createdAt?.seconds - a.createdAt?.seconds)); 
+    });
 
+    // 4. Ecoute des Présences
     const qAtt = query(collection(db, "attendanceRecords"), where("playerId", "==", playerId), where("userId", "==", user.uid));
-    const unsubAtt = onSnapshot(qAtt, (snap) => { setAttendanceRecords(snap.docs.map(d => ({ id: d.id, ...d.data(), date: d.data().date?.toDate() })).sort((a, b) => b.date - a.date)); });
+    const unsubAtt = onSnapshot(qAtt, (snap) => { 
+        setAttendanceRecords(snap.docs.map(d => ({ id: d.id, ...d.data(), date: d.data().date?.toDate() })).sort((a, b) => b.date - a.date)); 
+    });
 
     return () => { unsubPlayer(); unsubPayments(); unsubDocs(); unsubAtt(); };
   }, [playerId, router, loadingUser, user]);
 
+  // 5. Ecoute du Tuteur (déclenchée quand le joueur est chargé)
   useEffect(() => {
       if (!player?.guardianId || !user) return;
-      const unsubGuardian = onSnapshot(doc(db, "guardians", player.guardianId), (gSnap) => { if (gSnap.exists()) setGuardian({ id: gSnap.id, ...gSnap.data() }); else setGuardian(null); });
+      
+      const unsubGuardian = onSnapshot(doc(db, "guardians", player.guardianId), (gSnap) => { 
+          if (gSnap.exists()) {
+              setGuardian({ id: gSnap.id, ...gSnap.data() }); 
+          } else {
+              setGuardian(null); 
+          }
+      });
+      
       return () => unsubGuardian();
   }, [player?.guardianId, user]);
 
@@ -336,7 +356,31 @@ export default function PlayerDetailPage({ params }: PageProps) {
 
                 <TabsContent value="medical" className="space-y-6 outline-none"><div className="grid sm:grid-cols-3 gap-6"><DetailItem icon={HeartPulse} label="Groupe Sanguin" value={player.bloodGroup} variant="medical" /><DetailItem icon={Ruler} label="Taille (cm)" value={player.heightCm} variant="medical" /><DetailItem icon={Weight} label="Poids (kg)" value={player.weightKg} variant="medical" /></div><div className="grid sm:grid-cols-2 gap-6"><DetailItem icon={ShieldAlert} label="Allergies" value={player.allergies || 'Aucune'} variant="medical" /><DetailItem icon={Stethoscope} label="Notes Médicales" value={player.medicalNotes || 'RAS'} variant="medical" /><DetailItem icon={User} label="Contact d'Urgence" value={player.emergencyContact} variant="medical" /><DetailItem icon={Phone} label="Tél. Urgence" value={player.emergencyPhone} variant="medical" /></div></TabsContent>
 
-                <TabsContent value="legal" className="space-y-6 outline-none">{guardian ? (<div className="grid sm:grid-cols-2 gap-6"><DetailItem icon={User} label="Nom du Tuteur" value={`${guardian.firstName} ${guardian.lastName}`} /><DetailItem icon={VenetianMask} label="Lien de parenté" value={player.tutorRelation} /><DetailItem icon={Phone} label="Téléphone Tuteur" value={guardian.phone} /><DetailItem icon={MessageSquare} label="WhatsApp" value={guardian.whatsapp || 'Non renseigné'} /><DetailItem icon={Fingerprint} label="CIN Tuteur" value={guardian.cin} /><DetailItem icon={Mail} label="Email Tuteur" value={guardian.email || 'Non renseigné'} /><div className="sm:col-span-2"><DetailItem icon={MapPin} label="Adresse Tuteur" value={guardian.address || 'Non renseigné'} /></div></div>) : (<div className="py-20 text-center bg-white/5 rounded-[40px] border-2 border-dashed border-white/5"><p className="text-slate-500 font-bold italic">Aucune information tuteur liée.</p></div>)}</TabsContent>
+                <TabsContent value="legal" className="space-y-6 outline-none">
+                    {guardian ? (
+                        <div className="grid sm:grid-cols-2 gap-6">
+                            <DetailItem icon={User} label="Nom du Tuteur" value={`${guardian.firstName || ''} ${guardian.lastName || ''}`} />
+                            <DetailItem icon={VenetianMask} label="Lien de parenté" value={player.tutorRelation || 'Père/Mère'} />
+                            <DetailItem icon={Phone} label="Téléphone Tuteur" value={guardian.phone || '---'} />
+                            <DetailItem icon={MessageSquare} label="WhatsApp Tuteur" value={guardian.whatsapp || 'Non renseigné'} />
+                            <DetailItem icon={Fingerprint} label="CIN Tuteur" value={guardian.cin || '---'} />
+                            <DetailItem icon={Mail} label="Email Tuteur" value={guardian.email || 'Non renseigné'} />
+                            <div className="sm:col-span-2">
+                                <DetailItem icon={MapPin} label="Adresse Tuteur" value={guardian.address || 'Non renseigné'} />
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="py-20 text-center bg-white/5 rounded-[40px] border-2 border-dashed border-white/5">
+                            <div className="flex flex-col items-center gap-4 opacity-30">
+                                <Home className="h-16 w-16 text-slate-500" />
+                                <p className="text-slate-500 font-black uppercase tracking-widest italic">Aucun tuteur lié à ce dossier</p>
+                            </div>
+                            <Button asChild variant="link" className="mt-4 text-primary text-xs uppercase font-black">
+                                <a href={`/dashboard/players/${player.id}/edit`}>Mettre à jour le dossier</a>
+                            </Button>
+                        </div>
+                    )}
+                </TabsContent>
             </Tabs>
         </div>
       </div>
