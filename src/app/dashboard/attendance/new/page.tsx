@@ -10,15 +10,15 @@ import {
     Save, 
     ShieldCheck,
     AlertTriangle,
-    Flag
+    Flag,
+    Search
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { db, auth } from "@/lib/firebase";
-import { collection, query, where, getDocs, addDoc, serverTimestamp, doc, getDoc, writeBatch, Timestamp } from "firebase/firestore";
+import { collection, query, where, getDocs, doc, getDoc, writeBatch, Timestamp, serverTimestamp } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useRouter } from "next/navigation";
 import { format, startOfDay, endOfDay } from "date-fns";
@@ -48,10 +48,10 @@ const ATTENDANCE_TYPES = [
 ];
 
 const STATUSES = [
-    { code: 'P', label: 'Présent', color: 'bg-emerald-500', activeColor: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' },
-    { code: 'A', label: 'Absent', color: 'bg-red-500', activeColor: 'bg-red-500/10 text-red-500 border-red-500/20' },
-    { code: 'AJ', label: 'Justifié', color: 'bg-blue-500', activeColor: 'bg-blue-500/10 text-blue-500 border-blue-500/20' },
-    { code: 'R', label: 'Retard', color: 'bg-orange-500', activeColor: 'bg-orange-500/10 text-orange-500 border-orange-500/20' }
+    { code: 'P', label: 'Présent', color: 'bg-emerald-500', activeColor: 'bg-emerald-500 text-white border-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.4)]' },
+    { code: 'A', label: 'Absent', color: 'bg-red-500', activeColor: 'bg-red-500 text-white border-red-500 shadow-[0_0_15px_rgba(239,68,68,0.4)]' },
+    { code: 'AJ', label: 'Justifié', color: 'bg-blue-500', activeColor: 'bg-blue-500 text-white border-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.4)]' },
+    { code: 'R', label: 'Retard', color: 'bg-orange-500', activeColor: 'bg-orange-500 text-white border-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.4)]' }
 ];
 
 export default function NewAttendancePage() {
@@ -63,6 +63,7 @@ export default function NewAttendancePage() {
     const [selectedCategory, setSelectedCategory] = useState("");
     const [selectedType, setSelectedType] = useState("Entraînement");
     const [selectedDate, setSelectedDate] = useState(format(new Date(), "yyyy-MM-dd"));
+    const [searchQuery, setSearchQuery] = useState("");
     
     // Data
     const [players, setPlayers] = useState<any[]>([]);
@@ -87,9 +88,9 @@ export default function NewAttendancePage() {
                 const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 setPlayers(data.sort((a,b) => a.name.localeCompare(b.name)));
                 
-                // Reset attendance map
+                // Reset attendance map to code "P" (Present) by default for faster input
                 const newMap: Record<string, string> = {};
-                data.forEach(p => newMap[p.id] = "");
+                data.forEach(p => newMap[p.id] = "P");
                 setAttendance(newMap);
             } catch (e) {
                 console.error(e);
@@ -184,6 +185,10 @@ export default function NewAttendancePage() {
         }
     };
 
+    const filteredPlayers = players.filter(p => 
+        `${p.firstName} ${p.name}`.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+
     return (
         <div className="space-y-10 animate-in fade-in duration-500 pb-20">
             <div className="flex items-center justify-between">
@@ -251,7 +256,7 @@ export default function NewAttendancePage() {
                                 <span className="text-xl font-black italic">{players.length}</span>
                             </div>
                             <div className="flex justify-between items-center text-primary">
-                                <span className="text-xs font-bold">Présents</span>
+                                <span className="text-xs font-bold">Présents estimés</span>
                                 <span className="text-xl font-black italic">{Object.values(attendance).filter(s => s === 'P' || s === 'R').length}</span>
                             </div>
                         </div>
@@ -277,36 +282,49 @@ export default function NewAttendancePage() {
                         </div>
                     ) : (
                         <div className="space-y-6">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {players.map((player) => (
-                                    <div key={player.id} className="bg-[#111C2E] p-6 rounded-[32px] border border-white/5 flex items-center justify-between group transition-all hover:border-primary/20">
-                                        <div className="flex items-center gap-6">
-                                            <Avatar className="h-14 w-14 border-4 border-white/5 shadow-2xl">
+                            <div className="bg-[#111C2E] p-4 rounded-[32px] border border-white/5 mb-6">
+                                <div className="relative">
+                                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
+                                    <Input 
+                                        placeholder="Filtrer l'effectif par nom..."
+                                        value={searchQuery}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
+                                        className="pl-12 h-14 bg-[#0B1220] border-none rounded-2xl text-white font-bold"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-3">
+                                {filteredPlayers.map((player) => (
+                                    <div key={player.id} className="bg-[#111C2E] p-4 sm:p-6 rounded-[24px] border border-white/5 flex flex-col sm:flex-row items-center justify-between transition-all hover:bg-white/[0.02] gap-6">
+                                        <div className="flex items-center gap-6 w-full sm:w-auto">
+                                            <Avatar className="h-14 w-14 border-4 border-[#17263A] ring-2 ring-white/5 shadow-xl">
                                                 <AvatarImage src={player.photoUrl} className="object-cover" />
                                                 <AvatarFallback className="bg-primary/10 text-primary font-black text-xl italic">{player.name.charAt(0)}</AvatarFallback>
                                             </Avatar>
                                             <div className="min-w-0">
-                                                <h4 className="text-sm font-black text-white uppercase italic tracking-tighter truncate">{player.firstName} {player.name}</h4>
-                                                <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest mt-1 flex items-center gap-2">
-                                                    <Flag className="h-2 w-2" /> LICENCE: {player.licenseNumber || '---'}
+                                                <h4 className="text-base font-black text-white uppercase italic tracking-tighter truncate">{player.firstName} {player.name}</h4>
+                                                <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mt-1 flex items-center gap-2">
+                                                    <Flag className="h-2 w-2 text-primary" /> LICENCE : {player.licenseNumber || '---'}
                                                 </p>
                                             </div>
                                         </div>
                                         
-                                        <div className="flex gap-1.5">
+                                        <div className="flex bg-[#0B1220] p-1.5 rounded-2xl border border-white/5 w-full sm:w-auto justify-center gap-1.5">
                                             {STATUSES.map((s) => (
                                                 <button
                                                     key={s.code}
                                                     onClick={() => handleStatusChange(player.id, s.code)}
                                                     className={cn(
-                                                        "w-10 h-10 rounded-xl flex items-center justify-center text-[11px] font-black transition-all border-2",
+                                                        "flex-1 sm:flex-none h-11 min-w-[50px] px-3 rounded-xl flex flex-col items-center justify-center transition-all duration-300 border-2",
                                                         attendance[player.id] === s.code 
                                                             ? s.activeColor
-                                                            : "bg-white/5 border-transparent text-slate-600 hover:bg-white/10"
+                                                            : "bg-transparent border-transparent text-slate-600 hover:text-slate-400"
                                                     )}
                                                     title={s.label}
                                                 >
-                                                    {s.code}
+                                                    <span className="text-[12px] font-black leading-none">{s.code}</span>
+                                                    <span className="text-[6px] font-black uppercase tracking-tighter mt-0.5">{s.label}</span>
                                                 </button>
                                             ))}
                                         </div>

@@ -31,10 +31,10 @@ type PageProps = {
 };
 
 const STATUSES = [
-    { code: 'P', label: 'Présent', color: 'bg-emerald-500', activeColor: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' },
-    { code: 'A', label: 'Absent', color: 'bg-red-500', activeColor: 'bg-red-500/10 text-red-500 border-red-500/20' },
-    { code: 'AJ', label: 'Justifié', color: 'bg-blue-500', activeColor: 'bg-blue-500/10 text-blue-500 border-blue-500/20' },
-    { code: 'R', label: 'Retard', color: 'bg-orange-500', activeColor: 'bg-orange-500/10 text-orange-500 border-orange-500/20' }
+    { code: 'P', label: 'Présent', color: 'bg-emerald-500', activeColor: 'bg-emerald-500 text-white border-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.4)]' },
+    { code: 'A', label: 'Absent', color: 'bg-red-500', activeColor: 'bg-red-500 text-white border-red-500 shadow-[0_0_15px_rgba(239,68,68,0.4)]' },
+    { code: 'AJ', label: 'Justifié', color: 'bg-blue-500', activeColor: 'bg-blue-500 text-white border-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.4)]' },
+    { code: 'R', label: 'Retard', color: 'bg-orange-500', activeColor: 'bg-orange-500 text-white border-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.4)]' }
 ];
 
 export default function AttendanceDetailPage({ params }: PageProps) {
@@ -73,8 +73,7 @@ export default function AttendanceDetailPage({ params }: PageProps) {
                 const playerIds = recordsData.map(r => r.playerId);
                 if (playerIds.length > 0) {
                     const pMap: Record<string, any> = {};
-                    // Firestore limits 'in' queries to 10-30 IDs, but sheets are usually 20-30
-                    // For massive rosters we would need multiple chunks
+                    // Chunk player IDs if more than 30 (Firestore limit)
                     const qPlayers = query(collection(db, "players"), where("__name__", "in", playerIds.slice(0, 30)));
                     const snapPlayers = await getDocs(qPlayers);
                     snapPlayers.docs.forEach(d => pMap[d.id] = d.data());
@@ -188,38 +187,39 @@ export default function AttendanceDetailPage({ params }: PageProps) {
                 </div>
 
                 <div className="lg:col-span-3">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-3">
                         {records.map((record) => {
                             const p = players[record.playerId];
                             if (!p) return null;
                             return (
-                                <div key={record.id} className="bg-[#111C2E] p-6 rounded-[32px] border border-white/5 flex items-center justify-between transition-all hover:border-primary/20 shadow-lg">
-                                    <div className="flex items-center gap-6">
-                                        <Avatar className="h-14 w-14 border-4 border-white/5">
+                                <div key={record.id} className="bg-[#111C2E] p-4 sm:p-6 rounded-[24px] border border-white/5 flex flex-col sm:flex-row items-center justify-between transition-all hover:bg-white/[0.02] gap-6">
+                                    <div className="flex items-center gap-6 w-full sm:w-auto">
+                                        <Avatar className="h-14 w-14 border-4 border-[#17263A] ring-2 ring-white/5">
                                             <AvatarImage src={p.photoUrl} className="object-cover" />
                                             <AvatarFallback className="bg-primary/10 text-primary font-black italic">{p.name.charAt(0)}</AvatarFallback>
                                         </Avatar>
                                         <div className="min-w-0">
-                                            <h4 className="text-sm font-black text-white uppercase italic tracking-tighter truncate">{p.firstName} {p.name}</h4>
-                                            <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest mt-1 flex items-center gap-2">
-                                                <Flag className="h-2 w-2" /> LICENCE: {p.licenseNumber || '---'}
+                                            <h4 className="text-base font-black text-white uppercase italic tracking-tighter truncate">{p.firstName} {p.name}</h4>
+                                            <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mt-1 flex items-center gap-2">
+                                                <Flag className="h-2 w-2 text-primary" /> LICENCE : {p.licenseNumber || '---'}
                                             </p>
                                         </div>
                                     </div>
                                     
-                                    <div className="flex gap-1.5">
+                                    <div className="flex bg-[#0B1220] p-1.5 rounded-2xl border border-white/5 w-full sm:w-auto justify-center gap-1.5">
                                         {STATUSES.map((s) => (
                                             <button
                                                 key={s.code}
                                                 onClick={() => handleUpdateStatus(record.id, s.code)}
                                                 className={cn(
-                                                    "w-10 h-10 rounded-xl flex items-center justify-center text-[11px] font-black transition-all border-2",
+                                                    "flex-1 sm:flex-none h-11 min-w-[50px] px-3 rounded-xl flex flex-col items-center justify-center transition-all duration-300 border-2",
                                                     record.status === s.code 
                                                         ? s.activeColor
-                                                        : "bg-white/5 border-transparent text-slate-600 hover:bg-white/10"
+                                                        : "bg-transparent border-transparent text-slate-600 hover:text-slate-400"
                                                 )}
                                             >
-                                                {s.code}
+                                                <span className="text-[12px] font-black leading-none">{s.code}</span>
+                                                <span className="text-[6px] font-black uppercase tracking-tighter mt-0.5">{s.label}</span>
                                             </button>
                                         ))}
                                     </div>
