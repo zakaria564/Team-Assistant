@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -44,7 +43,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { db, auth } from "@/lib/firebase";
-import { collection, doc, updateDoc, getDocs, query, where, limit, getDoc, writeBatch } from "firebase/firestore";
+import { collection, doc, updateDoc, getDocs, query, where, limit, getDoc, writeBatch, setDoc, serverTimestamp } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -218,7 +217,6 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
 
   const form = useForm<z.infer<typeof formSchema>>({ resolver: zodResolver(formSchema), defaultValues });
 
-  // Initialisation du tuteur en mode édition
   useEffect(() => {
     const gid = player?.guardianId || initialData?.guardianId;
     if (gid && user) {
@@ -228,7 +226,6 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                 setSelectedGuardian({ id: snap.id, ...gData });
                 setGuardianMode('selected');
                 
-                // On met à jour les champs du formulaire avec les données du tuteur
                 form.setValue('guardianId', snap.id);
                 form.setValue('guardianFirstName', gData.firstName || '');
                 form.setValue('guardianLastName', gData.lastName || '');
@@ -238,7 +235,6 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                 form.setValue('guardianEmail', gData.email || '');
                 form.setValue('guardianAddress', gData.address || '');
                 
-                // Pour l'édition, on s'assure que le lien de parenté est celui du joueur
                 if (player?.tutorRelation) {
                     form.setValue('tutorRelation', player.tutorRelation);
                 }
@@ -278,13 +274,11 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
   };
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    // Si on est en mode recherche et qu'aucun tuteur n'est sélectionné -> Erreur
     if (guardianMode === 'search' && !selectedGuardian) {
         toast({ variant: "destructive", title: "Tuteur requis", description: "Veuillez rechercher un tuteur existant ou en créer un nouveau." });
         return;
     }
     
-    // Si on est en mode création, on vérifie que les champs obligatoires sont remplis
     if (guardianMode === 'create') {
         if (!values.guardianFirstName || !values.guardianLastName || !values.guardianPhone) {
             toast({ variant: "destructive", title: "Infos tuteur incomplètes", description: "Le nom, prénom et téléphone du tuteur sont obligatoires." });
@@ -310,18 +304,19 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
               tutorPhone: guardianPhone || playerValues.phone
           });
 
-          // Mise à jour du tuteur s'il existe
           if (values.guardianId) {
               const guardianRef = doc(db, "guardians", values.guardianId);
-              batch.update(guardianRef, {
+              // Utilisation de set avec merge au lieu de update pour éviter l'erreur si le document n'existe pas
+              batch.set(guardianRef, {
                   firstName: guardianFirstName,
                   lastName: guardianLastName,
                   phone: guardianPhone,
                   whatsapp: guardianWhatsapp,
                   cin: guardianCin,
                   email: guardianEmail,
-                  address: guardianAddress
-              });
+                  address: guardianAddress,
+                  updatedAt: serverTimestamp()
+              }, { merge: true });
           }
 
           await batch.commit();
@@ -391,7 +386,6 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
               </div>
 
               <div className="lg:col-span-2 space-y-16 pb-20">
-                  {/* I. RESPONSABLE LÉGAL */}
                   <div className="space-y-8">
                       <FormSectionTitle 
                         title="I. Responsable Légal" 
@@ -485,7 +479,6 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                       )}
                   </div>
 
-                  {/* II. IDENTITÉ DE L'ENFANT */}
                   <div className="space-y-8">
                       <FormSectionTitle title="II. Identité de l'Enfant" icon={User} />
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
@@ -505,7 +498,6 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                       </div>
                   </div>
 
-                  {/* III. ÉTAT CIVIL & CONTACT JOUEUR */}
                   <div className="space-y-8">
                       <FormSectionTitle title="III. État Civil & Contact" icon={Fingerprint} color="text-blue-500" />
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
@@ -541,7 +533,6 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                       </div>
                   </div>
 
-                  {/* IV. PROFIL SPORTIF */}
                   <div className="space-y-8">
                       <FormSectionTitle title="IV. Profil Sportif" icon={Shirt} color="text-orange-500" />
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
@@ -590,7 +581,6 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                       </div>
                   </div>
 
-                  {/* V. SANTÉ & URGENCE */}
                   <div className="space-y-8">
                       <FormSectionTitle title="V. Santé & Urgence" icon={HeartPulse} color="text-red-500" />
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
