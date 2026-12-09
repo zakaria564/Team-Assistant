@@ -56,6 +56,10 @@ interface Guardian {
     whatsapp?: string;
 }
 
+// Helper pour normaliser les chaînes (retrait accents, minuscules)
+const normalize = (str: string) => 
+    (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
 export default function FamiliesPage() {
     const [user] = useAuthState(auth);
     const [guardians, setGuardians] = useState<Guardian[]>([]);
@@ -92,11 +96,28 @@ export default function FamiliesPage() {
     }, [user]);
 
     const filteredGuardians = useMemo(() => {
-        return guardians.filter(g => 
-            `${g.firstName} ${g.lastName}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            g.phone.includes(searchTerm) ||
-            g.cin.toLowerCase().includes(searchTerm.toLowerCase())
-        );
+        const term = normalize(searchTerm);
+        if (!term) return guardians;
+
+        // On découpe la recherche en mots pour permettre de mixer les critères (ex: "BOUKHARI BL49")
+        const searchWords = term.split(/\s+/).filter(w => w.length > 0);
+
+        return guardians.filter(g => {
+            const firstName = normalize(g.firstName);
+            const lastName = normalize(g.lastName);
+            const fullName = `${firstName} ${lastName}`;
+            const phone = normalize(g.phone);
+            const cin = normalize(g.cin);
+            const email = normalize(g.email);
+
+            // Chaque mot saisi doit se retrouver dans au moins un des champs
+            return searchWords.every(word => 
+                fullName.includes(word) || 
+                phone.includes(word) || 
+                cin.includes(word) ||
+                email.includes(word)
+            );
+        });
     }, [guardians, searchTerm]);
 
     const handleDelete = async () => {
@@ -159,7 +180,7 @@ export default function FamiliesPage() {
                                 <div className="flex items-center gap-6 mb-8">
                                     <Avatar className="h-16 w-16 border-4 border-white/5 shadow-2xl">
                                         <AvatarFallback className="bg-primary/10 text-primary font-black text-xl italic">
-                                            {g.lastName.charAt(0)}
+                                            {g.lastName?.charAt(0) || '?'}
                                         </AvatarFallback>
                                     </Avatar>
                                     <div>
@@ -210,7 +231,6 @@ export default function FamiliesPage() {
                             </div>
                         </Link>
                         
-                        {/* Bouton supprimer positionné au dessus du lien */}
                         <div className="absolute top-6 right-6 z-30">
                             <Button 
                                 variant="destructive" 

@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
@@ -61,6 +62,10 @@ interface Player {
   lastRegistrationRef?: string;
 }
 
+// Helper pour normaliser les chaînes (retrait accents, minuscules)
+const normalize = (str: string) => 
+    (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
 export default function PlayersPage() {
     const [user] = useAuthState(auth);
     const [players, setPlayers] = useState<Player[]>([]);
@@ -113,12 +118,26 @@ export default function PlayersPage() {
     }, [fetchPlayers]);
 
     const filteredPlayers = useMemo(() => {
-        return players.filter(p => 
-            p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            p.firstName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            p.licenseNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            p.professionalId?.toLowerCase().includes(searchTerm.toLowerCase())
-        );
+        const term = normalize(searchTerm);
+        if (!term) return players;
+
+        const searchWords = term.split(/\s+/).filter(w => w.length > 0);
+
+        return players.filter(p => {
+            const firstName = normalize(p.firstName);
+            const lastName = normalize(p.name);
+            const fullName = `${firstName} ${lastName}`;
+            const profId = normalize(p.professionalId || "");
+            const license = normalize(p.licenseNumber || "");
+            const category = normalize(p.category || "");
+
+            return searchWords.every(word => 
+                fullName.includes(word) || 
+                profId.includes(word) || 
+                license.includes(word) ||
+                category.includes(word)
+            );
+        });
     }, [players, searchTerm]);
 
     const handleDelete = async () => {
@@ -193,7 +212,7 @@ export default function PlayersPage() {
                                             <div className="relative">
                                                 <Avatar className="h-16 w-16 border-4 border-[#17263A] ring-2 ring-white/5 shadow-xl">
                                                     <AvatarImage src={player.photoUrl} className="object-cover" />
-                                                    <AvatarFallback className="bg-[#B8F34A]/10 text-[#B8F34A] font-black text-xl italic">{player.name.charAt(0)}</AvatarFallback>
+                                                    <AvatarFallback className="bg-[#B8F34A]/10 text-[#B8F34A] font-black text-xl italic">{player.name?.charAt(0) || '?'}</AvatarFallback>
                                                 </Avatar>
                                                 <div className="absolute -top-1 -right-1 bg-primary text-[#101B2B] border-2 border-[#111C2E] text-[9px] font-black h-6 w-6 rounded-full flex items-center justify-center shadow-lg">#{player.number || '--'}</div>
                                             </div>

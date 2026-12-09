@@ -86,6 +86,10 @@ interface PlayerPayments {
     hasPending: boolean;
 }
 
+// Helper pour normaliser les chaînes (retrait accents, minuscules)
+const normalize = (str: string) => 
+    (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
 const getBadgeClass = (status?: string) => {
      switch (status) {
         case 'Payé': return 'bg-green-50 text-green-700 border-green-100';
@@ -168,6 +172,9 @@ export default function PaymentsPage() {
   }, [payments]);
 
   const groupedPayments: PlayerPayments[] = useMemo(() => {
+    const term = normalize(searchTerm);
+    const searchWords = term.split(/\s+/).filter(w => w.length > 0);
+
     const grouped: Record<string, PlayerPayments> = {};
 
     players.forEach(player => {
@@ -193,7 +200,13 @@ export default function PaymentsPage() {
         payments: group.payments.sort((a, b) => (a.type === 'registration' ? -1 : 1)),
         hasPending: group.payments.some(p => p.status !== 'Payé')
     }))
-    .filter(group => group.playerName.toLowerCase().includes(searchTerm.toLowerCase()))
+    .filter(group => {
+        if (!term) return true;
+        const name = normalize(group.playerName);
+        const cat = normalize(group.playerCategory);
+        
+        return searchWords.every(word => name.includes(word) || cat.includes(word));
+    })
     .sort((a, b) => a.playerName.localeCompare(b.playerName));
 
   }, [payments, players, searchTerm]);
@@ -231,7 +244,6 @@ export default function PaymentsPage() {
           </Button>
       </div>
 
-      {/* KPIs de recouvrement */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <KpiCard 
             title="CRÉANCES INSCRIPTIONS" 
@@ -339,14 +351,14 @@ function PlayerPaymentCollapsible({ group, setPaymentToDelete, isOpen, onToggle 
             onOpenChange={onToggle}
             className={cn(
                 "rounded-[32px] overflow-hidden transition-all duration-300 border-2",
-                group.hasPending ? "border-red-500/20 bg-red-500/5" : "border-white/5 bg-[#111C2E]"
+                group.hasPending ? "border-red-500/20 bg-red-50/5 dark:bg-red-500/5" : "border-white/5 bg-[#111C2E]"
             )}
           >
             <CollapsibleTrigger className="w-full p-6 flex items-center justify-between hover:bg-white/5 transition-all">
               <div className="flex items-center gap-6">
                 <Avatar className="h-16 w-16 border-4 border-white/5 shadow-xl">
                   <AvatarImage src={group.playerPhotoUrl} />
-                  <AvatarFallback className="font-black text-xl italic bg-primary/10 text-primary">{group.playerName.charAt(0)}</AvatarFallback>
+                  <AvatarFallback className="font-black text-xl italic bg-primary/10 text-primary">{group.playerName?.charAt(0) || '?'}</AvatarFallback>
                 </Avatar>
                 <div className="text-left">
                   <div className="flex items-center gap-3 mb-1">
@@ -369,12 +381,12 @@ function PlayerPaymentCollapsible({ group, setPaymentToDelete, isOpen, onToggle 
                 {isOpen ? <ChevronDown className="h-6 w-6" /> : <ChevronRight className="h-6 w-6" />}
               </div>
             </CollapsibleTrigger>
-            <CollapsibleContent className="bg-white rounded-b-[30px] border-t-4 border-[#B8F34A]">
+            <CollapsibleContent className="bg-white dark:bg-slate-900 rounded-b-[30px] border-t-4 border-[#B8F34A]">
                 <div className="p-4 space-y-4">
                     {group.payments.map((p, idx) => (
                         <div key={p.id} className={cn(
                             "flex flex-col sm:flex-row items-center justify-between p-4 rounded-2xl border-2 transition-all group hover:border-primary/20",
-                            p.status === 'Payé' ? "bg-slate-50 border-slate-100" : "bg-red-50/50 border-red-100"
+                            p.status === 'Payé' ? "bg-slate-50 dark:bg-slate-800 border-slate-100 dark:border-slate-700" : "bg-red-50/50 dark:bg-red-950/20 border-red-100 dark:border-red-900/50"
                         )}>
                             <div className="flex items-center gap-4 flex-1">
                                 <div className={cn(
@@ -385,14 +397,14 @@ function PlayerPaymentCollapsible({ group, setPaymentToDelete, isOpen, onToggle 
                                 </div>
                                 <div className="space-y-1">
                                     <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{p.type === 'registration' ? '01 – FRAIS D\'INSCRIPTION' : '02 – COTISATION MENSUELLE'}</p>
-                                    <p className="text-xs font-black uppercase text-slate-900">{p.description}</p>
+                                    <p className="text-xs font-black uppercase text-slate-900 dark:text-white">{p.description}</p>
                                 </div>
                             </div>
 
                             <div className="flex items-center gap-10 mt-4 sm:mt-0">
                                 <div className="text-right">
                                     <p className="text-[10px] font-bold text-slate-400 uppercase">Montant Fixé</p>
-                                    <p className="text-sm font-black text-slate-900">{p.totalAmount.toFixed(2)} DH</p>
+                                    <p className="text-sm font-black text-slate-900 dark:text-white">{p.totalAmount.toFixed(2)} DH</p>
                                 </div>
                                 <div className="text-right min-w-[100px]">
                                     <p className="text-[10px] font-bold text-slate-400 uppercase">Reste à payer</p>
@@ -411,7 +423,7 @@ function PlayerPaymentCollapsible({ group, setPaymentToDelete, isOpen, onToggle 
                                     )}
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
-                                            <Button variant="ghost" size="icon" className="h-9 w-9 hover:bg-white hover:shadow-md border-2 border-transparent">
+                                            <Button variant="ghost" size="icon" className="h-9 w-9 hover:bg-white dark:hover:bg-slate-700 hover:shadow-md border-2 border-transparent">
                                                 <MoreHorizontal className="h-5 w-5 text-slate-400" />
                                             </Button>
                                         </DropdownMenuTrigger>
