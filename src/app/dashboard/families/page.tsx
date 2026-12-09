@@ -37,6 +37,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { db, auth } from "@/lib/firebase";
 import { collection, query, where, onSnapshot, doc, deleteDoc } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
@@ -156,14 +163,26 @@ export default function FamiliesPage() {
             </div>
 
             <div className="flex flex-col md:flex-row items-center gap-6">
-                <div className="relative flex-1 w-full">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
-                    <Input 
-                        placeholder="Rechercher par nom, téléphone, CIN..."
-                        className="pl-12 h-14 bg-[#111C2E] border-none rounded-2xl text-white font-bold focus-visible:ring-primary"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
+                <div className="flex-1 w-full">
+                    <Select value={searchTerm} onValueChange={setSearchTerm}>
+                        <SelectTrigger className="h-14 bg-[#111C2E] border-none rounded-2xl text-white font-bold focus:ring-primary">
+                            <SelectValue placeholder="Sélectionner une famille dans la liste..." />
+                        </SelectTrigger>
+                        <SelectContent className="bg-[#111C2E] border-white/10 text-white max-h-[400px]">
+                            <SelectItem value=" ">Toutes les familles</SelectItem>
+                            {guardians
+                                .sort((a, b) => a.lastName.localeCompare(b.lastName))
+                                .map((g) => (
+                                    <SelectItem key={g.id} value={`${g.firstName} ${g.lastName}`}>
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-black uppercase">{g.lastName}</span>
+                                            <span>{g.firstName}</span>
+                                            <span className="text-[10px] opacity-40 ml-2 font-mono">({g.cin || 'SANS CIN'})</span>
+                                        </div>
+                                    </SelectItem>
+                                ))}
+                        </SelectContent>
+                    </Select>
                 </div>
             </div>
 
