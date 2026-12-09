@@ -70,7 +70,7 @@ export default function FamiliesPage() {
     const [guardians, setGuardians] = useState<Guardian[]>([]);
     const [playersCountMap, setPlayersCountMap] = useState<Record<string, number>>({});
     const [loading, setLoading] = useState(true);
-    const [searchTerm, setSearchTerm] = useState("");
+    const [selectedFamilyId, setSelectedFamilyId] = useState("all");
     const [guardianToDelete, setGuardianToDelete] = useState<Guardian | null>(null);
     const { toast } = useToast();
 
@@ -83,6 +83,9 @@ export default function FamiliesPage() {
         const unsubGuardians = onSnapshot(qGuardians, (snap) => {
             const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as Guardian));
             setGuardians(data);
+            setLoading(false);
+        }, (error) => {
+            console.error("Firestore Error:", error);
             setLoading(false);
         });
 
@@ -100,37 +103,19 @@ export default function FamiliesPage() {
         return () => { unsubGuardians(); unsubPlayers(); };
     }, [user]);
 
-    const filteredGuardians = useMemo(() => {
-        const term = normalize(searchTerm);
-        if (!term) return guardians;
-
-        // On découpe la recherche en mots pour permettre de mixer les critères
-        const searchWords = term.split(/\s+/).filter(w => w.length > 0);
-
-        return guardians.filter(g => {
-            const searchableFields = [
-                normalize(g.firstName),
-                normalize(g.lastName),
-                normalize(`${g.firstName} ${g.lastName}`),
-                normalize(g.phone),
-                normalize(g.cin),
-                normalize(g.email),
-                normalize(g.whatsapp),
-                normalize(g.address)
-            ];
-
-            // Chaque mot saisi doit se retrouver dans au moins un des champs
-            return searchWords.every(word => 
-                searchableFields.some(field => field.includes(word))
-            );
-        });
-    }, [guardians, searchTerm]);
+    const displayedGuardians = useMemo(() => {
+        if (!selectedFamilyId || selectedFamilyId === "all") return guardians;
+        return guardians.filter(g => g.id === selectedFamilyId);
+    }, [guardians, selectedFamilyId]);
 
     const handleDelete = async () => {
         if (!guardianToDelete) return;
         try {
             await deleteDoc(doc(db, "guardians", guardianToDelete.id));
             toast({ title: "Dossier familial supprimé" });
+            if (selectedFamilyId === guardianToDelete.id) {
+                setSelectedFamilyId("all");
+            }
         } catch (e) {
             toast({ variant: "destructive", title: "Erreur lors de la suppression" });
         } finally {
@@ -141,7 +126,7 @@ export default function FamiliesPage() {
     if (loading) return (
         <div className="flex flex-col items-center justify-center min-h-[500px]">
             <Loader2 className="h-12 w-12 animate-spin text-[#B8F34A]" />
-            <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 animate-pulse">Chargement des familles...</p>
+            <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 animate-pulse">Synchronisation des familles...</p>
         </div>
     );
 
@@ -164,20 +149,21 @@ export default function FamiliesPage() {
 
             <div className="flex flex-col md:flex-row items-center gap-6">
                 <div className="flex-1 w-full">
-                    <Select value={searchTerm} onValueChange={setSearchTerm}>
-                        <SelectTrigger className="h-14 bg-[#111C2E] border-none rounded-2xl text-white font-bold focus:ring-primary">
-                            <SelectValue placeholder="Sélectionner une famille dans la liste..." />
+                    <Select value={selectedFamilyId} onValueChange={setSelectedFamilyId}>
+                        <SelectTrigger className="h-14 bg-[#111C2E] border-none rounded-2xl text-white font-bold focus:ring-primary shadow-xl">
+                            <SelectValue placeholder="Chargement de la liste des familles..." />
                         </SelectTrigger>
-                        <SelectContent className="bg-[#111C2E] border-white/10 text-white max-h-[400px]">
-                            <SelectItem value=" ">Toutes les familles</SelectItem>
+                        <SelectContent className="bg-[#111C2E] border-white/10 text-white max-h-[400px] z-[120]">
+                            <SelectItem value="all" className="font-black italic">Toutes les familles ({guardians.length})</SelectItem>
+                            <DropdownMenuSeparator className="bg-white/5 my-2" />
                             {guardians
-                                .sort((a, b) => a.lastName.localeCompare(b.lastName))
+                                .sort((a, b) => (a.lastName || "").localeCompare(b.lastName || ""))
                                 .map((g) => (
-                                    <SelectItem key={g.id} value={`${g.firstName} ${g.lastName}`}>
-                                        <div className="flex items-center gap-2">
+                                    <SelectItem key={g.id} value={g.id} className="cursor-pointer">
+                                        <div className="flex items-center gap-3">
                                             <span className="font-black uppercase">{g.lastName}</span>
-                                            <span>{g.firstName}</span>
-                                            <span className="text-[10px] opacity-40 ml-2 font-mono">({g.cin || 'SANS CIN'})</span>
+                                            <span className="opacity-70">{g.firstName}</span>
+                                            <Badge variant="outline" className="text-[8px] border-white/10 ml-2 font-mono">{g.cin || 'SANS CIN'}</Badge>
                                         </div>
                                     </SelectItem>
                                 ))}
@@ -187,7 +173,7 @@ export default function FamiliesPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredGuardians.length > 0 ? filteredGuardians.map((g) => (
+                {displayedGuardians.length > 0 ? displayedGuardians.map((g) => (
                     <div key={g.id} className="relative group">
                         <Link href={`/dashboard/families/${g.id}`} className="block h-full">
                             <div className="bg-[#111C2E] p-8 rounded-[40px] border border-white/5 hover:border-[#B8F34A]/30 transition-all shadow-xl relative overflow-hidden h-full">
@@ -268,7 +254,7 @@ export default function FamiliesPage() {
                     <div className="col-span-full py-32 text-center opacity-20">
                         <Home className="h-24 w-24 mx-auto mb-6 text-white" />
                         <p className="text-2xl font-black uppercase italic tracking-tighter text-white">
-                            {searchTerm ? "Aucun tuteur correspondant" : "Aucune famille enregistrée"}
+                            {selectedFamilyId !== "all" ? "Le dossier sélectionné est introuvable" : "Aucune famille enregistrée"}
                         </p>
                     </div>
                 )}
