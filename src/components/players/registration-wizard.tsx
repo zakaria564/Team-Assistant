@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -42,6 +43,7 @@ export function RegistrationWizard() {
         if (!user) return;
         setLoading(true);
         try {
+            // Uniquement si c'est une nouvelle inscription (pas une modification d'un brouillon local)
             const q = query(
                 collection(db, "players"),
                 where("userId", "==", user.uid),
@@ -53,7 +55,7 @@ export function RegistrationWizard() {
             const snap = await getDocs(q);
             
             if (!snap.empty) {
-                // Un doublon potentiel a été trouvé
+                // Un doublon potentiel a été trouvé (Même enfant, pas juste même famille)
                 setDuplicateFound(data);
                 setLoading(false);
                 return;
@@ -65,14 +67,14 @@ export function RegistrationWizard() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
         } catch (e) {
             console.error(e);
-            toast({ variant: "destructive", title: "Erreur de vérification", description: "Impossible de vérifier les doublons." });
+            toast({ variant: "destructive", title: "Erreur de vérification", description: "Le système de sécurité n'a pas pu vérifier les doublons." });
         } finally {
             setLoading(false);
         }
     };
 
     const handleConfirmDuplicate = () => {
-        // L'utilisateur confirme qu'il souhaite continuer malgré le doublon potentiel (homonyme)
+        // L'utilisateur confirme qu'il souhaite continuer malgré le doublon potentiel (cas rare d'homonymes parfaits)
         setPlayerData(duplicateFound);
         setDuplicateFound(null);
         setStep(2);
@@ -137,11 +139,15 @@ export function RegistrationWizard() {
                         createdAt: serverTimestamp(),
                     });
                 } else {
-                    // Récupération des infos du tuteur existant
-                    const gDoc = await transaction.get(doc(db, "guardians", finalGuardianId));
-                    if (gDoc.exists()) {
-                        finalGuardianPhone = gDoc.data().phone || "";
-                    }
+                    // Utilisation d'un tuteur existant
+                    finalGuardianPhone = playerData.guardianPhone || "";
+                    // On met à jour les infos du tuteur au cas où elles auraient changé (téléphone, etc.)
+                    const guardianRef = doc(db, "guardians", finalGuardianId);
+                    transaction.update(guardianRef, {
+                        phone: finalGuardianPhone,
+                        whatsapp: playerData.guardianWhatsapp || "",
+                        updatedAt: serverTimestamp()
+                    });
                 }
 
                 // 3. CRÉATION DU JOUEUR (Dossier Sportif)
@@ -168,7 +174,6 @@ export function RegistrationWizard() {
                     const total = parseFloat(data.total || 0);
                     if (total > 0) {
                         const payRef = doc(collection(db, "payments"));
-                        // Clé d'idempotence pour la transaction de paiement
                         const transId = Math.random().toString(36).substring(7);
                         const trans = parseFloat(data.paid || 0) > 0 ? [{
                             id: transId,
@@ -199,8 +204,8 @@ export function RegistrationWizard() {
                 const notifRef = doc(collection(db, "notifications"));
                 transaction.set(notifRef, {
                     userId: user.uid,
-                    title: "Inscription Réussie",
-                    message: `${playerData.firstName} ${playerData.name} enregistré avec succès. Identifiant : ${professionalId}`,
+                    title: "Nouvel Athlète Enregistré",
+                    message: `${playerData.firstName} ${playerData.name} est maintenant actif. ID : ${professionalId}`,
                     type: "success",
                     category: "player",
                     link: `/dashboard/players/${playerRef.id}`,
@@ -211,11 +216,11 @@ export function RegistrationWizard() {
                 return { finalGuardianId };
             });
             
-            toast({ title: "Opération Terminée", description: "Le dossier a été créé avec succès." });
+            toast({ title: "Inscription validée", description: "L'athlète et son dossier financier sont créés." });
             router.push(`/dashboard/families/${result.finalGuardianId}`);
         } catch (e) {
             console.error("Transaction Error:", e);
-            toast({ variant: "destructive", title: "Erreur critique de sécurité", description: "La transaction a été annulée pour protéger vos données." });
+            toast({ variant: "destructive", title: "Erreur de sécurité", description: "L'opération a été annulée. Vérifiez votre connexion." });
         } finally {
             setLoading(false);
         }
@@ -264,7 +269,6 @@ export function RegistrationWizard() {
                             onNext={handleStep1Submit} 
                             initialData={playerData} 
                             isWizard 
-                            isLoading={loading}
                         />
                     </Card>
                 )}
@@ -292,28 +296,28 @@ export function RegistrationWizard() {
             {loading && (
                 <div className="fixed inset-0 bg-[#0B1220]/90 backdrop-blur-md z-[200] flex flex-col items-center justify-center">
                     <Loader2 className="h-20 w-20 animate-spin text-primary mb-8" />
-                    <h2 className="text-2xl font-black uppercase tracking-tighter italic text-white text-center">Traitement sécurisé en cours...</h2>
-                    <p className="text-[#64748B] font-bold text-xs uppercase tracking-widest mt-4">Vérification de l'intégrité et des doublons</p>
+                    <h2 className="text-2xl font-black uppercase tracking-tighter italic text-white text-center">Sécurisation du dossier...</h2>
+                    <p className="text-[#64748B] font-bold text-xs uppercase tracking-widest mt-4">Vérification de l'intégrité et synchronisation</p>
                 </div>
             )}
 
             {/* ALERTE DOUBLON JOUEUR */}
             <AlertDialog open={!!duplicateFound} onOpenChange={() => setDuplicateFound(null)}>
-                <AlertDialogContent className="bg-[#111C2E] border-white/5 rounded-[32px] p-8">
+                <AlertDialogContent className="bg-[#111C2E] border-white/5 rounded-[32px] p-8 shadow-2xl">
                     <AlertDialogHeader>
                         <div className="flex items-center gap-4 text-orange-500 mb-4">
                             <AlertTriangle className="h-10 w-10" />
-                            <AlertDialogTitle className="text-2xl font-black uppercase italic tracking-tighter text-white">Doublon Potentiel Détecté</AlertDialogTitle>
+                            <AlertDialogTitle className="text-2xl font-black uppercase italic tracking-tighter text-white leading-none">Doublon Détecté</AlertDialogTitle>
                         </div>
-                        <AlertDialogDescription className="text-slate-400 font-bold leading-relaxed">
-                            Un athlète nommé <span className="text-white font-black">{duplicateFound?.firstName} {duplicateFound?.name}</span> né le {duplicateFound?.birthDate} semble déjà exister dans votre base.
+                        <AlertDialogDescription className="text-slate-400 font-bold leading-relaxed text-base">
+                            Un athlète nommé <span className="text-white font-black">{duplicateFound?.firstName} {duplicateFound?.name}</span> avec la même date de naissance semble déjà exister.
                             <br /><br />
-                            S'il s'agit d'un homonyme (une personne différente), cliquez sur continuer. S'il s'agit du même dossier, veuillez annuler pour éviter les doublons accidentels.
+                            S'il s'agit bien d'une nouvelle inscription (homonyme parfait), cliquez sur **Continuer**. Sinon, annulez pour vérifier vos dossiers existants.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
-                    <AlertDialogFooter className="mt-8 gap-4">
-                        <AlertDialogCancel className="h-14 rounded-2xl px-8 font-black uppercase tracking-widest text-[10px] bg-white/5 text-white border-none hover:bg-white/10">Annuler l'inscription</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleConfirmDuplicate} className="h-14 rounded-2xl px-10 font-black uppercase tracking-widest text-[10px] bg-orange-600 hover:bg-orange-700 text-white border-none shadow-xl shadow-orange-500/20">Continuer (Homonyme)</AlertDialogAction>
+                    <AlertDialogFooter className="mt-10 gap-4">
+                        <AlertDialogCancel className="h-14 rounded-2xl px-8 font-black uppercase tracking-widest text-[10px] bg-white/5 text-white border-none hover:bg-white/10">Vérifier les dossiers</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleConfirmDuplicate} className="h-14 rounded-2xl px-10 font-black uppercase tracking-widest text-[10px] bg-orange-600 hover:bg-orange-700 text-white border-none shadow-xl shadow-orange-500/20">Continuer l'inscription</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
