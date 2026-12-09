@@ -15,35 +15,30 @@ import {
     User, 
     Activity, 
     HeartPulse, 
-    VenetianMask, 
     Upload, 
     Calendar as CalendarIcon, 
     RotateCw,
     ShieldCheck,
     Fingerprint,
     MapPin,
-    Globe,
-    Ruler,
-    Weight,
     Shirt,
     Star,
     ArrowRight,
     Search,
     Home,
     Plus,
-    CheckCircle2,
-    ShieldAlert,
     PhoneCall,
     Mail,
     History,
-    MessageSquare,
-    Stethoscope,
+    X,
+    Users,
+    ChevronRight,
     UserPlus,
-    X
+    CheckCircle2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { db, auth } from "@/lib/firebase";
-import { collection, doc, updateDoc, getDocs, query, where, limit, getDoc, writeBatch, setDoc, serverTimestamp } from "firebase/firestore";
+import { collection, doc, updateDoc, getDocs, query, where, limit, getDoc, writeBatch, serverTimestamp } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -54,6 +49,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const playerStatuses = ["Actif", "Inactif", "Suspendu", "En attente"] as const;
 const genderOptions = ["Masculin", "Féminin"] as const;
@@ -190,6 +186,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
   const [selectedGuardian, setSelectedGuardian] = useState<any>(null);
+  const [guardianChildren, setGuardianChildren] = useState<any[]>([]);
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -217,60 +214,71 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
 
   const form = useForm<z.infer<typeof formSchema>>({ resolver: zodResolver(formSchema), defaultValues });
 
+  // Récupération du tuteur et de sa fratrie
+  const fetchGuardianDetails = useCallback(async (gid: string) => {
+    if (!user || !gid) return;
+    try {
+        const [gSnap, childrenSnap] = await Promise.all([
+            getDoc(doc(db, "guardians", gid)),
+            getDocs(query(collection(db, "players"), where("guardianId", "==", gid), where("userId", "==", user.uid)))
+        ]);
+
+        if (gSnap.exists()) {
+            const gData = gSnap.data();
+            setSelectedGuardian({ id: gSnap.id, ...gData });
+            setGuardianChildren(childrenSnap.docs.map(d => ({ id: d.id, ...d.data() })));
+            
+            form.setValue('guardianId', gSnap.id);
+            form.setValue('guardianFirstName', gData.firstName || '');
+            form.setValue('guardianLastName', gData.lastName || '');
+            form.setValue('guardianPhone', gData.phone || '');
+            form.setValue('guardianWhatsapp', gData.whatsapp || '');
+            form.setValue('guardianCin', gData.cin || '');
+            form.setValue('guardianEmail', gData.email || '');
+            form.setValue('guardianAddress', gData.address || '');
+            setGuardianMode('selected');
+        }
+    } catch (e) { console.error(e); }
+  }, [user, form]);
+
   useEffect(() => {
     const gid = player?.guardianId || initialData?.guardianId;
-    if (gid && user) {
-        getDoc(doc(db, "guardians", gid)).then(snap => {
-            if (snap.exists()) {
-                const gData = snap.data();
-                setSelectedGuardian({ id: snap.id, ...gData });
-                setGuardianMode('selected');
-                
-                form.setValue('guardianId', snap.id);
-                form.setValue('guardianFirstName', gData.firstName || '');
-                form.setValue('guardianLastName', gData.lastName || '');
-                form.setValue('guardianPhone', gData.phone || '');
-                form.setValue('guardianWhatsapp', gData.whatsapp || '');
-                form.setValue('guardianCin', gData.cin || '');
-                form.setValue('guardianEmail', gData.email || '');
-                form.setValue('guardianAddress', gData.address || '');
-                
-                if (player?.tutorRelation) {
-                    form.setValue('tutorRelation', player.tutorRelation);
-                }
-            }
-        });
-    }
-  }, [player, initialData, user, form]);
+    if (gid) fetchGuardianDetails(gid);
+  }, [player, initialData, fetchGuardianDetails]);
 
+  // Moteur de recherche avancé pour tuteurs
   const handleGuardianSearch = async (term: string) => {
-      if (term.length < 3) return;
+      if (term.length < 3) {
+          setSearchResults([]);
+          return;
+      }
       setSearching(true);
       try {
-          const q = query(collection(db, "guardians"), where("userId", "==", user?.uid), where("phone", "==", term), limit(5));
-          const snap = await getDocs(q);
-          setSearchResults(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+          const qBase = query(collection(db, "guardians"), where("userId", "==", user?.uid), limit(50));
+          const snap = await getDocs(qBase);
+          
+          const searchWords = term.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/\s+/);
+          
+          const results = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter((g: any) => {
+              const searchableText = `${g.firstName} ${g.lastName} ${g.phone} ${g.cin} ${g.email} ${g.whatsapp}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+              return searchWords.every(word => searchableText.includes(word));
+          }).slice(0, 6);
+
+          setSearchResults(results);
       } catch (e) { console.error(e); } finally { setSearching(false); }
   };
 
   const selectGuardian = (g: any) => {
-      setSelectedGuardian(g);
-      form.setValue('guardianId', g.id);
-      form.setValue('guardianFirstName', g.firstName || '');
-      form.setValue('guardianLastName', g.lastName || '');
-      form.setValue('guardianPhone', g.phone || '');
-      form.setValue('guardianWhatsapp', g.whatsapp || '');
-      form.setValue('guardianCin', g.cin || '');
-      form.setValue('guardianEmail', g.email || '');
-      form.setValue('guardianAddress', g.address || '');
-      setGuardianMode('selected');
-      toast({ title: "Tuteur sélectionné avec succès" });
+      fetchGuardianDetails(g.id);
+      toast({ title: "Tuteur lié avec succès" });
   };
 
   const handleResetGuardianSelection = () => {
       setSelectedGuardian(null);
+      setGuardianChildren([]);
       form.setValue('guardianId', "");
       setGuardianMode('search');
+      setSearchResults([]);
   };
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
@@ -301,12 +309,12 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
           
           batch.update(playerRef, {
               ...playerValues,
-              tutorPhone: guardianPhone || playerValues.phone
+              tutorPhone: guardianPhone || playerValues.phone,
+              updatedAt: serverTimestamp()
           });
 
           if (values.guardianId) {
               const guardianRef = doc(db, "guardians", values.guardianId);
-              // Utilisation de set avec merge au lieu de update pour éviter l'erreur si le document n'existe pas
               batch.set(guardianRef, {
                   firstName: guardianFirstName,
                   lastName: guardianLastName,
@@ -386,6 +394,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
               </div>
 
               <div className="lg:col-span-2 space-y-16 pb-20">
+                  {/* SECTION TUTEUR AMÉLIORÉE */}
                   <div className="space-y-8">
                       <FormSectionTitle 
                         title="I. Responsable Légal" 
@@ -393,56 +402,125 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                         color="text-emerald-500" 
                         extra={
                             (guardianMode === 'selected' || guardianMode === 'create') && (
-                                <Button type="button" variant="ghost" onClick={handleResetGuardianSelection} className="h-10 text-[9px] font-black uppercase tracking-widest text-slate-500 bg-white/5 px-4 rounded-xl">
-                                    <X className="mr-2 h-3.5 w-3.5" /> Changer de tuteur
+                                <Button type="button" variant="ghost" onClick={handleResetGuardianSelection} className="h-10 text-[9px] font-black uppercase tracking-widest text-slate-500 bg-white/5 px-4 rounded-xl border border-white/5">
+                                    <X className="mr-2 h-3.5 w-3.5 text-red-500" /> Changer de tuteur
                                 </Button>
                             )
                         }
                       />
                       
                       {guardianMode === 'search' && (
-                          <div className="space-y-6">
+                          <div className="space-y-6 animate-in fade-in zoom-in-95 duration-500">
                               <div className="grid grid-cols-2 gap-4">
                                   <Button type="button" variant="default" className="h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest bg-primary text-[#0B1220]">
-                                      <Search className="mr-2 h-4 w-4" /> Rechercher Tuteur
+                                      <Search className="mr-2 h-4 w-4" /> Rechercher Parent
                                   </Button>
                                   <Button type="button" variant="outline" onClick={() => setGuardianMode('create')} className="h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest border-white/5 bg-white/5">
-                                      <UserPlus className="mr-2 h-4 w-4" /> Nouveau Tuteur
+                                      <UserPlus className="mr-2 h-4 w-4 text-primary" /> Nouveau Parent
                                   </Button>
                               </div>
                               <div className="space-y-4">
                                   <div className="relative">
                                       <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
-                                      <Input placeholder="Taper le numéro de téléphone du parent..." className="pl-12 h-14 rounded-2xl elite-input" onChange={(e) => handleGuardianSearch(e.target.value)} />
+                                      <Input 
+                                        placeholder="Nom, Prénom, CIN, Téléphone ou Email..." 
+                                        className="pl-12 h-14 rounded-2xl elite-input focus-visible:ring-primary" 
+                                        onChange={(e) => handleGuardianSearch(e.target.value)} 
+                                      />
                                   </div>
-                                  {searching && <Loader2 className="h-6 w-6 animate-spin text-primary mx-auto" />}
-                                  <div className="space-y-2">
+                                  {searching && <div className="py-10 flex flex-col items-center gap-4"><Loader2 className="h-8 w-8 animate-spin text-primary" /><p className="text-[10px] font-black uppercase text-slate-500">Scan des dossiers familiaux...</p></div>}
+                                  
+                                  <div className="grid grid-cols-1 gap-3">
                                       {searchResults.map(g => (
-                                          <div key={g.id} onClick={() => selectGuardian(g)} className="p-4 bg-white/5 border border-white/10 rounded-2xl flex items-center justify-between hover:border-primary cursor-pointer transition-all group">
-                                              <div className="flex items-center gap-4">
-                                                  <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-black uppercase italic text-lg">{g.lastName.charAt(0)}</div>
-                                                  <div>
-                                                      <p className="text-sm font-black uppercase text-white group-hover:text-primary transition-colors">{g.firstName} {g.lastName}</p>
-                                                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{g.phone}</p>
+                                          <div 
+                                            key={g.id} 
+                                            onClick={() => selectGuardian(g)} 
+                                            className="p-5 bg-white/5 border border-white/10 rounded-3xl flex items-center justify-between hover:border-primary/50 hover:bg-white/10 cursor-pointer transition-all group"
+                                          >
+                                              <div className="flex items-center gap-5">
+                                                  <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary font-black uppercase italic text-xl shadow-inner border border-primary/20">{g.lastName.charAt(0)}</div>
+                                                  <div className="space-y-1">
+                                                      <p className="text-base font-black uppercase text-white group-hover:text-primary transition-colors">{g.firstName} {g.lastName}</p>
+                                                      <div className="flex items-center gap-4">
+                                                          <span className="text-[9px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><Fingerprint className="h-3 w-3" /> CIN : {g.cin || '---'}</span>
+                                                          <span className="text-[9px] font-bold text-slate-500 uppercase flex items-center gap-1.5"><PhoneCall className="h-3 w-3" /> {g.phone}</span>
+                                                      </div>
                                                   </div>
                                               </div>
-                                              <Plus className="h-6 w-6 text-primary group-hover:scale-125 transition-transform" />
+                                              <div className="h-10 w-10 rounded-xl bg-white/5 flex items-center justify-center text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <Plus className="h-6 w-6" />
+                                              </div>
                                           </div>
                                       ))}
                                       {searchResults.length === 0 && !searching && (
-                                          <p className="text-center text-[10px] font-bold text-slate-600 uppercase tracking-widest py-4 italic">Aucun tuteur correspondant à ce numéro</p>
+                                          <div className="py-12 text-center opacity-30 flex flex-col items-center gap-3">
+                                              <Users className="h-12 w-12 text-slate-400" />
+                                              <p className="text-[10px] font-black uppercase tracking-widest italic">Saisissez au moins 3 caractères pour lancer l'audit</p>
+                                          </div>
                                       )}
                                   </div>
                               </div>
                           </div>
                       )}
 
-                      {(guardianMode === 'create' || guardianMode === 'selected') && (
-                          <div className="space-y-8 animate-in fade-in duration-500">
-                              <div className="flex items-center gap-2 mb-2">
-                                  <Badge className={cn("text-[8px] font-black uppercase tracking-widest px-3", guardianMode === 'selected' ? "bg-emerald-500/10 text-emerald-500" : "bg-blue-500/10 text-blue-500")}>
-                                      {guardianMode === 'selected' ? "Tuteur Existant Sélectionné" : "Création d'un Nouveau Tuteur"}
-                                  </Badge>
+                      {guardianMode === 'selected' && selectedGuardian && (
+                          <div className="space-y-8 animate-in slide-in-from-top-4 duration-500">
+                                <div className="p-8 bg-emerald-500/5 border-2 border-emerald-500/20 rounded-[40px] space-y-8">
+                                    <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
+                                        <div className="flex items-center gap-6">
+                                            <div className="h-20 w-20 rounded-[28px] bg-emerald-500 flex items-center justify-center text-[#0B1220] font-black text-4xl italic shadow-2xl">
+                                                {selectedGuardian.lastName.charAt(0)}
+                                            </div>
+                                            <div className="text-center sm:text-left">
+                                                <Badge className="bg-emerald-500 text-[#0B1220] border-none font-black text-[9px] uppercase px-4 h-6 mb-2">Tuteur Sélectionné</Badge>
+                                                <h4 className="text-3xl font-black uppercase tracking-tighter text-white italic">{selectedGuardian.firstName} {selectedGuardian.lastName}</h4>
+                                                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">CIN : {selectedGuardian.cin} • TÉL : {selectedGuardian.phone}</p>
+                                            </div>
+                                        </div>
+                                        <CheckCircle2 className="h-10 w-10 text-emerald-500 hidden sm:block" />
+                                    </div>
+
+                                    {guardianChildren.length > 0 && (
+                                        <div className="pt-6 border-t border-white/5 space-y-4">
+                                            <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Enfants déjà associés à ce tuteur :</p>
+                                            <div className="flex flex-wrap gap-3">
+                                                {guardianChildren.map(child => (
+                                                    <div key={child.id} className="flex items-center gap-3 bg-[#0B1220] p-2 pr-4 rounded-2xl border border-white/5 shadow-md">
+                                                        <Avatar className="h-8 w-8 border border-white/10 shadow-sm">
+                                                            <AvatarImage src={child.photoUrl} className="object-cover" />
+                                                            <AvatarFallback className="text-[10px] bg-primary/20 text-primary font-black">{child.name.charAt(0)}</AvatarFallback>
+                                                        </Avatar>
+                                                        <span className="text-[11px] font-black text-white uppercase italic">{child.firstName} {child.name}</span>
+                                                        <Badge variant="outline" className="text-[8px] font-bold uppercase opacity-50 border-white/10">{child.category}</Badge>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                                
+                                {/* Champs tuteurs pré-remplis pour édition rapide */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-4">
+                                    <FormField control={form.control} name="guardianPhone" render={({ field }) => (
+                                        <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Mobile Principal</FormLabel><FormControl><Input {...field} className="elite-input bg-[#0B1220] border-white/5" /></FormControl></FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="guardianWhatsapp" render={({ field }) => (
+                                        <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Lien WhatsApp</FormLabel><FormControl><Input {...field} className="elite-input bg-[#0B1220] border-white/5" /></FormControl></FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="tutorRelation" render={({ field }) => (
+                                        <FormItem className="sm:col-span-2">
+                                            <FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Relation avec l'athlète inscrit</FormLabel>
+                                            <Select onValueChange={field.onChange} value={field.value || ""}><FormControl><SelectTrigger className="elite-input bg-[#0B1220] border-white/5 font-bold h-14"><SelectValue /></SelectTrigger></FormControl><SelectContent className="bg-[#111C2E] border-white/10 text-white"><SelectItem value="Père">Père</SelectItem><SelectItem value="Mère">Mère</SelectItem><SelectItem value="Tuteur légal">Tuteur légal</SelectItem><SelectItem value="Frère / Sœur">Frère / Sœur</SelectItem></SelectContent></Select>
+                                        </FormItem>
+                                    )} />
+                                </div>
+                          </div>
+                      )}
+
+                      {guardianMode === 'create' && (
+                          <div className="space-y-8 animate-in slide-in-from-bottom-4 duration-500">
+                              <div className="flex items-center gap-3">
+                                  <Badge className="bg-blue-600 text-white border-none text-[9px] font-black uppercase px-4 h-6">Mode Création : Nouveau Dossier Familial</Badge>
                               </div>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                                   <FormField control={form.control} name="guardianFirstName" render={({ field }) => (
@@ -452,26 +530,26 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                                     <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Nom Tuteur</FormLabel><FormControl><Input {...field} className="elite-input uppercase font-black" /></FormControl></FormItem>
                                   )} />
                                   <FormField control={form.control} name="guardianPhone" render={({ field }) => (
-                                    <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Téléphone Tuteur</FormLabel><FormControl><Input {...field} className="elite-input" /></FormControl></FormItem>
+                                    <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Téléphone Mobile</FormLabel><FormControl><Input {...field} className="elite-input" /></FormControl></FormItem>
                                   )} />
                                   <FormField control={form.control} name="guardianWhatsapp" render={({ field }) => (
-                                    <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">WhatsApp Tuteur</FormLabel><FormControl><Input {...field} className="elite-input" /></FormControl></FormItem>
+                                    <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">WhatsApp</FormLabel><FormControl><Input {...field} className="elite-input" /></FormControl></FormItem>
                                   )} />
                                   <FormField control={form.control} name="guardianCin" render={({ field }) => (
-                                    <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">CIN Tuteur</FormLabel><FormControl><Input {...field} className="elite-input uppercase font-black" /></FormControl></FormItem>
+                                    <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">N° Carte d'Identité (CIN)</FormLabel><FormControl><Input {...field} className="elite-input uppercase font-black" /></FormControl></FormItem>
                                   )} />
                                   <FormField control={form.control} name="guardianEmail" render={({ field }) => (
-                                    <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Email Tuteur</FormLabel><FormControl><Input type="email" {...field} className="elite-input" /></FormControl></FormItem>
+                                    <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Email Responsable</FormLabel><FormControl><Input type="email" {...field} className="elite-input" /></FormControl></FormItem>
                                   )} />
                                   <div className="sm:col-span-2">
                                     <FormField control={form.control} name="guardianAddress" render={({ field }) => (
-                                        <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Adresse Tuteur</FormLabel><FormControl><Textarea {...field} className="elite-input min-h-[80px]" /></FormControl></FormItem>
+                                        <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Adresse de Domiciliation</FormLabel><FormControl><Textarea {...field} className="elite-input min-h-[80px]" /></FormControl></FormItem>
                                     )} />
                                   </div>
                                   <FormField control={form.control} name="tutorRelation" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Lien avec l'enfant</FormLabel>
-                                        <Select onValueChange={field.onChange} value={field.value || ""}><FormControl><SelectTrigger className="elite-input font-bold"><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="Père">Père</SelectItem><SelectItem value="Mère">Mère</SelectItem><SelectItem value="Tuteur légal">Tuteur légal</SelectItem></SelectContent></Select>
+                                    <FormItem className="sm:col-span-2">
+                                        <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Lien de parenté</FormLabel>
+                                        <Select onValueChange={field.onChange} value={field.value || ""}><FormControl><SelectTrigger className="elite-input font-bold h-14"><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="Père">Père</SelectItem><SelectItem value="Mère">Mère</SelectItem><SelectItem value="Tuteur légal">Tuteur légal</SelectItem></SelectContent></Select>
                                     </FormItem>
                                   )} />
                               </div>
@@ -480,7 +558,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                   </div>
 
                   <div className="space-y-8">
-                      <FormSectionTitle title="II. Identité de l'Enfant" icon={User} />
+                      <FormSectionTitle title="II. Identité de l'Athlète" icon={User} />
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                           <FormField control={form.control} name="name" render={({ field }) => (
                             <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Nom de famille</FormLabel><FormControl><Input {...field} className="elite-input uppercase font-black" /></FormControl></FormItem>
@@ -517,10 +595,10 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                             <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">N° CIN / ID Joueur</FormLabel><FormControl><Input {...field} className="elite-input font-mono" /></FormControl></FormItem>
                           )} />
                           <FormField control={form.control} name="phone" render={({ field }) => (
-                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Téléphone Personnel</FormLabel><FormControl><Input type="tel" {...field} className="elite-input" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Téléphone Personnel (Optionnel)</FormLabel><FormControl><Input type="tel" {...field} className="elite-input" /></FormControl></FormItem>
                           )} />
                           <FormField control={form.control} name="email" render={({ field }) => (
-                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Email Personnel</FormLabel><FormControl><Input type="email" {...field} className="elite-input" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Email Personnel (Optionnel)</FormLabel><FormControl><Input type="email" {...field} className="elite-input" /></FormControl></FormItem>
                           )} />
                           <FormField control={form.control} name="city" render={({ field }) => (
                             <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Ville</FormLabel><FormControl><Input {...field} className="elite-input" /></FormControl></FormItem>
