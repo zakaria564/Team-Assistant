@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
@@ -62,9 +61,9 @@ interface Player {
   lastRegistrationRef?: string;
 }
 
-// Helper pour normaliser les chaînes (retrait accents, minuscules)
-const normalize = (str: string) => 
-    (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+// Helper pour normaliser les chaînes (retrait accents, minuscules, conversion string)
+const normalize = (str: any) => 
+    String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
 export default function PlayersPage() {
     const [user] = useAuthState(auth);
@@ -124,18 +123,18 @@ export default function PlayersPage() {
         const searchWords = term.split(/\s+/).filter(w => w.length > 0);
 
         return players.filter(p => {
-            const firstName = normalize(p.firstName);
-            const lastName = normalize(p.name);
-            const fullName = `${firstName} ${lastName}`;
-            const profId = normalize(p.professionalId || "");
-            const license = normalize(p.licenseNumber || "");
-            const category = normalize(p.category || "");
+            const searchableFields = [
+                normalize(p.firstName),
+                normalize(p.name),
+                normalize(`${p.firstName} ${p.name}`),
+                normalize(p.professionalId),
+                normalize(p.licenseNumber),
+                normalize(p.category),
+                normalize(p.number)
+            ];
 
             return searchWords.every(word => 
-                fullName.includes(word) || 
-                profId.includes(word) || 
-                license.includes(word) ||
-                category.includes(word)
+                searchableFields.some(field => field.includes(word))
             );
         });
     }, [players, searchTerm]);
@@ -187,7 +186,12 @@ export default function PlayersPage() {
             <div className="flex items-center gap-4 mb-2">
                 <div className="relative flex-1 max-w-md">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
-                    <Input placeholder="Rechercher par nom, ID Joueur, licence..." className="pl-12 h-14 bg-[#111C2E] border-none rounded-2xl text-white font-bold" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+                    <Input 
+                        placeholder="Rechercher par nom, ID Joueur, licence..." 
+                        className="pl-12 h-14 bg-[#111C2E] border-none rounded-2xl text-white font-bold focus-visible:ring-primary" 
+                        value={searchTerm} 
+                        onChange={(e) => setSearchTerm(e.target.value)} 
+                    />
                 </div>
             </div>
 
@@ -236,7 +240,7 @@ export default function PlayersPage() {
                                                     <Link href={`/dashboard/players/${player.id}`} passHref><DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs text-white focus:bg-[#B8F34A] focus:text-[#101B2B]"><FileText className="h-5 w-5 text-[#B8F34A] group-focus:text-inherit" /> Consulter Fiche</DropdownMenuItem></Link>
                                                     <Link href={`/dashboard/players/${player.id}/edit`} passHref><DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs text-white focus:bg-[#B8F34A] focus:text-[#101B2B]"><Pencil className="h-5 w-5 text-[#B8F34A] group-focus:text-inherit" /> Modifier Profil</DropdownMenuItem></Link>
                                                     <DropdownMenuSeparator className="my-2 bg-white/5" />
-                                                    <DropdownMenuItem className="text-red-600 focus:bg-red-500/10 focus:text-red-600 cursor-pointer rounded-2xl h-12 gap-4 font-black text-xs" onClick={() => setPlayerToDelete(player)}><Trash2 className="h-5 w-5" /> Supprimer</DropdownMenuItem>
+                                                    <DropdownMenuItem className="text-red-600 focus:bg-red-50/10 focus:text-red-600 cursor-pointer rounded-2xl h-12 gap-4 font-black text-xs" onClick={() => setPlayerToDelete(player)}><Trash2 className="h-5 w-5" /> Supprimer</DropdownMenuItem>
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </div>

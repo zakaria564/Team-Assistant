@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
@@ -39,11 +38,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { db, auth } from "@/lib/firebase";
-import { collection, query, where, onSnapshot, doc, deleteDoc, getDocs } from "firebase/firestore";
+import { collection, query, where, onSnapshot, doc, deleteDoc } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
 
 interface Guardian {
     id: string;
@@ -56,9 +54,9 @@ interface Guardian {
     whatsapp?: string;
 }
 
-// Helper pour normaliser les chaînes (retrait accents, minuscules)
-const normalize = (str: string) => 
-    (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+// Helper pour normaliser les chaînes (retrait accents, minuscules, conversion string)
+const normalize = (str: any) => 
+    String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
 export default function FamiliesPage() {
     const [user] = useAuthState(auth);
@@ -99,23 +97,24 @@ export default function FamiliesPage() {
         const term = normalize(searchTerm);
         if (!term) return guardians;
 
-        // On découpe la recherche en mots pour permettre de mixer les critères (ex: "BOUKHARI BL49")
+        // On découpe la recherche en mots pour permettre de mixer les critères
         const searchWords = term.split(/\s+/).filter(w => w.length > 0);
 
         return guardians.filter(g => {
-            const firstName = normalize(g.firstName);
-            const lastName = normalize(g.lastName);
-            const fullName = `${firstName} ${lastName}`;
-            const phone = normalize(g.phone);
-            const cin = normalize(g.cin);
-            const email = normalize(g.email);
+            const searchableFields = [
+                normalize(g.firstName),
+                normalize(g.lastName),
+                normalize(`${g.firstName} ${g.lastName}`),
+                normalize(g.phone),
+                normalize(g.cin),
+                normalize(g.email),
+                normalize(g.whatsapp),
+                normalize(g.address)
+            ];
 
             // Chaque mot saisi doit se retrouver dans au moins un des champs
             return searchWords.every(word => 
-                fullName.includes(word) || 
-                phone.includes(word) || 
-                cin.includes(word) ||
-                email.includes(word)
+                searchableFields.some(field => field.includes(word))
             );
         });
     }, [guardians, searchTerm]);
@@ -161,7 +160,7 @@ export default function FamiliesPage() {
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
                     <Input 
                         placeholder="Rechercher par nom, téléphone, CIN..."
-                        className="pl-12 h-14 bg-[#111C2E] border-none rounded-2xl text-white font-bold"
+                        className="pl-12 h-14 bg-[#111C2E] border-none rounded-2xl text-white font-bold focus-visible:ring-primary"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
