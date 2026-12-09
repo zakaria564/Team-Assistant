@@ -43,7 +43,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  SelectSeparator
 } from "@/components/ui/select";
 import { db, auth } from "@/lib/firebase";
 import { collection, query, where, onSnapshot, doc, deleteDoc } from "firebase/firestore";
@@ -62,12 +61,16 @@ interface Guardian {
     whatsapp?: string;
 }
 
+const normalize = (str: any) => 
+    String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
 export default function FamiliesPage() {
     const [user] = useAuthState(auth);
     const [guardians, setGuardians] = useState<Guardian[]>([]);
     const [playersCountMap, setPlayersCountMap] = useState<Record<string, number>>({});
     const [loading, setLoading] = useState(true);
     const [selectedFamilyId, setSelectedFamilyId] = useState("all");
+    const [searchTerm, setSearchTerm] = useState("");
     const [guardianToDelete, setGuardianToDelete] = useState<Guardian | null>(null);
     const { toast } = useToast();
 
@@ -75,7 +78,7 @@ export default function FamiliesPage() {
         if (!user) return;
         setLoading(true);
         
-        // Listen to Guardians
+        // Requête sans limite restrictive pour garantir que tous les tuteurs apparaissent
         const qGuardians = query(collection(db, "guardians"), where("userId", "==", user.uid));
         const unsubGuardians = onSnapshot(qGuardians, (snap) => {
             const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as Guardian));
@@ -86,7 +89,7 @@ export default function FamiliesPage() {
             setLoading(false);
         });
 
-        // Listen to Players to count children per guardian
+        // Calcul des fratries en temps réel
         const qPlayers = query(collection(db, "players"), where("userId", "==", user.uid));
         const unsubPlayers = onSnapshot(qPlayers, (snap) => {
             const counts: Record<string, number> = {};
@@ -100,19 +103,34 @@ export default function FamiliesPage() {
         return () => { unsubGuardians(); unsubPlayers(); };
     }, [user]);
 
+    // Filtrage multi-mots robuste
     const displayedGuardians = useMemo(() => {
-        if (!selectedFamilyId || selectedFamilyId === "all") return guardians;
-        return guardians.filter(g => g.id === selectedFamilyId);
-    }, [guardians, selectedFamilyId]);
+        let results = guardians;
+        
+        // 1. Filtrage par sélection ID
+        if (selectedFamilyId !== "all") {
+            results = results.filter(g => g.id === selectedFamilyId);
+        }
+
+        // 2. Filtrage par texte (Recherche globale)
+        const term = normalize(searchTerm);
+        if (term) {
+            const searchWords = term.split(/\s+/).filter(w => w.length > 0);
+            results = results.filter(g => {
+                const searchableText = `${normalize(g.firstName)} ${normalize(g.lastName)} ${normalize(g.cin)} ${normalize(g.phone)} ${normalize(g.email)}`;
+                return searchWords.every(word => searchableText.includes(word));
+            });
+        }
+
+        return results.sort((a, b) => (a.lastName || "").localeCompare(b.lastName || ""));
+    }, [guardians, selectedFamilyId, searchTerm]);
 
     const handleDelete = async () => {
         if (!guardianToDelete) return;
         try {
             await deleteDoc(doc(db, "guardians", guardianToDelete.id));
             toast({ title: "Dossier familial supprimé" });
-            if (selectedFamilyId === guardianToDelete.id) {
-                setSelectedFamilyId("all");
-            }
+            if (selectedFamilyId === guardianToDelete.id) setSelectedFamilyId("all");
         } catch (e) {
             toast({ variant: "destructive", title: "Erreur lors de la suppression" });
         } finally {
@@ -134,7 +152,7 @@ export default function FamiliesPage() {
                     <h1 className="text-5xl font-black uppercase tracking-tighter italic text-white leading-none">Familles & Tuteurs</h1>
                     <div className="text-[#64748B] font-bold text-sm flex items-center gap-3">
                         <div className="h-2 w-2 rounded-full bg-[#B8F34A]" />
-                        <span>Gestion des responsables légaux et de la fratrie.</span>
+                        <span>Gestion centralisée des parents d'élèves.</span>
                     </div>
                 </div>
                 <Button asChild className="bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] rounded-2xl h-14 px-10 font-black uppercase tracking-widest text-[10px] shadow-2xl">
@@ -145,14 +163,13 @@ export default function FamiliesPage() {
             </div>
 
             <div className="flex flex-col md:flex-row items-center gap-6">
-                <div className="flex-1 w-full">
+                <div className="flex-[2] w-full">
                     <Select value={selectedFamilyId} onValueChange={setSelectedFamilyId}>
                         <SelectTrigger className="h-14 bg-[#111C2E] border-none rounded-2xl text-white font-bold focus:ring-primary shadow-xl">
-                            <SelectValue placeholder="Choisir une famille..." />
+                            <SelectValue placeholder="Choisir une famille enregistrée..." />
                         </SelectTrigger>
                         <SelectContent className="bg-[#111C2E] border-white/10 text-white max-h-[400px] z-[120]">
                             <SelectItem value="all" className="font-black italic">Toutes les familles ({guardians.length})</SelectItem>
-                            <SelectSeparator className="bg-white/5 my-2" />
                             {guardians
                                 .sort((a, b) => (a.lastName || "").localeCompare(b.lastName || ""))
                                 .map((g) => (
@@ -166,6 +183,16 @@ export default function FamiliesPage() {
                                 ))}
                         </SelectContent>
                     </Select>
+                </div>
+                
+                <div className="flex-1 w-full relative">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
+                    <Input 
+                        placeholder="Rechercher par nom, CIN, tél..." 
+                        className="pl-12 h-14 bg-[#111C2E] border-none rounded-2xl text-white font-bold"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
                 </div>
             </div>
 
@@ -188,38 +215,26 @@ export default function FamiliesPage() {
                                         <h3 className="text-xl font-black uppercase tracking-tighter italic text-white leading-none mb-1 group-hover:text-primary transition-colors">
                                             {g.firstName} {g.lastName}
                                         </h3>
-                                        <div className="flex items-center gap-2">
-                                            <Badge className="bg-white/5 text-slate-400 border-none text-[8px] font-black uppercase px-2 h-5">
-                                                TUTEUR RÉFÉRENT
-                                            </Badge>
-                                        </div>
+                                        <Badge className="bg-white/5 text-slate-400 border-none text-[8px] font-black uppercase px-2 h-5">
+                                            TUTEUR RÉFÉRENT
+                                        </Badge>
                                     </div>
                                 </div>
 
                                 <div className="space-y-4">
                                     <div className="flex items-center gap-3 text-slate-400">
-                                        <div className="h-8 w-8 rounded-xl bg-white/5 flex items-center justify-center text-primary">
-                                            <Users className="h-4 w-4" />
-                                        </div>
+                                        <Users className="h-4 w-4 text-primary" />
                                         <span className="text-xs font-bold uppercase tracking-widest">
                                             {playersCountMap[g.id] || 0} Enfant(s) inscrit(s)
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-3 text-slate-400">
-                                        <div className="h-8 w-8 rounded-xl bg-white/5 flex items-center justify-center">
-                                            <Phone className="h-4 w-4" />
-                                        </div>
-                                        <span className="text-xs font-mono font-bold tracking-tighter">
-                                            {g.phone}
-                                        </span>
+                                        <Phone className="h-4 w-4" />
+                                        <span className="text-xs font-mono font-bold">{g.phone}</span>
                                     </div>
                                     <div className="flex items-center gap-3 text-slate-400">
-                                        <div className="h-8 w-8 rounded-xl bg-white/5 flex items-center justify-center">
-                                            <Fingerprint className="h-4 w-4" />
-                                        </div>
-                                        <span className="text-[10px] font-black uppercase tracking-widest">
-                                            CIN : {g.cin}
-                                        </span>
+                                        <Fingerprint className="h-4 w-4" />
+                                        <span className="text-[10px] font-black uppercase tracking-widest">CIN : {g.cin}</span>
                                     </div>
                                 </div>
 
@@ -234,14 +249,9 @@ export default function FamiliesPage() {
                         
                         <div className="absolute top-6 right-6 z-30">
                             <Button 
-                                variant="destructive" 
-                                size="icon" 
-                                className="h-10 w-10 rounded-xl shadow-lg border-2 border-white/10 hover:scale-110 transition-transform"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setGuardianToDelete(g);
-                                }}
+                                variant="destructive" size="icon" 
+                                className="h-10 w-10 rounded-xl shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                                onClick={(e) => { e.preventDefault(); e.stopPropagation(); setGuardianToDelete(g); }}
                             >
                                 <Trash2 className="h-5 w-5" />
                             </Button>
@@ -250,9 +260,7 @@ export default function FamiliesPage() {
                 )) : (
                     <div className="col-span-full py-32 text-center opacity-20">
                         <Home className="h-24 w-24 mx-auto mb-6 text-white" />
-                        <p className="text-2xl font-black uppercase italic tracking-tighter text-white">
-                            {selectedFamilyId !== "all" ? "Le dossier sélectionné est introuvable" : "Aucune famille enregistrée"}
-                        </p>
+                        <p className="text-2xl font-black uppercase italic tracking-tighter text-white">Aucune famille correspondante</p>
                     </div>
                 )}
             </div>
@@ -260,21 +268,14 @@ export default function FamiliesPage() {
             <AlertDialog open={!!guardianToDelete} onOpenChange={(o) => !o && setGuardianToDelete(null)}>
                 <AlertDialogContent className="rounded-[40px] border-none shadow-2xl p-10 bg-[#111C2E]">
                     <AlertDialogHeader>
-                        <AlertDialogTitle className="text-3xl font-black uppercase tracking-tighter italic text-red-600">Confirmation de Suppression</AlertDialogTitle>
+                        <AlertDialogTitle className="text-3xl font-black uppercase tracking-tighter italic text-red-600">Suppression de Dossier</AlertDialogTitle>
                         <AlertDialogDescription className="text-slate-400 font-bold text-base mt-4">
                             Voulez-vous vraiment supprimer le tuteur <span className="text-white font-black">{guardianToDelete?.firstName} {guardianToDelete?.lastName}</span> ? 
-                            <br /><br />
-                            <span className="text-red-400/80 text-xs italic">Note : Cela ne supprimera pas les dossiers des enfants, mais ils ne seront plus liés à ce tuteur.</span>
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="mt-10 gap-4">
                         <AlertDialogCancel className="h-14 rounded-2xl px-8 font-black uppercase tracking-widest text-[10px] bg-white/5 text-white border-none hover:bg-white/10">Annuler</AlertDialogCancel>
-                        <AlertDialogAction 
-                            onClick={handleDelete}
-                            className="bg-red-600 hover:bg-red-700 text-white h-14 rounded-2xl px-10 font-black uppercase tracking-widest text-[10px] border-none shadow-xl shadow-red-500/20"
-                        >
-                            Confirmer la suppression
-                        </AlertDialogAction>
+                        <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white h-14 rounded-2xl px-10 font-black uppercase tracking-widest text-[10px] border-none">Confirmer</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
