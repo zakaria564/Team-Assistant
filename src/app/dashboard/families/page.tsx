@@ -43,6 +43,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SelectSeparator
 } from "@/components/ui/select";
 import { db, auth } from "@/lib/firebase";
 import { collection, query, where, onSnapshot, doc, deleteDoc } from "firebase/firestore";
@@ -60,10 +61,6 @@ interface Guardian {
     address: string;
     whatsapp?: string;
 }
-
-// Helper pour normaliser les chaînes (retrait accents, minuscules, conversion string)
-const normalize = (str: any) => 
-    String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
 export default function FamiliesPage() {
     const [user] = useAuthState(auth);
@@ -151,11 +148,11 @@ export default function FamiliesPage() {
                 <div className="flex-1 w-full">
                     <Select value={selectedFamilyId} onValueChange={setSelectedFamilyId}>
                         <SelectTrigger className="h-14 bg-[#111C2E] border-none rounded-2xl text-white font-bold focus:ring-primary shadow-xl">
-                            <SelectValue placeholder="Chargement de la liste des familles..." />
+                            <SelectValue placeholder="Choisir une famille..." />
                         </SelectTrigger>
                         <SelectContent className="bg-[#111C2E] border-white/10 text-white max-h-[400px] z-[120]">
                             <SelectItem value="all" className="font-black italic">Toutes les familles ({guardians.length})</SelectItem>
-                            <DropdownMenuSeparator className="bg-white/5 my-2" />
+                            <SelectSeparator className="bg-white/5 my-2" />
                             {guardians
                                 .sort((a, b) => (a.lastName || "").localeCompare(b.lastName || ""))
                                 .map((g) => (

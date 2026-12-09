@@ -138,6 +138,7 @@ const DateField = ({ label, field }: { label: string, field: any }) => (
 export function AddCoachForm({ coach }: { coach?: any }) {
   const [user] = useAuthState(auth);
   const [loading, setLoading] = useState(false);
+  const [isCameraActive, setIsCameraActive] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -165,24 +166,23 @@ export function AddCoachForm({ coach }: { coach?: any }) {
         stream.getTracks().forEach(track => track.stop());
         videoRef.current.srcObject = null;
     }
+    setIsCameraActive(false);
   }, []);
 
   const getCamera = useCallback(async () => {
-    stopCamera();
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facingMode } } });
         if (videoRef.current) { 
             videoRef.current.srcObject = stream; 
-            try {
-                await videoRef.current.play(); 
-            } catch (playError) {
-                console.warn("Camera play interrupted:", playError);
-            }
+            try { await videoRef.current.play(); setIsCameraActive(true); } catch (e) {}
         }
-    } catch (e) { console.error(e); }
-  }, [facingMode, stopCamera]);
+    } catch (e) { 
+        console.error(e);
+        toast({ variant: "destructive", title: "Caméra inaccessible" });
+    }
+  }, [facingMode, toast]);
 
-  useEffect(() => { if (!form.watch('photoUrl')) getCamera(); return () => stopCamera(); }, [getCamera, stopCamera, form.watch('photoUrl')]);
+  useEffect(() => { return () => stopCamera(); }, [stopCamera]);
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (!user) return;
@@ -204,9 +204,13 @@ export function AddCoachForm({ coach }: { coach?: any }) {
           <div className="space-y-8">
               <div className="space-y-4">
                   <div className="aspect-square bg-muted/10 rounded-2xl border-4 border-border flex items-center justify-center relative overflow-hidden shadow-2xl group">
-                        <video ref={videoRef} className={cn("w-full h-full object-cover", facingMode === 'user' && "scale-x-[-1]", form.watch('photoUrl') && "hidden")} autoPlay muted playsInline />
-                        {form.watch('photoUrl') && <img src={form.watch('photoUrl')} className="w-full h-full object-contain p-2" alt="Capture" />}
-                        {!form.watch('photoUrl') && (
+                        <video ref={videoRef} className={cn("w-full h-full object-cover", facingMode === 'user' && "scale-x-[-1]", (form.watch('photoUrl') || !isCameraActive) && "hidden")} autoPlay muted playsInline />
+                        {form.watch('photoUrl') ? (
+                            <img src={form.watch('photoUrl')} className="w-full h-full object-contain p-2" alt="Capture" />
+                        ) : !isCameraActive && (
+                            <Camera className="h-16 w-16 text-slate-300" />
+                        )}
+                        {isCameraActive && !form.watch('photoUrl') && (
                             <Button type="button" variant="secondary" size="icon" onClick={() => setFacingMode(prev => prev === 'user' ? 'environment' : 'user')} className="absolute bottom-4 right-4 h-12 w-12 rounded-full bg-primary text-primary-foreground shadow-xl z-20">
                                 <RotateCw className="h-6 w-6" />
                             </Button>
@@ -215,26 +219,30 @@ export function AddCoachForm({ coach }: { coach?: any }) {
                   <canvas ref={canvasRef} className="hidden" />
                   
                   <div className="grid grid-cols-2 gap-3">
-                      <Button type="button" variant="outline" onClick={async () => {
-                           if (videoRef.current && canvasRef.current) {
-                                const c = canvasRef.current; const ctx = c.getContext('2d');
-                                if (ctx) {
-                                    c.width = videoRef.current.videoWidth; c.height = videoRef.current.videoHeight;
-                                    if (facingMode === 'user') { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
-                                    ctx.drawImage(videoRef.current, 0, 0);
-                                    form.setValue('photoUrl', await compressImage(c.toDataURL('image/jpeg', 0.9)));
-                                    stopCamera();
+                      {!isCameraActive ? (
+                          <Button type="button" variant="outline" onClick={getCamera} className="h-12 font-black uppercase tracking-widest text-[10px]" size="sm"><Camera className="mr-2 h-4 w-4 text-primary"/>Démarrer Caméra</Button>
+                      ) : (
+                          <Button type="button" variant="outline" onClick={async () => {
+                               if (videoRef.current && canvasRef.current) {
+                                    const c = canvasRef.current; const ctx = c.getContext('2d');
+                                    if (ctx) {
+                                        c.width = videoRef.current.videoWidth; c.height = videoRef.current.videoHeight;
+                                        if (facingMode === 'user') { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
+                                        ctx.drawImage(videoRef.current, 0, 0);
+                                        form.setValue('photoUrl', await compressImage(c.toDataURL('image/jpeg', 0.9)));
+                                        stopCamera();
+                                    }
                                 }
-                            } else getCamera();
-                      }} disabled={!!form.watch('photoUrl')} className="h-12 font-black uppercase tracking-widest text-[10px]" size="sm"><Camera className="mr-2 h-4 w-4 text-primary"/>Capturer</Button>
-                      <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={!!form.watch('photoUrl')} className="h-12 font-black uppercase tracking-widest text-[10px]" size="sm"><Upload className="mr-2 h-4 w-4 text-primary"/>Importer</Button>
+                          }} className="h-12 font-black uppercase tracking-widest text-[10px] bg-primary text-white border-none" size="sm"><Camera className="mr-2 h-4 w-4"/>Prendre Photo</Button>
+                      )}
+                      <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-12 font-black uppercase tracking-widest text-[10px]" size="sm"><Upload className="mr-2 h-4 w-4 text-primary"/>Importer</Button>
                       <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={async (e) => {
                           const f = e.target.files?.[0]; if (f) {
-                              const reader = new FileReader(); reader.onload = async (ev) => { form.setValue('photoUrl', await compressImage(ev.target?.result as string)); };
+                              const reader = new FileReader(); reader.onload = async (ev) => { form.setValue('photoUrl', await compressImage(ev.target?.result as string)); stopCamera(); };
                               reader.readAsDataURL(f);
                           }
                       }} />
-                      {form.watch('photoUrl') && <Button type="button" variant="secondary" onClick={() => form.setValue('photoUrl', '')} className="h-12 col-span-2 font-black uppercase tracking-widest text-[10px]" size="sm"><RefreshCcw className="mr-2 h-4 w-4" />Nouvelle Capture</Button>}
+                      {form.watch('photoUrl') && <Button type="button" variant="secondary" onClick={() => { form.setValue('photoUrl', ''); getCamera(); }} className="h-12 col-span-2 font-black uppercase tracking-widest text-[10px]" size="sm"><RefreshCcw className="mr-2 h-4 w-4" />Nouvelle Capture</Button>}
                   </div>
               </div>
 
@@ -265,21 +273,21 @@ export function AddCoachForm({ coach }: { coach?: any }) {
                         <FormItem>
                             <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Spécialité</FormLabel>
                             <Select onValueChange={field.onChange} value={field.value || ''}>
-                                <FormControl><SelectTrigger className="rounded-lg"><SelectValue placeholder="Choisir une spécialité..." /></SelectTrigger></FormControl>
+                                <FormControl><SelectTrigger className="rounded-lg"><SelectValue placeholder="Choisir..." /></SelectTrigger></FormControl>
                                 <SelectContent>{coachSpecialties.map(spec => <SelectItem key={spec} value={spec}>{spec}</SelectItem>)}</SelectContent>
                             </Select>
                         </FormItem>
                       )} />
                       <FormField control={form.control} name="professionalId" render={({ field }) => (
                         <FormItem>
-                            <FormLabel className="font-bold text-xs uppercase text-muted-foreground">ID Professionnel</FormLabel>
+                            <FormLabel className="font-bold text-xs uppercase text-muted-foreground">ID Unique</FormLabel>
                             <FormControl><Input {...field} readOnly disabled className="cursor-not-allowed opacity-70 font-mono text-xs" /></FormControl>
                         </FormItem>
                       )} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                      <FormField control={form.control} name="entryDate" render={({ field }) => <DateField label="Date d'entrée" field={field} />} />
-                      <FormField control={form.control} name="exitDate" render={({ field }) => <DateField label="Date de sortie" field={field} />} />
+                      <FormField control={form.control} name="entryDate" render={({ field }) => <DateField label="Entrée" field={field} />} />
+                      <FormField control={form.control} name="exitDate" render={({ field }) => <DateField label="Sortie" field={field} />} />
                   </div>
               </div>
           </div>
@@ -301,25 +309,25 @@ export function AddCoachForm({ coach }: { coach?: any }) {
                           </FormItem>
                       )} />
                       <FormField control={form.control} name="cin" render={({ field }) => (
-                          <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">N° CIN / ID</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>
+                          <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">CIN / ID</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>
                       )} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                       <FormField control={form.control} name="email" render={({ field }) => (
-                        <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Email professionnel</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Email</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
                       )} />
                       <FormField control={form.control} name="phone" render={({ field }) => (
-                        <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Téléphone mobile</FormLabel><FormControl><Input type="tel" {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Téléphone</FormLabel><FormControl><Input type="tel" {...field} /></FormControl><FormMessage /></FormItem>
                       )} />
                   </div>
                   <FormField control={form.control} name="address" render={({ field }) => (
-                    <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Adresse de résidence</FormLabel><FormControl><Textarea {...field} className="min-h-[80px]" /></FormControl></FormItem>
+                    <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Adresse</FormLabel><FormControl><Textarea {...field} className="min-h-[80px]" /></FormControl></FormItem>
                   )} />
               </div>
 
               <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                      <h3 className="text-lg font-black uppercase tracking-tighter flex items-center gap-3 text-foreground"><FileText className="h-6 w-6 text-primary" />Documents Numérisés</h3>
+                      <h3 className="text-lg font-black uppercase tracking-tighter flex items-center gap-3 text-foreground"><FileText className="h-6 w-6 text-primary" />Documents</h3>
                       <Button type="button" variant="outline" size="sm" onClick={() => append({ name: "", url: "", validityDate: "" })} className="h-9 font-black uppercase tracking-widest text-[9px]"><PlusCircle className="h-4 w-4 mr-2 text-primary" />Ajouter</Button>
                   </div>
                   <div className="space-y-3">
@@ -330,7 +338,7 @@ export function AddCoachForm({ coach }: { coach?: any }) {
               </div>
 
               <Button type="submit" disabled={loading} className="w-full !mt-12 font-black uppercase h-16 shadow-2xl transition-all text-lg tracking-[0.2em] bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl">
-              {loading ? <Loader2 className="mr-3 h-6 w-6 animate-spin" /> : isEditMode ? "Enregistrer" : "Ajouter l'entraîneur"}
+              {loading ? <Loader2 className="mr-3 h-6 w-6 animate-spin" /> : isEditMode ? "Enregistrer" : "Ajouter Membre"}
               </Button>
           </div>
         </form>
@@ -365,7 +373,7 @@ function DocumentPickerItem({ index, remove, form }: { index: number, remove: an
                 </Button>
                 {url && (
                     <Dialog><DialogTrigger asChild><Button type="button" variant="secondary" size="icon" className="h-9 w-9" title="Voir"><Eye className="h-4 w-4" /></Button></DialogTrigger>
-                    <DialogContent className="max-w-3xl"><DialogHeader><DialogTitle>Aperçu du document</DialogTitle></DialogHeader><div className="mt-4 flex justify-center bg-muted/10 rounded-xl overflow-hidden border"><img src={url} alt="Document" className="max-w-full h-auto max-h-[70vh] object-contain" /></div></DialogContent></Dialog>
+                    <DialogContent className="max-w-3xl"><DialogHeader><DialogTitle>Aperçu</DialogTitle></DialogHeader><div className="mt-4 flex justify-center bg-muted/10 rounded-xl overflow-hidden border"><img src={url} alt="Document" className="max-w-full h-auto max-h-[70vh] object-contain" /></div></DialogContent></Dialog>
                 )}
                 <input type="file" ref={fileRef} className="hidden" accept="image/*" onChange={async (e) => {
                     const f = e.target.files?.[0]; if (f) {

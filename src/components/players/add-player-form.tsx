@@ -187,6 +187,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
   const [searching, setSearching] = useState(false);
   const [selectedGuardian, setSelectedGuardian] = useState<any>(null);
   const [guardianChildren, setGuardianChildren] = useState<any[]>([]);
+  const [isCameraActive, setIsCameraActive] = useState(false);
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -214,7 +215,6 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
 
   const form = useForm<z.infer<typeof formSchema>>({ resolver: zodResolver(formSchema), defaultValues });
 
-  // Récupération du tuteur et de sa fratrie
   const fetchGuardianDetails = useCallback(async (gid: string) => {
     if (!user || !gid) return;
     try {
@@ -246,9 +246,8 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
     if (gid) fetchGuardianDetails(gid);
   }, [player, initialData, fetchGuardianDetails]);
 
-  // Moteur de recherche avancé pour tuteurs
   const handleGuardianSearch = async (term: string) => {
-      if (term.length < 3) {
+      if (term.length < 2) {
           setSearchResults([]);
           return;
       }
@@ -260,7 +259,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
           const searchWords = term.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/\s+/);
           
           const results = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter((g: any) => {
-              const searchableText = `${g.firstName} ${g.lastName} ${g.phone} ${g.cin} ${g.email} ${g.whatsapp}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+              const searchableText = `${g.firstName} ${g.lastName} ${g.phone} ${g.cin} ${g.email} ${g.whatsapp} ${g.address}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
               return searchWords.every(word => searchableText.includes(word));
           }).slice(0, 6);
 
@@ -281,19 +280,37 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
       setSearchResults([]);
   };
 
+  const stopCamera = useCallback(() => {
+    if (videoRef.current?.srcObject) { 
+        (videoRef.current.srcObject as MediaStream).getTracks().forEach(t => t.stop()); 
+        videoRef.current.srcObject = null; 
+    }
+    setIsCameraActive(false);
+  }, []);
+
+  const getCamera = useCallback(async () => {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facingMode } } });
+        if (videoRef.current) { 
+            videoRef.current.srcObject = stream; 
+            try { await videoRef.current.play(); setIsCameraActive(true); } catch (e) {} 
+        }
+    } catch (e) { 
+        console.error(e);
+        toast({ variant: "destructive", title: "Caméra bloquée", description: "Veuillez autoriser l'accès à la caméra dans votre navigateur." });
+    }
+  }, [facingMode, toast]);
+
+  useEffect(() => {
+      return () => stopCamera();
+  }, [stopCamera]);
+
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     if (guardianMode === 'search' && !selectedGuardian) {
         toast({ variant: "destructive", title: "Tuteur requis", description: "Veuillez rechercher un tuteur existant ou en créer un nouveau." });
         return;
     }
     
-    if (guardianMode === 'create') {
-        if (!values.guardianFirstName || !values.guardianLastName || !values.guardianPhone) {
-            toast({ variant: "destructive", title: "Infos tuteur incomplètes", description: "Le nom, prénom et téléphone du tuteur sont obligatoires." });
-            return;
-        }
-    }
-
     if (isWizard && onNext) { onNext(values); return; }
     if (isEditMode && !user) return;
     
@@ -333,23 +350,9 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
         }
     } catch (e) { 
         console.error(e);
-        toast({ variant: "destructive", title: "Erreur technique", description: "Une erreur est survenue lors de la sauvegarde." }); 
+        toast({ variant: "destructive", title: "Erreur technique" }); 
     } finally { setLoading(false); }
   };
-
-  const stopCamera = useCallback(() => {
-    if (videoRef.current?.srcObject) { (videoRef.current.srcObject as MediaStream).getTracks().forEach(t => t.stop()); videoRef.current.srcObject = null; }
-  }, []);
-
-  const getCamera = useCallback(async () => {
-    stopCamera();
-    try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facingMode } } });
-        if (videoRef.current) { videoRef.current.srcObject = stream; try { await videoRef.current.play(); } catch (e) {} }
-    } catch (e) { console.error(e); }
-  }, [facingMode, stopCamera]);
-
-  useEffect(() => { if (!form.watch('photoUrl')) getCamera(); return () => stopCamera(); }, [getCamera, stopCamera, form.watch('photoUrl')]);
 
   return (
     <CardContent className="p-8 bg-transparent">
@@ -359,42 +362,53 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
               <div className="lg:col-span-1">
                   <div className="sticky top-8 space-y-6">
                       <div className="aspect-[4/5] bg-muted/10 rounded-[40px] border-8 border-border flex items-center justify-center relative overflow-hidden shadow-2xl">
-                            <video ref={videoRef} className={cn("w-full h-full object-cover", facingMode === 'user' && "scale-x-[-1]", form.watch('photoUrl') && "hidden")} autoPlay muted playsInline />
-                            {form.watch('photoUrl') && <img src={form.watch('photoUrl')} className="w-full h-full object-cover" alt="Capture" />}
-                            {!form.watch('photoUrl') && (
+                            <video ref={videoRef} className={cn("w-full h-full object-cover", facingMode === 'user' && "scale-x-[-1]", (form.watch('photoUrl') || !isCameraActive) && "hidden")} autoPlay muted playsInline />
+                            {form.watch('photoUrl') ? (
+                                <img src={form.watch('photoUrl')} className="w-full h-full object-cover" alt="Capture" />
+                            ) : !isCameraActive && (
+                                <div className="text-center p-8 space-y-4">
+                                    <Camera className="h-16 w-16 mx-auto text-slate-300" />
+                                    <p className="text-[10px] font-black uppercase text-slate-500">Appareil Photo Inactif</p>
+                                </div>
+                            )}
+                            {isCameraActive && !form.watch('photoUrl') && (
                                 <Button type="button" variant="ghost" size="icon" onClick={() => setFacingMode(p => p === 'user' ? 'environment' : 'user')} className="absolute bottom-6 right-6 h-14 w-14 rounded-2xl bg-primary text-primary-foreground shadow-2xl z-20">
                                     <RotateCw className="h-7 w-7" />
                                 </Button>
                             )}
                       </div>
                       <div className="grid grid-cols-2 gap-4">
-                          <Button type="button" variant="secondary" onClick={async () => {
-                              if (videoRef.current && canvasRef.current) {
-                                  const c = canvasRef.current; const ctx = c.getContext('2d');
-                                  if (ctx) {
-                                      c.width = videoRef.current.videoWidth; c.height = videoRef.current.videoHeight;
-                                      if (facingMode === 'user') { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
-                                      ctx.drawImage(videoRef.current, 0, 0);
-                                      form.setValue('photoUrl', await compressImage(c.toDataURL('image/jpeg', 0.9)));
-                                      stopCamera();
+                          {!isCameraActive ? (
+                              <Button type="button" variant="secondary" onClick={getCamera} className="h-14 bg-muted/20 border-none rounded-2xl text-[10px] font-black uppercase tracking-widest"><Camera className="mr-3 h-5 w-5 text-primary"/>Démarrer Caméra</Button>
+                          ) : (
+                              <Button type="button" variant="secondary" onClick={async () => {
+                                  if (videoRef.current && canvasRef.current) {
+                                      const c = canvasRef.current; const ctx = c.getContext('2d');
+                                      if (ctx) {
+                                          c.width = videoRef.current.videoWidth; c.height = videoRef.current.videoHeight;
+                                          if (facingMode === 'user') { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
+                                          ctx.drawImage(videoRef.current, 0, 0);
+                                          form.setValue('photoUrl', await compressImage(c.toDataURL('image/jpeg', 0.9)));
+                                          stopCamera();
+                                      }
                                   }
-                              } else getCamera();
-                          }} disabled={!!form.watch('photoUrl')} className="h-14 bg-muted/20 border-none rounded-2xl text-[10px] font-black uppercase tracking-widest"><Camera className="mr-3 h-5 w-5 text-primary"/>Capturer</Button>
-                          <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()} disabled={!!form.watch('photoUrl')} className="h-14 bg-muted/20 border-none rounded-2xl text-[10px] font-black uppercase tracking-widest"><Upload className="mr-3 h-5 w-5 text-primary"/>Importer</Button>
+                              }} className="h-14 bg-primary text-[#0B1220] border-none rounded-2xl text-[10px] font-black uppercase tracking-widest shadow-xl"><Camera className="mr-3 h-5 w-5"/>Prendre Photo</Button>
+                          )}
+                          <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()} className="h-14 bg-muted/20 border-none rounded-2xl text-[10px] font-black uppercase tracking-widest"><Upload className="mr-3 h-5 w-5 text-primary"/>Importer</Button>
                           <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={async (e) => {
                               const f = e.target.files?.[0]; if (f) {
-                                  const reader = new FileReader(); reader.onload = async (ev) => { if(ev.target?.result) form.setValue('photoUrl', await compressImage(ev.target.result as string)); };
+                                  const reader = new FileReader(); reader.onload = async (ev) => { if(ev.target?.result) form.setValue('photoUrl', await compressImage(ev.target.result as string)); stopCamera(); };
                                   reader.readAsDataURL(f);
                               }
                           }} />
                       </div>
                       <canvas ref={canvasRef} className="hidden" />
-                      {form.watch('photoUrl') && <Button type="button" variant="ghost" onClick={() => form.setValue('photoUrl', '')} className="w-full text-red-500 font-black text-[10px] uppercase"><RefreshCcw className="mr-2 h-4 w-4" /> Recommencer</Button>}
+                      {form.watch('photoUrl') && <Button type="button" variant="ghost" onClick={() => { form.setValue('photoUrl', ''); getCamera(); }} className="w-full text-red-500 font-black text-[10px] uppercase"><RefreshCcw className="mr-2 h-4 w-4" /> Recommencer</Button>}
                   </div>
               </div>
 
               <div className="lg:col-span-2 space-y-16 pb-20">
-                  {/* SECTION TUTEUR AMÉLIORÉE */}
+                  {/* SECTION TUTEUR */}
                   <div className="space-y-8">
                       <FormSectionTitle 
                         title="I. Responsable Légal" 
@@ -423,12 +437,12 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                                   <div className="relative">
                                       <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
                                       <Input 
-                                        placeholder="Nom, Prénom, CIN, Téléphone ou Email..." 
+                                        placeholder="Saisir nom, téléphone, CIN ou email..." 
                                         className="pl-12 h-14 rounded-2xl elite-input focus-visible:ring-primary" 
                                         onChange={(e) => handleGuardianSearch(e.target.value)} 
                                       />
                                   </div>
-                                  {searching && <div className="py-10 flex flex-col items-center gap-4"><Loader2 className="h-8 w-8 animate-spin text-primary" /><p className="text-[10px] font-black uppercase text-slate-500">Scan des dossiers familiaux...</p></div>}
+                                  {searching && <div className="py-10 flex flex-col items-center gap-4"><Loader2 className="h-8 w-8 animate-spin text-primary" /><p className="text-[10px] font-black uppercase text-slate-500">Audit de la base...</p></div>}
                                   
                                   <div className="grid grid-cols-1 gap-3">
                                       {searchResults.map(g => (
@@ -455,7 +469,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                                       {searchResults.length === 0 && !searching && (
                                           <div className="py-12 text-center opacity-30 flex flex-col items-center gap-3">
                                               <Users className="h-12 w-12 text-slate-400" />
-                                              <p className="text-[10px] font-black uppercase tracking-widest italic">Saisissez au moins 3 caractères pour lancer l'audit</p>
+                                              <p className="text-[10px] font-black uppercase tracking-widest italic">Saisissez au moins 2 caractères pour filtrer</p>
                                           </div>
                                       )}
                                   </div>
@@ -482,7 +496,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
 
                                     {guardianChildren.length > 0 && (
                                         <div className="pt-6 border-t border-white/5 space-y-4">
-                                            <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Enfants déjà associés à ce tuteur :</p>
+                                            <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Enfants déjà associés :</p>
                                             <div className="flex flex-wrap gap-3">
                                                 {guardianChildren.map(child => (
                                                     <div key={child.id} className="flex items-center gap-3 bg-[#0B1220] p-2 pr-4 rounded-2xl border border-white/5 shadow-md">
@@ -491,7 +505,6 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                                                             <AvatarFallback className="text-[10px] bg-primary/20 text-primary font-black">{child.name.charAt(0)}</AvatarFallback>
                                                         </Avatar>
                                                         <span className="text-[11px] font-black text-white uppercase italic">{child.firstName} {child.name}</span>
-                                                        <Badge variant="outline" className="text-[8px] font-bold uppercase opacity-50 border-white/10">{child.category}</Badge>
                                                     </div>
                                                 ))}
                                             </div>
@@ -499,17 +512,16 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                                     )}
                                 </div>
                                 
-                                {/* Champs tuteurs pré-remplis pour édition rapide */}
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-4">
                                     <FormField control={form.control} name="guardianPhone" render={({ field }) => (
                                         <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Mobile Principal</FormLabel><FormControl><Input {...field} className="elite-input bg-[#0B1220] border-white/5" /></FormControl></FormItem>
                                     )} />
                                     <FormField control={form.control} name="guardianWhatsapp" render={({ field }) => (
-                                        <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Lien WhatsApp</FormLabel><FormControl><Input {...field} className="elite-input bg-[#0B1220] border-white/5" /></FormControl></FormItem>
+                                        <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">WhatsApp</FormLabel><FormControl><Input {...field} className="elite-input bg-[#0B1220] border-white/5" /></FormControl></FormItem>
                                     )} />
                                     <FormField control={form.control} name="tutorRelation" render={({ field }) => (
                                         <FormItem className="sm:col-span-2">
-                                            <FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Relation avec l'athlète inscrit</FormLabel>
+                                            <FormLabel className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Relation</FormLabel>
                                             <Select onValueChange={field.onChange} value={field.value || ""}><FormControl><SelectTrigger className="elite-input bg-[#0B1220] border-white/5 font-bold h-14"><SelectValue /></SelectTrigger></FormControl><SelectContent className="bg-[#111C2E] border-white/10 text-white"><SelectItem value="Père">Père</SelectItem><SelectItem value="Mère">Mère</SelectItem><SelectItem value="Tuteur légal">Tuteur légal</SelectItem><SelectItem value="Frère / Sœur">Frère / Sœur</SelectItem></SelectContent></Select>
                                         </FormItem>
                                     )} />
@@ -519,9 +531,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
 
                       {guardianMode === 'create' && (
                           <div className="space-y-8 animate-in slide-in-from-bottom-4 duration-500">
-                              <div className="flex items-center gap-3">
-                                  <Badge className="bg-blue-600 text-white border-none text-[9px] font-black uppercase px-4 h-6">Mode Création : Nouveau Dossier Familial</Badge>
-                              </div>
+                              <Badge className="bg-blue-600 text-white border-none text-[9px] font-black uppercase px-4 h-6">Nouveau Dossier Familial</Badge>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                                   <FormField control={form.control} name="guardianFirstName" render={({ field }) => (
                                     <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Prénom Tuteur</FormLabel><FormControl><Input {...field} className="elite-input" /></FormControl></FormItem>
@@ -530,25 +540,25 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                                     <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Nom Tuteur</FormLabel><FormControl><Input {...field} className="elite-input uppercase font-black" /></FormControl></FormItem>
                                   )} />
                                   <FormField control={form.control} name="guardianPhone" render={({ field }) => (
-                                    <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Téléphone Mobile</FormLabel><FormControl><Input {...field} className="elite-input" /></FormControl></FormItem>
+                                    <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Téléphone</FormLabel><FormControl><Input {...field} className="elite-input" /></FormControl></FormItem>
                                   )} />
                                   <FormField control={form.control} name="guardianWhatsapp" render={({ field }) => (
                                     <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">WhatsApp</FormLabel><FormControl><Input {...field} className="elite-input" /></FormControl></FormItem>
                                   )} />
                                   <FormField control={form.control} name="guardianCin" render={({ field }) => (
-                                    <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">N° Carte d'Identité (CIN)</FormLabel><FormControl><Input {...field} className="elite-input uppercase font-black" /></FormControl></FormItem>
+                                    <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">CIN</FormLabel><FormControl><Input {...field} className="elite-input uppercase font-black" /></FormControl></FormItem>
                                   )} />
                                   <FormField control={form.control} name="guardianEmail" render={({ field }) => (
-                                    <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Email Responsable</FormLabel><FormControl><Input type="email" {...field} className="elite-input" /></FormControl></FormItem>
+                                    <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Email</FormLabel><FormControl><Input type="email" {...field} className="elite-input" /></FormControl></FormItem>
                                   )} />
                                   <div className="sm:col-span-2">
                                     <FormField control={form.control} name="guardianAddress" render={({ field }) => (
-                                        <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Adresse de Domiciliation</FormLabel><FormControl><Textarea {...field} className="elite-input min-h-[80px]" /></FormControl></FormItem>
+                                        <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Adresse</FormLabel><FormControl><Textarea {...field} className="elite-input min-h-[80px]" /></FormControl></FormItem>
                                     )} />
                                   </div>
                                   <FormField control={form.control} name="tutorRelation" render={({ field }) => (
                                     <FormItem className="sm:col-span-2">
-                                        <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Lien de parenté</FormLabel>
+                                        <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Lien</FormLabel>
                                         <Select onValueChange={field.onChange} value={field.value || ""}><FormControl><SelectTrigger className="elite-input font-bold h-14"><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="Père">Père</SelectItem><SelectItem value="Mère">Mère</SelectItem><SelectItem value="Tuteur légal">Tuteur légal</SelectItem></SelectContent></Select>
                                     </FormItem>
                                   )} />
@@ -592,13 +602,13 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                             <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Lieu de naissance</FormLabel><FormControl><Input {...field} className="elite-input" /></FormControl></FormItem>
                           )} />
                           <FormField control={form.control} name="cin" render={({ field }) => (
-                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">N° CIN / ID Joueur</FormLabel><FormControl><Input {...field} className="elite-input font-mono" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">CIN / ID Joueur</FormLabel><FormControl><Input {...field} className="elite-input font-mono" /></FormControl></FormItem>
                           )} />
                           <FormField control={form.control} name="phone" render={({ field }) => (
-                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Téléphone Personnel (Optionnel)</FormLabel><FormControl><Input type="tel" {...field} className="elite-input" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Tél Personnel</FormLabel><FormControl><Input type="tel" {...field} className="elite-input" /></FormControl></FormItem>
                           )} />
                           <FormField control={form.control} name="email" render={({ field }) => (
-                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Email Personnel (Optionnel)</FormLabel><FormControl><Input type="email" {...field} className="elite-input" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Email Personnel</FormLabel><FormControl><Input type="email" {...field} className="elite-input" /></FormControl></FormItem>
                           )} />
                           <FormField control={form.control} name="city" render={({ field }) => (
                             <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Ville</FormLabel><FormControl><Input {...field} className="elite-input" /></FormControl></FormItem>
@@ -622,7 +632,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                           )} />
                           <FormField control={form.control} name="status" render={({ field }) => (
                             <FormItem>
-                                <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Statut Dossier</FormLabel>
+                                <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Statut</FormLabel>
                                 <Select onValueChange={field.onChange} value={field.value || "Actif"}><FormControl><SelectTrigger className="elite-input font-bold"><SelectValue /></SelectTrigger></FormControl><SelectContent>{playerStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select>
                             </FormItem>
                           )} />
@@ -632,30 +642,13 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                                 <Select onValueChange={field.onChange} value={field.value || ""}><FormControl><SelectTrigger className="elite-input font-bold"><SelectValue /></SelectTrigger></FormControl><SelectContent>{playerPositions.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select>
                             </FormItem>
                           )} />
-                          <FormField control={form.control} name="positionSecondary" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Poste Secondaire</FormLabel>
-                                <Select onValueChange={field.onChange} value={field.value || ""}><FormControl><SelectTrigger className="elite-input font-bold"><SelectValue /></SelectTrigger></FormControl><SelectContent>{playerPositions.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select>
-                            </FormItem>
-                          )} />
-                          <FormField control={form.control} name="preferredFoot" render={({ field }) => (
-                            <FormItem>
-                                <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Pied Fort</FormLabel>
-                                <Select onValueChange={field.onChange} value={field.value || "Droit"}><FormControl><SelectTrigger className="elite-input font-bold"><SelectValue /></SelectTrigger></FormControl><SelectContent>{feetOptions.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent></Select>
-                            </FormItem>
-                          )} />
                           <FormField control={form.control} name="number" render={({ field }) => (
-                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">N° de Maillot</FormLabel><FormControl><Input type="number" {...field} className="elite-input font-black text-lg" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Maillot</FormLabel><FormControl><Input type="number" {...field} className="elite-input font-black text-lg" /></FormControl></FormItem>
                           )} />
                           <FormField control={form.control} name="licenseNumber" render={({ field }) => (
-                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Numéro de Licence</FormLabel><FormControl><Input {...field} className="elite-input font-mono" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Licence</FormLabel><FormControl><Input {...field} className="elite-input font-mono" /></FormControl></FormItem>
                           )} />
-                          <FormField control={form.control} name="registrationDate" render={({ field }) => <DateField label="Date d'inscription" field={field} />} />
-                          <div className="sm:col-span-2">
-                            <FormField control={form.control} name="previousClubs" render={({ field }) => (
-                                <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Clubs Précédents</FormLabel><FormControl><Textarea {...field} placeholder="Liste des clubs passés..." className="elite-input min-h-[80px]" /></FormControl></FormItem>
-                            )} />
-                          </div>
+                          <FormField control={form.control} name="registrationDate" render={({ field }) => <DateField label="Date inscription" field={field} />} />
                       </div>
                   </div>
 
@@ -675,22 +668,14 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                             <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Poids (kg)</FormLabel><FormControl><Input type="number" {...field} className="elite-input" /></FormControl></FormItem>
                           )} />
                       </div>
-                      <div className="grid grid-cols-1 gap-8">
-                          <FormField control={form.control} name="allergies" render={({ field }) => (
-                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Allergies / Contre-indications</FormLabel><FormControl><Input {...field} className="elite-input border-red-200" /></FormControl></FormItem>
-                          )} />
-                          <FormField control={form.control} name="medicalNotes" render={({ field }) => (
-                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Observations Médicales</FormLabel><FormControl><Textarea {...field} className="elite-input min-h-[80px]" /></FormControl></FormItem>
-                          )} />
-                      </div>
                       <div className="p-6 bg-red-50 dark:bg-red-950/10 rounded-[32px] border-2 border-dashed border-red-200 dark:border-red-500/20 space-y-6">
-                          <h4 className="text-xs font-black uppercase tracking-widest text-red-600 flex items-center gap-2"><PhoneCall className="h-4 w-4" /> Contact d'urgence</h4>
+                          <h4 className="text-xs font-black uppercase tracking-widest text-red-600 flex items-center gap-2"><PhoneCall className="h-4 w-4" /> Urgence</h4>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                               <FormField control={form.control} name="emergencyContact" render={({ field }) => (
-                                <FormItem><FormLabel className="text-[10px] font-black uppercase text-red-400 tracking-widest">Nom du contact</FormLabel><FormControl><Input {...field} className="bg-white dark:bg-slate-900 border-red-200" /></FormControl></FormItem>
+                                <FormItem><FormLabel className="text-[10px] font-black uppercase text-red-400 tracking-widest">Contact</FormLabel><FormControl><Input {...field} className="bg-white dark:bg-slate-900 border-red-200" /></FormControl></FormItem>
                               )} />
                               <FormField control={form.control} name="emergencyPhone" render={({ field }) => (
-                                <FormItem><FormLabel className="text-[10px] font-black uppercase text-red-400 tracking-widest">Téléphone d'urgence</FormLabel><FormControl><Input {...field} className="bg-white dark:bg-slate-900 border-red-200" /></FormControl></FormItem>
+                                <FormItem><FormLabel className="text-[10px] font-black uppercase text-red-400 tracking-widest">Tél Urgence</FormLabel><FormControl><Input {...field} className="bg-white dark:bg-slate-900 border-red-200" /></FormControl></FormItem>
                               )} />
                           </div>
                       </div>
@@ -698,7 +683,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
 
                   <div className="pt-10">
                       <Button type="submit" disabled={loading} className="w-full h-20 bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-[32px] font-black uppercase text-xl italic tracking-tighter shadow-2xl transition-all">
-                        {loading ? <Loader2 className="mr-3 h-8 w-8 animate-spin" /> : isWizard ? (<>Étape suivante : Finances <ArrowRight className="ml-3 h-6 w-6" /></>) : "Enregistrer les modifications"}
+                        {loading ? <Loader2 className="mr-3 h-8 w-8 animate-spin" /> : isWizard ? (<>Suivant : Finances <ArrowRight className="ml-3 h-6 w-6" /></>) : "Sauvegarder"}
                       </Button>
                   </div>
               </div>
