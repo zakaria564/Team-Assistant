@@ -36,7 +36,9 @@ import {
     ChevronRight,
     UserPlus,
     CheckCircle2,
-    AlertCircle
+    AlertCircle,
+    Stethoscope,
+    ShieldAlert
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { db, auth } from "@/lib/firebase";
@@ -220,7 +222,6 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
     defaultValues 
   });
 
-  // Reset form when initialData changes (e.g. going back in wizard)
   useEffect(() => {
     if (initialData || player) {
         form.reset(defaultValues);
@@ -694,6 +695,24 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                                 </Select>
                             </FormItem>
                           )} />
+                          <FormField control={form.control} name="positionSecondary" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Poste Secondaire</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value || ""}>
+                                    <FormControl><SelectTrigger className="elite-input font-bold"><SelectValue placeholder="Optionnel..." /></SelectTrigger></FormControl>
+                                    <SelectContent>{playerPositions.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+                                </Select>
+                            </FormItem>
+                          )} />
+                          <FormField control={form.control} name="preferredFoot" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Pied de prédilection</FormLabel>
+                                <Select onValueChange={field.onChange} value={field.value || "Droit"}>
+                                    <FormControl><SelectTrigger className="elite-input font-bold"><SelectValue /></SelectTrigger></FormControl>
+                                    <SelectContent>{feetOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+                                </Select>
+                            </FormItem>
+                          )} />
                           <FormField control={form.control} name="number" render={({ field }) => (
                             <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Maillot</FormLabel><FormControl><Input type="number" {...field} className="elite-input font-black text-lg" /></FormControl></FormItem>
                           )} />
@@ -701,6 +720,11 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                             <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Licence</FormLabel><FormControl><Input {...field} className="elite-input font-mono" /></FormControl></FormItem>
                           )} />
                           <FormField control={form.control} name="registrationDate" render={({ field }) => <DateField label="Date inscription" field={field} />} />
+                          <div className="sm:col-span-2">
+                            <FormField control={form.control} name="previousClubs" render={({ field }) => (
+                                <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Clubs Précédents</FormLabel><FormControl><Textarea {...field} placeholder="Historique des clubs..." className="elite-input min-h-[80px]" /></FormControl></FormItem>
+                            )} />
+                          </div>
                       </div>
                   </div>
 
@@ -723,6 +747,16 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                             <FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Poids (kg)</FormLabel><FormControl><Input type="number" {...field} className="elite-input" /></FormControl></FormItem>
                           )} />
                       </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                          <FormField control={form.control} name="allergies" render={({ field }) => (
+                              <FormItem><FormLabel className="text-[10px] font-black uppercase text-red-500 flex items-center gap-2 tracking-widest"><ShieldAlert className="h-3 w-3" /> Allergies connues</FormLabel><FormControl><Textarea {...field} className="elite-input min-h-[80px] bg-red-50/10 border-red-200/20" /></FormControl></FormItem>
+                          )} />
+                          <FormField control={form.control} name="medicalNotes" render={({ field }) => (
+                              <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500 flex items-center gap-2 tracking-widest"><Stethoscope className="h-3 w-3" /> Observations Médicales</FormLabel><FormControl><Textarea {...field} className="elite-input min-h-[80px]" /></FormControl></FormItem>
+                          )} />
+                      </div>
+
                       <div className="p-6 bg-red-50 dark:bg-red-950/10 rounded-[32px] border-2 border-dashed border-red-200 dark:border-red-500/20 space-y-6">
                           <h4 className="text-xs font-black uppercase tracking-widest text-red-600 flex items-center gap-2"><PhoneCall className="h-4 w-4" /> Urgence</h4>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
