@@ -12,8 +12,12 @@ service cloud.firestore {
       );
       
       // Écriture : l'utilisateur doit injecter son propre UID
+      // On autorise la mise à jour si le document n'a pas encore de userId (récupération de dossiers orphelins)
       allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
-      allow update: if request.auth != null && resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid;
+      allow update: if request.auth != null && (
+        (resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) ||
+        (!('userId' in resource.data))
+      );
       
       // Suppression : propriétaire uniquement
       allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
