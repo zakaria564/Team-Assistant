@@ -76,23 +76,23 @@ export default function DashboardAppLayout({
   };
 
   return (
-    <div className="flex h-screen w-full bg-[#0B1220] overflow-hidden text-foreground">
+    <div className="flex h-screen w-full bg-background overflow-hidden text-foreground">
       {/* Sidebar - Desktop Only */}
-      <aside className="hidden lg:flex flex-col w-[280px] bg-[#101B2B] border-r border-white/5 z-30 shrink-0">
+      <aside className="hidden lg:flex flex-col w-[280px] bg-card border-r border-border z-30 shrink-0">
         <div className="p-8 pb-4">
           <Link href="/dashboard" className="flex items-center gap-4">
-            <div className="h-12 w-12 bg-[#B8F34A]/10 rounded-xl flex items-center justify-center border-2 border-[#B8F34A]/30 overflow-hidden shadow-lg">
+            <div className="h-12 w-12 bg-primary/10 rounded-xl flex items-center justify-center border-2 border-primary/30 overflow-hidden shadow-lg">
               {mounted && clubLogo ? (
                 <img src={clubLogo} alt="Club Logo" className="h-full w-full object-contain p-1" />
               ) : (
-                <span className="text-[#B8F34A] font-black text-sm italic">TMFC</span>
+                <span className="text-primary font-black text-sm italic">TMFC</span>
               )}
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="font-black uppercase tracking-tighter text-white text-sm leading-none truncate max-w-[150px]">
+              <span className="font-black uppercase tracking-tighter text-foreground text-sm leading-none truncate max-w-[150px]">
                 {mounted ? clubName : "VOTRE CLUB FC"}
               </span>
-              <span className="text-[#B8F34A] text-[10px] font-black uppercase tracking-[0.2em] leading-none mt-1">PRO MANAGER</span>
+              <span className="text-primary text-[10px] font-black uppercase tracking-[0.2em] leading-none mt-1">PRO MANAGER</span>
             </div>
           </Link>
         </div>
@@ -102,20 +102,20 @@ export default function DashboardAppLayout({
         </div>
 
         <div className="p-6 mt-auto">
-            <div className="bg-[#17263A] p-4 rounded-2xl border border-white/5 space-y-4 shadow-xl">
+            <div className="bg-secondary/50 p-4 rounded-2xl border border-border space-y-4 shadow-sm">
                 <div className="flex items-center gap-4">
-                    <Avatar className="h-10 w-10 border-2 border-[#B8F34A]/20">
+                    <Avatar className="h-10 w-10 border-2 border-primary/20">
                         <AvatarImage src={mounted ? (userPhoto || undefined) : undefined} />
-                        <AvatarFallback className="bg-[#B8F34A] text-[#101B2B] font-black">
+                        <AvatarFallback className="bg-primary text-primary-foreground font-black">
                             {adminName.charAt(0)}
                         </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
-                        <p className="text-[9px] font-black text-[#64748B] uppercase tracking-widest leading-none mb-1">ACCÈS ADMIN</p>
-                        <p className="text-xs font-black text-white truncate uppercase tracking-tight">{mounted ? adminName : "Administrateur"}</p>
+                        <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest leading-none mb-1">ACCÈS ADMIN</p>
+                        <p className="text-xs font-black text-foreground truncate uppercase tracking-tight">{mounted ? adminName : "Administrateur"}</p>
                     </div>
                 </div>
-                <button onClick={handleLogout} className="w-full flex items-center justify-start h-8 px-0 text-[#64748B] hover:text-white transition-colors gap-2 bg-transparent border-none cursor-pointer">
+                <button onClick={handleLogout} className="w-full flex items-center justify-start h-8 px-0 text-muted-foreground hover:text-foreground transition-colors gap-2 bg-transparent border-none cursor-pointer">
                     <LogOut className="h-4 w-4" />
                     <span className="text-[10px] font-black uppercase tracking-widest">Déconnexion</span>
                 </button>
@@ -125,30 +125,30 @@ export default function DashboardAppLayout({
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        <header className="h-14 md:h-20 bg-[#0B1220] flex items-center justify-between px-3 md:px-8 shrink-0 z-20 border-b border-white/5">
+        <header className="h-14 md:h-20 bg-background flex items-center justify-between px-3 md:px-8 shrink-0 z-20 border-b border-border">
           <div className="flex items-center gap-1 md:gap-6 min-w-0">
             <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="lg:hidden text-white h-9 w-9">
+                <Button variant="ghost" size="icon" className="lg:hidden text-foreground h-9 w-9">
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="p-0 w-[280px] bg-[#101B2B] border-none flex flex-col">
+              <SheetContent side="left" className="p-0 w-[280px] bg-card border-none flex flex-col">
                  <SheetHeader className="p-8 pb-4 text-left shrink-0">
                     <SheetTitle>
                         <Link href="/dashboard" className="flex items-center gap-4" onClick={() => setIsMobileMenuOpen(false)}>
-                            <div className="h-10 w-10 bg-[#B8F34A]/10 rounded-lg flex items-center justify-center border border-[#B8F34A]/30 overflow-hidden">
-                                {mounted && clubLogo ? <img src={clubLogo} alt="Logo" className="h-full w-full object-contain p-1" /> : <span className="text-[#B8F34A] font-black text-xs">TM</span>}
+                            <div className="h-10 w-10 bg-primary/10 rounded-lg flex items-center justify-center border border-primary/30 overflow-hidden">
+                                {mounted && clubLogo ? <img src={clubLogo} alt="Logo" className="h-full w-full object-contain p-1" /> : <span className="text-primary font-black text-xs">TM</span>}
                             </div>
-                            <span className="font-black uppercase tracking-tighter text-white text-sm truncate">{mounted ? clubName : "CLUB FC"}</span>
+                            <span className="font-black uppercase tracking-tighter text-foreground text-sm truncate">{mounted ? clubName : "CLUB FC"}</span>
                         </Link>
                     </SheetTitle>
                  </SheetHeader>
                  <div className="flex-1 overflow-y-auto py-4 scrollbar-premium">
                     <SidebarNav onLinkClick={() => setIsMobileMenuOpen(false)} />
                  </div>
-                 <div className="p-6 shrink-0 border-t border-white/5">
-                    <Button variant="outline" onClick={handleLogout} className="w-full justify-start h-12 rounded-xl border-white/5 text-red-500 bg-white/5 gap-3">
+                 <div className="p-6 shrink-0 border-t border-border">
+                    <Button variant="outline" onClick={handleLogout} className="w-full justify-start h-12 rounded-xl border-border text-red-500 bg-secondary gap-3">
                         <LogOut className="h-5 w-5" />
                         <span className="text-xs font-black uppercase tracking-widest">Déconnexion</span>
                     </Button>
@@ -157,8 +157,8 @@ export default function DashboardAppLayout({
             </Sheet>
             
             <div className="flex flex-col min-w-0">
-                <span className="text-[7px] md:text-[10px] font-black uppercase tracking-[0.2em] text-[#64748B] leading-none mb-0.5 md:mb-1">PRO</span>
-                <div className="flex items-center gap-1 text-[8px] md:text-[10px] font-black uppercase tracking-widest text-[#B8F34A]">
+                <span className="text-[7px] md:text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground leading-none mb-0.5 md:mb-1">PRO</span>
+                <div className="flex items-center gap-1 text-[8px] md:text-[10px] font-black uppercase tracking-widest text-primary">
                     <ChevronRight className="h-2 w-2 md:h-3 w-3 shrink-0" />
                     <span className="italic truncate max-w-[80px] sm:max-w-none">{mounted ? clubName : "VOTRE CLUB"}</span>
                 </div>
@@ -167,20 +167,20 @@ export default function DashboardAppLayout({
 
           <div className="flex items-center gap-1.5 md:gap-6">
             <div className="hidden xl:flex relative w-64 lg:w-96">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
-                <Input placeholder="Rechercher..." className="pl-12 bg-[#17263A] border-none h-12 rounded-2xl text-xs text-white placeholder:text-[#64748B]" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input placeholder="Rechercher..." className="pl-12 bg-secondary border-none h-12 rounded-2xl text-xs text-foreground placeholder:text-muted-foreground" />
             </div>
             
             <div className="flex items-center gap-1.5 md:gap-3">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button className="bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] font-black uppercase tracking-widest text-[9px] md:text-[10px] h-9 md:h-12 rounded-lg md:rounded-2xl px-2 md:px-6 shadow-xl">
+                    <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-black uppercase tracking-widest text-[9px] md:text-[10px] h-9 md:h-12 rounded-lg md:rounded-2xl px-2 md:px-6 shadow-xl">
                         <Plus className="h-4 w-4 md:mr-2" /> <span className="hidden sm:inline">AJOUT RAPIDE</span> <ChevronDown className="h-3 w-3 hidden sm:inline md:ml-2" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56 md:w-64 p-2 rounded-2xl border-none shadow-2xl bg-[#111C2E] text-white">
-                    <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-[0.2em] text-[#64748B] px-3 py-2">Raccourcis Création</DropdownMenuLabel>
-                    <DropdownMenuSeparator className="bg-white/5" />
+                  <DropdownMenuContent align="end" className="w-56 md:w-64 p-2 rounded-2xl border-none shadow-2xl bg-card text-card-foreground">
+                    <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground px-3 py-2">Raccourcis Création</DropdownMenuLabel>
+                    <DropdownMenuSeparator className="bg-border" />
                     <Link href="/dashboard/players/add" passHref><DropdownMenuItem className="cursor-pointer rounded-xl h-10 md:h-11 gap-3 font-bold text-xs"><Users className="h-4 w-4" /> Nouveau Joueur</DropdownMenuItem></Link>
                     <Link href="/dashboard/coaches/add" passHref><DropdownMenuItem className="cursor-pointer rounded-xl h-10 md:h-11 gap-3 font-bold text-xs"><ClipboardList className="h-4 w-4" /> Nouvel Entraîneur</DropdownMenuItem></Link>
                     <Link href="/dashboard/payments/add" passHref><DropdownMenuItem className="cursor-pointer rounded-xl h-10 md:h-11 gap-3 font-bold text-xs"><CreditCard className="h-4 w-4" /> Nouveau Paiement</DropdownMenuItem></Link>
@@ -191,17 +191,17 @@ export default function DashboardAppLayout({
                 <NotificationCenter />
                 <ThemeToggle />
                 
-                <div className="hidden md:block h-8 w-px bg-white/5 mx-1"></div>
+                <div className="hidden md:block h-8 w-px bg-border mx-1"></div>
                 
-                <Avatar className="h-8 w-8 md:h-10 md:w-10 border-2 border-[#B8F34A]/50">
+                <Avatar className="h-8 w-8 md:h-10 md:w-10 border-2 border-primary/50">
                    <AvatarImage src={mounted ? (userPhoto || undefined) : undefined} />
-                   <AvatarFallback className="bg-[#17263A] text-white text-[10px]">{adminName.charAt(0)}</AvatarFallback>
+                   <AvatarFallback className="bg-secondary text-foreground text-[10px]">{adminName.charAt(0)}</AvatarFallback>
                 </Avatar>
             </div>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-3 md:p-8 scrollbar-premium bg-[#0B1220]">
+        <main className="flex-1 overflow-y-auto p-3 md:p-8 scrollbar-premium bg-background">
             <div className="max-w-7xl mx-auto pb-10 md:pb-20">
                 {children}
             </div>

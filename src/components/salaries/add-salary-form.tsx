@@ -9,9 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, useMemo } from "react";
-import { Loader2, AlertCircle, CheckCircle2, AlertTriangle, ShieldCheck } from "lucide-react";
+import { Loader2, AlertCircle, CheckCircle2, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { collection, getDocs, query, addDoc, doc, updateDoc, arrayUnion, where, runTransaction, serverTimestamp } from "firebase/firestore";
+import { collection, getDocs, query, doc, arrayUnion, where, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -64,7 +64,7 @@ export function AddSalaryForm({ salary: initialSalary }: { salary?: SalaryData }
             ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 path: ["newTransactionAmount"],
-                message: `Le versement ne peut pas dépasser le solde restant de ${remaining.toFixed(2)} MAD.`,
+                message: `Le versement ne peut pas dépasser le solde restant.`,
             });
         }
     });
@@ -141,12 +141,6 @@ export function AddSalaryForm({ salary: initialSalary }: { salary?: SalaryData }
                     if (!freshSnap.exists()) throw new Error("Fiche introuvable.");
                     
                     const data = freshSnap.data();
-                    const existingPaid = (data.transactions || []).reduce((acc: number, t: any) => acc + (parseFloat(t.amount?.toString() || "0")), 0);
-                    
-                    if (newVal > (data.totalAmount - existingPaid + 0.01)) {
-                        throw new Error("Dépassement du salaire total détecté.");
-                    }
-
                     transaction.update(ref, {
                         totalAmount: values.totalAmount,
                         status: values.status,
@@ -169,29 +163,28 @@ export function AddSalaryForm({ salary: initialSalary }: { salary?: SalaryData }
                 }
             });
             
-            toast({ title: "Opération validée et sécurisée" });
+            toast({ title: "Enregistré" });
             router.push("/dashboard/salaries");
         } catch (e: any) { 
             console.error(e);
-            toast({ variant: "destructive", title: "Échec transactionnel", description: e.message || "Erreur de sécurité des données." }); 
+            toast({ variant: "destructive", title: "Erreur" }); 
         } finally { setLoading(false); }
     }
 
     const remainingBeforeEntry = Math.max(0, (parseFloat(watchTotal?.toString() || "0")) - amountAlreadyPaid);
     const entryValue = parseFloat(watchNewAmount || "0");
     const projectedRemaining = Math.max(0, remainingBeforeEntry - entryValue);
-    const isExceeding = entryValue > (remainingBeforeEntry + 0.01);
 
     return (
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-w-2xl mx-auto">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 max-w-2xl mx-auto bg-background p-6 rounded-3xl">
                 <FormField control={form.control} name="coachId" render={({ field }) => (
                     <FormItem>
-                        <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Sélectionner l'entraîneur</FormLabel>
+                        <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Entraîneur</FormLabel>
                         <Select onValueChange={field.onChange} value={field.value} disabled={isEditMode || loadingCoaches}>
                             <FormControl>
-                                <SelectTrigger className="bg-background border-slate-200 h-11">
-                                    <SelectValue placeholder={loadingCoaches ? "Chargement..." : "Choisir un membre..."} />
+                                <SelectTrigger className="bg-background border-border h-11">
+                                    <SelectValue placeholder={loadingCoaches ? "Chargement..." : "Choisir..."} />
                                 </SelectTrigger>
                             </FormControl>
                             <SelectContent>
@@ -203,80 +196,57 @@ export function AddSalaryForm({ salary: initialSalary }: { salary?: SalaryData }
                 )} />
                 <FormField control={form.control} name="description" render={({ field }) => (
                     <FormItem>
-                        <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Description (Période)</FormLabel>
-                        <FormControl><Input {...field} value={field.value ?? ""} className="bg-background border-slate-200" /></FormControl>
-                        <FormMessage />
+                        <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Description</FormLabel>
+                        <FormControl><Input {...field} value={field.value ?? ""} className="bg-background border-border" /></FormControl>
                     </FormItem>
                 )} />
                 <FormField control={form.control} name="totalAmount" render={({ field }) => (
                     <FormItem>
-                        <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Salaire Brut Fixé (DH)</FormLabel>
-                        <FormControl><Input type="number" step="0.01" {...field} value={field.value ?? ""} placeholder="Ex: 5000.00" className="font-bold text-lg bg-background border-slate-200 h-12" /></FormControl>
-                        <FormMessage />
+                        <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Montant Fixé (DH)</FormLabel>
+                        <FormControl><Input type="number" step="0.01" {...field} value={field.value ?? ""} className="font-bold text-lg bg-background border-border h-12" /></FormControl>
                     </FormItem>
                 )} />
 
                 {isEditMode && (
-                    <div className="bg-slate-50 p-4 rounded-xl border-2 border-dashed border-slate-200 flex justify-between items-center shadow-sm">
-                        <div className="flex flex-col">
-                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Montant déjà réglé</span>
-                            <span className="text-base font-black text-primary italic">DÉJÀ VERSÉ</span>
-                        </div>
+                    <div className="bg-secondary p-4 rounded-xl border border-border flex justify-between items-center">
+                        <span className="text-[10px] font-black text-muted-foreground uppercase">Déjà versé</span>
                         <div className="flex items-center gap-2">
-                            <span className="text-xl font-black text-slate-900">{amountAlreadyPaid.toFixed(2)} DH</span>
-                            <CheckCircle2 className="h-5 w-5 text-green-500" />
+                            <span className="text-xl font-black">{amountAlreadyPaid.toFixed(2)} DH</span>
+                            <CheckCircle2 className="h-5 w-5 text-emerald-500" />
                         </div>
                     </div>
                 )}
 
                 {remainingBeforeEntry > 0.01 && (
-                    <div className="p-6 border-2 border-primary/20 rounded-2xl space-y-5 bg-primary/5 shadow-inner">
+                    <div className="p-6 border-2 border-primary/20 rounded-2xl space-y-5 bg-primary/5">
                         <div className="flex justify-between items-center">
                             <h4 className="font-black text-primary uppercase text-xs tracking-widest flex items-center gap-2">
-                                {isExceeding ? <AlertTriangle className="h-4 w-4 text-red-600" /> : <AlertCircle className="h-4 w-4" />} 
-                                {isEditMode ? "Complément" : "Premier Versement"}
+                                <AlertCircle className="h-4 w-4" /> Versement
                             </h4>
-                            <Badge variant="outline" className={cn(
-                                "bg-white font-black text-sm px-3 py-1 shadow-sm uppercase tracking-tighter transition-colors",
-                                isExceeding ? "text-red-600 border-red-600 animate-pulse bg-red-50" : projectedRemaining > 0.01 ? "text-red-600 border-red-200" : "text-green-600 border-green-200"
-                            )}>
+                            <Badge variant="outline" className="bg-background font-black text-sm px-3 py-1 border-border">
                                 RESTE : {projectedRemaining.toFixed(2)} DH
                             </Badge>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                             <FormField control={form.control} name="newTransactionAmount" render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="font-black text-[10px] uppercase text-slate-500">Montant (DH)</FormLabel>
-                                    <FormControl><Input type="number" step="0.01" {...field} value={field.value || ""} placeholder={`Max ${remainingBeforeEntry.toFixed(2)}`} className={cn("font-black text-xl h-12 border-primary/30 focus:border-primary shadow-sm bg-background", isExceeding && "border-red-600 focus:ring-red-600")} /></FormControl>
+                                    <FormLabel className="font-black text-[10px] uppercase text-muted-foreground">Montant (DH)</FormLabel>
+                                    <FormControl><Input type="number" step="0.01" {...field} value={field.value || ""} className="font-black text-xl h-12 border-primary/30 bg-background" /></FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )} />
                             <FormField control={form.control} name="newTransactionMethod" render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="font-black text-[10px] uppercase text-slate-500">Méthode</FormLabel>
-                                    <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 font-bold shadow-sm bg-background border-slate-200"><SelectValue /></SelectTrigger></FormControl><SelectContent>{paymentMethods.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select>
+                                    <FormLabel className="font-black text-[10px] uppercase text-muted-foreground">Méthode</FormLabel>
+                                    <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 font-bold bg-background border-border"><SelectValue /></SelectTrigger></FormControl><SelectContent>{paymentMethods.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select>
                                 </FormItem>
                             )} />
                         </div>
                     </div>
                 )}
 
-                <FormField control={form.control} name="status" render={({ field }) => (
-                    <FormItem>
-                        <FormLabel className="font-black text-[10px] uppercase text-slate-500">Statut du dossier (Audit Actif)</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value} disabled>
-                            <FormControl>
-                                <SelectTrigger className="bg-background border-slate-200 font-black tracking-widest text-xs h-10 border-2">
-                                    <SelectValue />
-                                </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>{paymentStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-                        </Select>
-                    </FormItem>
-                )} />
-
-                <Button type="submit" disabled={loading || loadingCoaches || isExceeding} className="w-full h-14 font-black uppercase tracking-[0.2em] text-lg shadow-2xl">
-                    {loading ? <Loader2 className="animate-spin mr-3 h-6 w-6" /> : <><ShieldCheck className="mr-3 h-5 w-5" /> {isEditMode ? "Enregistrer Versement" : "Ouvrir Fiche de Paie"}</>}
+                <Button type="submit" disabled={loading || loadingCoaches} className="w-full h-14 font-black uppercase text-primary-foreground bg-primary hover:bg-primary/90 rounded-2xl shadow-xl">
+                    {loading ? <Loader2 className="animate-spin mr-3 h-6 w-6" /> : <><ShieldCheck className="mr-3 h-5 w-5" /> Enregistrer</>}
                 </Button>
             </form>
         </Form>
