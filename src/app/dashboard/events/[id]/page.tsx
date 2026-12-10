@@ -112,59 +112,62 @@ export default function EventDetailPage({ params }: PageProps) {
   const finishExpectedTime = addHours(event.date, isMatch ? 2 : 1.5);
   const canEnterScore = isMatch && !isFinished && isPast(finishExpectedTime);
 
-  const TeamLogo = ({ name }: { name: string }) => {
+  const TeamLogo = ({ name, size = "large" }: { name: string, size?: "small" | "large" }) => {
     const trimmed = name?.trim();
     return (
-        <div className="h-16 w-16 sm:h-20 sm:w-20 bg-[#111C2E] shadow-xl rounded-2xl flex items-center justify-center border border-white/10 overflow-hidden p-2">
+        <div className={cn(
+            "bg-[#111C2E] shadow-xl rounded-xl flex items-center justify-center border border-white/10 overflow-hidden p-1.5",
+            size === "large" ? "h-14 w-14 sm:h-20 sm:w-20" : "h-10 w-10"
+        )}>
             {teamLogos[trimmed] ? (
                 <img src={teamLogos[trimmed]!} alt={name} className="h-full w-full object-contain" />
             ) : (
-                <Trophy className="h-8 w-8 text-slate-700" />
+                <Trophy className={cn("text-slate-700", size === "large" ? "h-6 w-6 sm:h-8 sm:w-8" : "h-4 w-4")} />
             )}
         </div>
     );
   };
 
   return (
-    <div className="space-y-10 animate-in fade-in duration-500 max-w-6xl mx-auto pb-20">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="flex items-center gap-6">
-          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-2xl bg-white/5 border border-white/5 h-12 w-12 hover:bg-white/10">
-            <ArrowLeft className="h-6 w-6 text-white" />
+    <div className="space-y-6 md:space-y-10 animate-in fade-in duration-500 max-w-6xl mx-auto pb-10 md:pb-20">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6">
+        <div className="flex items-center gap-3 md:gap-6">
+          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl md:rounded-2xl bg-white/5 border border-white/5 h-10 w-10 md:h-12 md:w-12 hover:bg-white/10">
+            <ArrowLeft className="h-5 w-5 md:h-6 md:w-6 text-white" />
           </Button>
-          <div>
-            <h1 className="text-4xl font-black uppercase tracking-tighter italic text-white leading-none">
+          <div className="min-w-0">
+            <h1 className="text-xl md:text-4xl font-black uppercase tracking-tighter italic text-white leading-tight truncate">
                 {isMatch ? `${event.teamHome} vs ${event.teamAway}` : event.type}
             </h1>
-            <div className="flex items-center gap-3 mt-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">
-                <div className="h-2 w-2 rounded-full bg-primary" />
-                Session : {format(event.date, "EEEE dd MMMM", { locale: fr })} à {format(event.date, "HH:mm")}
+            <div className="flex items-center gap-2 mt-1 text-[7px] md:text-[10px] font-black uppercase tracking-[0.15em] md:tracking-[0.2em] text-slate-500">
+                <div className="h-1.5 w-1.5 md:h-2 md:w-2 rounded-full bg-primary shrink-0" />
+                <span className="truncate">Session : {format(event.date, "EEEE dd MMMM", { locale: fr })} à {format(event.date, "HH:mm")}</span>
             </div>
           </div>
         </div>
-        <div className="flex gap-3">
-            <Button variant="outline" className="bg-white/5 border-white/5 rounded-2xl h-14 px-8 font-black uppercase tracking-widest text-[10px] text-white" onClick={() => router.push(`/dashboard/events/${event.id}/edit`)}>
-                <Edit className="mr-3 h-5 w-5" /> MODIFIER
+        <div className="flex gap-2 w-full md:w-auto">
+            <Button variant="outline" className="flex-1 md:flex-none bg-white/5 border-white/5 rounded-xl md:rounded-2xl h-10 md:h-14 px-4 md:px-8 font-black uppercase tracking-widest text-[8px] md:text-[10px] text-white" onClick={() => router.push(`/dashboard/events/${event.id}/edit`)}>
+                <Edit className="mr-2 md:mr-3 h-3.5 w-3.5 md:h-5 md:w-5" /> MODIFIER
             </Button>
             {canEnterScore && (
-                <Button onClick={() => setIsScoreDialogOpen(true)} className="bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-2xl h-14 px-8 font-black uppercase tracking-widest text-[10px]">
-                    <Trophy className="mr-3 h-5 w-5" /> SAISIR SCORE
+                <Button onClick={() => setIsScoreDialogOpen(true)} className="flex-1 md:flex-none bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-xl md:rounded-2xl h-10 md:h-14 px-4 md:px-8 font-black uppercase tracking-widest text-[8px] md:text-[10px]">
+                    <Trophy className="mr-2 md:mr-3 h-3.5 w-3.5 md:h-5 md:w-5" /> SAISIR SCORE
                 </Button>
             )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-10">
         {/* EVENT CARD */}
-        <div className="lg:col-span-8 space-y-10">
-            <Card className="bg-[#111C2E] border-none shadow-2xl rounded-[48px] overflow-hidden">
-                <CardHeader className="p-10 pb-6 border-b border-white/5">
-                    <div className="flex justify-between items-center mb-10">
-                        <Badge className="bg-primary text-[#0B1220] border-none font-black text-[10px] px-6 h-8 uppercase tracking-widest italic">
+        <div className="lg:col-span-8 space-y-6 md:space-y-10">
+            <Card className="bg-[#111C2E] border-none shadow-2xl rounded-3xl md:rounded-[48px] overflow-hidden">
+                <CardHeader className="p-6 md:p-10 pb-4 md:pb-6 border-b border-white/5">
+                    <div className="flex justify-between items-center mb-6 md:mb-10">
+                        <Badge className="bg-primary text-[#0B1220] border-none font-black text-[7px] md:text-[10px] px-3 md:px-6 h-6 md:h-8 uppercase tracking-widest italic">
                             {event.type}
                         </Badge>
                         <Badge variant="outline" className={cn(
-                            "font-black text-[10px] px-6 h-8 uppercase tracking-widest",
+                            "font-black text-[7px] md:text-[10px] px-3 md:px-6 h-6 md:h-8 uppercase tracking-widest",
                             isFinished ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : "bg-primary/5 text-primary border-primary/20"
                         )}>
                             {isFinished ? "TERMINÉ" : event.status}
@@ -172,79 +175,79 @@ export default function EventDetailPage({ params }: PageProps) {
                     </div>
 
                     {isMatch ? (
-                        <div className="flex items-center justify-around py-4">
-                            <div className="flex flex-col items-center gap-4 text-center">
+                        <div className="flex items-center justify-around py-2 md:py-4 gap-2">
+                            <div className="flex flex-col items-center gap-2 md:gap-4 text-center min-w-0 flex-1">
                                 <TeamLogo name={event.teamHome} />
-                                <span className="text-xl font-black text-white uppercase italic tracking-tighter">{event.teamHome}</span>
+                                <span className="text-[10px] md:text-xl font-black text-white uppercase italic tracking-tighter truncate w-full">{event.teamHome}</span>
                             </div>
-                            <div className="flex flex-col items-center gap-2">
+                            <div className="flex flex-col items-center gap-1 md:gap-2 shrink-0">
                                 {isFinished ? (
-                                    <div className="text-6xl font-black italic tracking-tighter text-white bg-[#0B1220] px-8 py-4 rounded-[32px] shadow-2xl border border-white/5">
+                                    <div className="text-2xl md:text-6xl font-black italic tracking-tighter text-white bg-[#0B1220] px-3 md:px-8 py-2 md:py-4 rounded-xl md:rounded-[32px] shadow-2xl border border-white/5">
                                         {event.scoreHome} - {event.scoreAway}
                                     </div>
                                 ) : (
-                                    <span className="text-5xl font-black italic text-slate-800">VS</span>
+                                    <span className="text-xl md:text-5xl font-black italic text-slate-800">VS</span>
                                 )}
                             </div>
-                            <div className="flex flex-col items-center gap-4 text-center">
+                            <div className="flex flex-col items-center gap-2 md:gap-4 text-center min-w-0 flex-1">
                                 <TeamLogo name={event.teamAway} />
-                                <span className="text-xl font-black text-white uppercase italic tracking-tighter">{event.teamAway}</span>
+                                <span className="text-[10px] md:text-xl font-black text-white uppercase italic tracking-tighter truncate w-full">{event.teamAway}</span>
                             </div>
                         </div>
                     ) : (
-                        <div className="text-center py-6">
-                            <h2 className="text-4xl font-black text-white uppercase italic tracking-tighter">{event.type}</h2>
-                            <p className="text-slate-500 font-bold uppercase tracking-widest mt-2">{event.category}</p>
+                        <div className="text-center py-4 md:py-6">
+                            <h2 className="text-2xl md:text-4xl font-black text-white uppercase italic tracking-tighter">{event.type}</h2>
+                            <p className="text-slate-500 font-bold uppercase tracking-widest text-[9px] md:text-[10px] mt-1 md:mt-2">{event.category}</p>
                         </div>
                     )}
                 </CardHeader>
-                <CardContent className="p-10 grid grid-cols-1 md:grid-cols-3 gap-8">
-                    <div className="flex items-center gap-4">
-                        <div className="h-12 w-12 rounded-2xl bg-white/5 flex items-center justify-center text-primary"><CalendarIcon className="h-6 w-6" /></div>
+                <CardContent className="p-6 md:p-10 grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-8">
+                    <div className="flex items-center gap-3 md:gap-4">
+                        <div className="h-10 w-10 md:h-12 md:w-12 rounded-xl md:rounded-2xl bg-white/5 flex items-center justify-center text-primary"><CalendarIcon className="h-5 w-5 md:h-6 md:w-6" /></div>
                         <div>
-                            <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Date séance</p>
-                            <p className="text-white font-bold">{format(event.date, "dd MMM yyyy", { locale: fr })}</p>
+                            <p className="text-[8px] md:text-[9px] font-black text-slate-500 uppercase tracking-widest">Date séance</p>
+                            <p className="text-white font-bold text-xs md:text-sm">{format(event.date, "dd MMM yyyy", { locale: fr })}</p>
                         </div>
                     </div>
-                    <div className="flex items-center gap-4">
-                        <div className="h-12 w-12 rounded-2xl bg-white/5 flex items-center justify-center text-primary"><Clock className="h-6 w-6" /></div>
+                    <div className="flex items-center gap-3 md:gap-4">
+                        <div className="h-10 w-10 md:h-12 md:w-12 rounded-xl md:rounded-2xl bg-white/5 flex items-center justify-center text-primary"><Clock className="h-5 w-5 md:h-6 md:w-6" /></div>
                         <div>
-                            <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Début</p>
-                            <p className="text-white font-bold">{format(event.date, "HH:mm")}</p>
+                            <p className="text-[8px] md:text-[9px] font-black text-slate-500 uppercase tracking-widest">Début</p>
+                            <p className="text-white font-bold text-xs md:text-sm">{format(event.date, "HH:mm")}</p>
                         </div>
                     </div>
-                    <div className="flex items-center gap-4">
-                        <div className="h-12 w-12 rounded-2xl bg-white/5 flex items-center justify-center text-primary"><MapPin className="h-6 w-6" /></div>
-                        <div>
-                            <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Localisation</p>
-                            <p className="text-white font-bold truncate max-w-[150px]">{event.location || "Non spécifié"}</p>
+                    <div className="flex items-center gap-3 md:gap-4">
+                        <div className="h-10 w-10 md:h-12 md:w-12 rounded-xl md:rounded-2xl bg-white/5 flex items-center justify-center text-primary"><MapPin className="h-5 w-5 md:h-6 md:w-6" /></div>
+                        <div className="min-w-0">
+                            <p className="text-[8px] md:text-[9px] font-black text-slate-500 uppercase tracking-widest">Localisation</p>
+                            <p className="text-white font-bold text-xs md:text-sm truncate max-w-[120px] md:max-w-[150px]">{event.location || "Non spécifié"}</p>
                         </div>
                     </div>
                 </CardContent>
             </Card>
 
             {/* ATTENDANCE SHEET */}
-            <div className="bg-[#111C2E] rounded-[48px] border border-white/5 shadow-2xl overflow-hidden">
-                <div className="p-10 border-b border-white/5 flex items-center justify-between">
+            <div className="bg-[#111C2E] rounded-3xl md:rounded-[48px] border border-white/5 shadow-2xl overflow-hidden">
+                <div className="p-6 md:p-10 border-b border-white/5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <h3 className="text-2xl font-black text-white uppercase italic tracking-tighter flex items-center gap-4">
-                            <CheckSquare className="h-8 w-8 text-primary" /> Feuille de Présence
+                        <h3 className="text-xl md:text-2xl font-black text-white uppercase italic tracking-tighter flex items-center gap-3 md:gap-4">
+                            <CheckSquare className="h-6 w-6 md:h-8 md:w-8 text-primary shrink-0" /> <span>Feuille de Présence</span>
                         </h3>
-                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-2">Registre d'assiduité technique</p>
+                        <p className="text-[8px] md:text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1 md:mt-2">Registre d'assiduité technique</p>
                     </div>
-                    <Badge className="bg-primary/10 text-primary border-none font-black text-[10px] px-6 h-8">
+                    <Badge className="bg-primary/10 text-primary border-none font-black text-[8px] md:text-[10px] px-4 md:px-6 h-6 md:h-8 w-fit">
                         {attendance.length} Athlètes inscrits
                     </Badge>
                 </div>
                 
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left">
+                    <table className="w-full text-left min-w-[500px] lg:min-w-0">
                         <thead>
-                            <tr className="bg-[#17263A] text-slate-500 h-14">
-                                <th className="pl-10 font-black uppercase text-[10px] tracking-widest">Joueur</th>
-                                <th className="font-black uppercase text-[10px] tracking-widest">Catégorie</th>
-                                <th className="font-black uppercase text-[10px] tracking-widest text-center">Licence</th>
-                                <th className="pr-10 font-black uppercase text-[10px] tracking-widest text-right">Statut</th>
+                            <tr className="bg-[#17263A] text-slate-500 h-12 md:h-14">
+                                <th className="pl-6 md:pl-10 font-black uppercase text-[8px] md:text-[10px] tracking-widest">Joueur</th>
+                                <th className="font-black uppercase text-[8px] md:text-[10px] tracking-widest">Catégorie</th>
+                                <th className="font-black uppercase text-[8px] md:text-[10px] tracking-widest text-center">Licence</th>
+                                <th className="pr-6 md:pr-10 font-black uppercase text-[8px] md:text-[10px] tracking-widest text-right">Statut</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-white/5">
@@ -252,24 +255,24 @@ export default function EventDetailPage({ params }: PageProps) {
                                 const player = playersMap[record.playerId];
                                 const status = ATTENDANCE_STATUSES.find(s => s.code === record.status);
                                 return (
-                                    <tr key={record.id} className="h-20 hover:bg-white/5 transition-colors">
-                                        <td className="pl-10">
-                                            <div className="flex items-center gap-4">
-                                                <Avatar className="h-10 w-10 border-2 border-white/5">
+                                    <tr key={record.id} className="h-16 md:h-20 hover:bg-white/5 transition-colors">
+                                        <td className="pl-6 md:pl-10">
+                                            <div className="flex items-center gap-3 md:gap-4">
+                                                <Avatar className="h-8 w-8 md:h-10 md:w-10 border-2 border-white/5">
                                                     <AvatarImage src={player?.photoUrl} className="object-cover" />
-                                                    <AvatarFallback className="bg-primary/20 text-primary font-black italic">{player?.name?.charAt(0) || "?"}</AvatarFallback>
+                                                    <AvatarFallback className="bg-primary/20 text-primary font-black italic text-[8px] md:text-xs">{player?.name?.charAt(0) || "?"}</AvatarFallback>
                                                 </Avatar>
-                                                <span className="text-xs font-black text-white uppercase italic">{player?.firstName} {player?.name}</span>
+                                                <span className="text-[10px] md:text-xs font-black text-white uppercase italic truncate max-w-[100px] md:max-w-none">{player?.firstName} {player?.name}</span>
                                             </div>
                                         </td>
                                         <td>
-                                            <Badge className="bg-white/5 text-slate-400 border-none text-[9px] font-black">{event.category}</Badge>
+                                            <Badge className="bg-white/5 text-slate-400 border-none text-[8px] md:text-[9px] font-black">{event.category}</Badge>
                                         </td>
-                                        <td className="text-center font-bold text-slate-500 text-[10px] uppercase">
+                                        <td className="text-center font-bold text-slate-500 text-[8px] md:text-[10px] uppercase">
                                             {player?.licenseNumber || "---"}
                                         </td>
-                                        <td className="pr-10 text-right">
-                                            <Badge className={cn("text-[9px] font-black uppercase px-4 h-6 border", status?.color)}>
+                                        <td className="pr-6 md:pr-10 text-right">
+                                            <Badge className={cn("text-[7px] md:text-[9px] font-black uppercase px-2 md:px-4 h-5 md:h-6 border", status?.color)}>
                                                 {status?.label || record.status}
                                             </Badge>
                                         </td>
@@ -277,7 +280,7 @@ export default function EventDetailPage({ params }: PageProps) {
                                 );
                             }) : (
                                 <tr>
-                                    <td colSpan={4} className="h-32 text-center text-slate-500 font-bold italic">Aucune donnée de présence pour cet événement.</td>
+                                    <td colSpan={4} className="h-32 text-center text-slate-500 font-bold italic text-xs">Aucune donnée de présence pour cet événement.</td>
                                 </tr>
                             )}
                         </tbody>
@@ -288,51 +291,51 @@ export default function EventDetailPage({ params }: PageProps) {
 
         {/* SUMMARY SIDEBAR */}
         <div className="lg:col-span-4 space-y-6">
-            <div className="bg-[#111C2E] p-10 rounded-[40px] border border-white/5 space-y-8 shadow-2xl">
-                <h3 className="text-sm font-black text-primary uppercase tracking-[0.2em] italic flex items-center gap-3">
-                    <Flag className="h-5 w-5" /> Bilan assiduité
+            <div className="bg-[#111C2E] p-6 md:p-10 rounded-[32px] md:rounded-[40px] border border-white/5 space-y-6 md:space-y-8 shadow-2xl">
+                <h3 className="text-[10px] md:text-sm font-black text-primary uppercase tracking-[0.2em] italic flex items-center gap-3">
+                    <Flag className="h-4 w-4 md:h-5 md:w-5" /> Bilan assiduité
                 </h3>
                 
-                <div className="space-y-6">
-                    <div className="flex justify-between items-end border-b border-white/5 pb-4">
-                        <span className="text-[10px] font-bold text-slate-500 uppercase">Présences (P+R)</span>
-                        <span className="text-2xl font-black text-emerald-500 italic">
+                <div className="space-y-4 md:space-y-6">
+                    <div className="flex justify-between items-end border-b border-white/5 pb-3 md:pb-4">
+                        <span className="text-[8px] md:text-[10px] font-bold text-slate-500 uppercase">Présences (P+R)</span>
+                        <span className="text-xl md:text-2xl font-black text-emerald-500 italic">
                             {attendance.filter(r => r.status === 'P' || r.status === 'R').length}
                         </span>
                     </div>
-                    <div className="flex justify-between items-end border-b border-white/5 pb-4">
-                        <span className="text-[10px] font-bold text-slate-500 uppercase">Absences (A+AJ)</span>
-                        <span className="text-2xl font-black text-red-500 italic">
+                    <div className="flex justify-between items-end border-b border-white/5 pb-3 md:pb-4">
+                        <span className="text-[8px] md:text-[10px] font-bold text-slate-500 uppercase">Absences (A+AJ)</span>
+                        <span className="text-xl md:text-2xl font-black text-red-500 italic">
                             {attendance.filter(r => r.status === 'A' || r.status === 'AJ').length}
                         </span>
                     </div>
                     <div className="flex justify-between items-end">
-                        <span className="text-[10px] font-bold text-slate-500 uppercase">Taux de présence</span>
-                        <span className="text-3xl font-black text-white italic">
+                        <span className="text-[8px] md:text-[10px] font-bold text-slate-500 uppercase">Taux de présence</span>
+                        <span className="text-2xl md:text-3xl font-black text-white italic">
                             {attendance.length > 0 ? Math.round((attendance.filter(r => r.status === 'P' || r.status === 'R').length / attendance.length) * 100) : 0}%
                         </span>
                     </div>
                 </div>
             </div>
 
-            <div className="bg-[#111C2E] p-10 rounded-[40px] border border-white/5 shadow-2xl">
-                 <h3 className="text-sm font-black text-white uppercase tracking-[0.2em] italic flex items-center gap-3 mb-6">
-                    <Users className="h-5 w-5 text-primary" /> Groupe concerné
+            <div className="bg-[#111C2E] p-6 md:p-10 rounded-[32px] md:rounded-[40px] border border-white/5 shadow-2xl">
+                 <h3 className="text-[10px] md:text-sm font-black text-white uppercase tracking-[0.2em] italic flex items-center gap-3 mb-4 md:mb-6">
+                    <Users className="h-4 w-4 md:h-5 md:w-5 text-primary" /> Groupe concerné
                 </h3>
-                <div className="p-6 bg-[#0B1220] rounded-[24px] border border-white/5 text-center">
-                    <span className="text-4xl font-black italic text-primary tracking-tighter uppercase">{event.category}</span>
+                <div className="p-4 md:p-6 bg-[#0B1220] rounded-[18px] md:rounded-[24px] border border-white/5 text-center">
+                    <span className="text-2xl md:text-4xl font-black italic text-primary tracking-tighter uppercase">{event.category}</span>
                 </div>
             </div>
         </div>
       </div>
 
       <Dialog open={isScoreDialogOpen} onOpenChange={setIsScoreDialogOpen}>
-        <DialogContent className="max-w-2xl p-0 overflow-hidden sm:rounded-[32px] border-none shadow-2xl bg-[#111C2E]">
-            <DialogHeader className="p-10 pb-0">
-                <DialogTitle className="text-white">Résultat & Statistiques</DialogTitle>
-                <DialogDescription className="text-slate-500">Enregistrez le score et les buteurs du match.</DialogDescription>
+        <DialogContent className="w-[95vw] sm:max-w-2xl p-0 overflow-hidden sm:rounded-[32px] border-none shadow-2xl bg-[#111C2E]">
+            <DialogHeader className="p-6 md:p-10 pb-0 text-left">
+                <DialogTitle className="text-white text-lg md:text-xl">Résultat & Statistiques</DialogTitle>
+                <DialogDescription className="text-slate-500 text-xs">Enregistrez le score et les buteurs du match.</DialogDescription>
             </DialogHeader>
-            <div className="p-10 pt-4">
+            <div className="p-6 md:p-10 pt-4">
                 {event && <AddScoreForm event={event} onFinished={() => {
                     setIsScoreDialogOpen(false);
                     fetchEventData();

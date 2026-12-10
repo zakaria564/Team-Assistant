@@ -123,19 +123,19 @@ export default function AwardsCenterPage() {
     );
 
     return (
-        <div className="space-y-10 animate-in fade-in duration-700 pb-20">
+        <div className="space-y-6 md:space-y-10 animate-in fade-in duration-700 pb-10 md:pb-20">
             {/* Header Elite */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
-                <div className="space-y-2">
-                    <h1 className="text-5xl font-black uppercase tracking-tighter italic text-white leading-none flex items-center gap-4">
-                        <Award className="h-10 w-10 text-primary" /> AWARDS & DIPLOMAS
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8">
+                <div className="space-y-2 min-w-0">
+                    <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tighter italic text-white leading-none flex items-center gap-3 md:gap-4 truncate">
+                        <Award className="h-8 w-8 md:h-10 md:w-10 text-primary shrink-0" /> AWARDS
                     </h1>
-                    <div className="text-[#64748B] font-bold text-sm flex items-center gap-3">
-                        <div className="h-2 w-2 rounded-full bg-primary" />
-                        <span>Génération automatique de récompenses adaptées au genre.</span>
+                    <div className="text-[#64748B] font-bold text-[8px] md:text-sm flex items-center gap-2 md:gap-3">
+                        <div className="h-1.5 w-1.5 md:h-2 md:w-2 rounded-full bg-primary shrink-0" />
+                        <span className="truncate">Génération automatique de récompenses adaptées.</span>
                     </div>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 w-full md:w-auto">
                     <input 
                         type="file" 
                         ref={fileInputRef} 
@@ -145,53 +145,53 @@ export default function AwardsCenterPage() {
                     />
                     <Button 
                         onClick={() => fileInputRef.current?.click()}
-                        className="bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-2xl h-14 px-10 font-black uppercase tracking-widest text-[10px] shadow-2xl"
+                        className="flex-1 md:flex-none bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-xl md:rounded-2xl h-11 md:h-14 px-4 md:px-10 font-black uppercase tracking-widest text-[8px] md:text-[10px] shadow-2xl"
                     >
-                        <Upload className="mr-3 h-5 w-5" /> IMPORTER UNE IMAGE
+                        <Upload className="mr-2 md:mr-3 h-4 w-4 md:h-5 md:w-5" /> IMPORTER IMAGE
                     </Button>
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-10">
                 {/* Configuration Panel */}
-                <div className="lg:col-span-4 space-y-8">
+                <div className="lg:col-span-4 space-y-6 md:space-y-8">
                     {/* Étape 1 : Joueur */}
-                    <Card className="bg-[#111C2E] border-none shadow-2xl rounded-[40px] overflow-hidden">
-                        <CardHeader className="p-8 pb-0">
+                    <Card className="bg-[#111C2E] border-none shadow-2xl rounded-3xl md:rounded-[40px] overflow-hidden">
+                        <CardHeader className="p-6 md:p-8 pb-0">
                             <div className="flex items-center gap-3 mb-4">
-                                <span className="h-8 w-8 rounded-xl bg-primary flex items-center justify-center text-[#0B1220] font-black italic">01</span>
-                                <CardTitle className="text-lg font-black uppercase italic text-white">SÉLECTION JOUEUR</CardTitle>
+                                <span className="h-7 w-7 md:h-8 md:w-8 rounded-lg md:rounded-xl bg-primary flex items-center justify-center text-[#0B1220] font-black italic text-xs">01</span>
+                                <CardTitle className="text-base md:text-lg font-black uppercase italic text-white truncate">SÉLECTION JOUEUR</CardTitle>
                             </div>
                             <div className="relative">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
                                 <Input 
                                     placeholder="Rechercher athlète..." 
-                                    className="pl-10 h-12 bg-[#0B1220] border-white/5 rounded-2xl text-xs font-bold text-white"
+                                    className="pl-9 h-10 md:h-12 bg-[#0B1220] border-white/5 rounded-xl md:rounded-2xl text-[10px] md:text-xs font-bold text-white"
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                 />
                             </div>
                         </CardHeader>
-                        <CardContent className="p-4">
-                            <ScrollArea className="h-[250px] px-4">
-                                <div className="space-y-2">
+                        <CardContent className="p-2 md:p-4">
+                            <ScrollArea className="h-[200px] md:h-[250px] px-2 md:px-4">
+                                <div className="space-y-1.5 md:space-y-2">
                                     {filteredPlayers.map(p => (
                                         <div 
                                             key={p.id} 
                                             onClick={() => setSelectedPlayer(p)}
                                             className={cn(
-                                                "p-3 rounded-2xl cursor-pointer transition-all flex items-center justify-between",
+                                                "p-2 md:p-3 rounded-xl md:rounded-2xl cursor-pointer transition-all flex items-center justify-between",
                                                 selectedPlayer?.id === p.id ? "bg-primary text-[#0B1220]" : "bg-white/5 hover:bg-white/10 text-slate-400"
                                             )}
                                         >
-                                            <div className="flex items-center gap-4">
-                                                <div className="h-8 w-8 rounded-lg bg-black/20 flex items-center justify-center font-black text-xs">#{p.number || '--'}</div>
-                                                <div className="flex flex-col">
-                                                    <span className="font-black uppercase tracking-tighter text-xs truncate">{p.firstName} {p.name}</span>
-                                                    <span className="text-[8px] font-bold opacity-60 uppercase">{p.gender || 'Genre non défini'}</span>
+                                            <div className="flex items-center gap-3 md:gap-4 min-w-0">
+                                                <div className="h-7 w-7 md:h-8 md:w-8 rounded-lg bg-black/20 flex items-center justify-center font-black text-[10px] shrink-0">#{p.number || '--'}</div>
+                                                <div className="flex flex-col min-w-0">
+                                                    <span className="font-black uppercase tracking-tighter text-[10px] md:text-xs truncate">{p.firstName} {p.name}</span>
+                                                    <span className="text-[7px] md:text-[8px] font-bold opacity-60 uppercase">{p.gender || '---'}</span>
                                                 </div>
                                             </div>
-                                            {selectedPlayer?.id === p.id && <CheckCircle2 className="h-4 w-4" />}
+                                            {selectedPlayer?.id === p.id && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 ml-2" />}
                                         </div>
                                     ))}
                                 </div>
@@ -201,21 +201,21 @@ export default function AwardsCenterPage() {
 
                     {/* Étape 2 : Type de Diplôme */}
                     <Card className={cn(
-                        "bg-[#111C2E] border-none shadow-2xl rounded-[40px] overflow-hidden transition-all duration-500",
+                        "bg-[#111C2E] border-none shadow-2xl rounded-3xl md:rounded-[40px] overflow-hidden transition-all duration-500",
                         !selectedPlayer && "opacity-40 grayscale pointer-events-none"
                     )}>
-                        <CardHeader className="p-8 pb-0">
+                        <CardHeader className="p-6 md:p-8 pb-0">
                             <div className="flex items-center gap-3 mb-4">
-                                <span className="h-8 w-8 rounded-xl bg-accent flex items-center justify-center text-[#0B1220] font-black italic">02</span>
-                                <CardTitle className="text-lg font-black uppercase italic text-white">TYPE DE DIPLÔME</CardTitle>
+                                <span className="h-7 w-7 md:h-8 md:w-8 rounded-lg md:rounded-xl bg-accent flex items-center justify-center text-[#0B1220] font-black italic text-xs">02</span>
+                                <CardTitle className="text-base md:text-lg font-black uppercase italic text-white truncate">TYPE DE DIPLÔME</CardTitle>
                             </div>
                         </CardHeader>
-                        <CardContent className="p-6 grid grid-cols-1 gap-3">
+                        <CardContent className="p-4 md:p-6 grid grid-cols-1 gap-2 md:gap-3">
                             {selectedPlayer && !selectedPlayer.gender && (
-                                <Alert variant="destructive" className="mb-4 rounded-2xl bg-red-500/10 border-red-500/20">
-                                    <AlertTriangle className="h-4 w-4" />
-                                    <AlertTitle className="text-[10px] font-black uppercase">Genre manquant</AlertTitle>
-                                    <AlertDescription className="text-[9px] font-bold">Le genre est requis pour adapter l'intitulé du diplôme.</AlertDescription>
+                                <Alert variant="destructive" className="mb-2 md:mb-4 rounded-xl md:rounded-2xl bg-red-500/10 border-red-500/20 p-3">
+                                    <AlertTriangle className="h-3.5 w-3.5" />
+                                    <AlertTitle className="text-[8px] md:text-[10px] font-black uppercase">Genre manquant</AlertTitle>
+                                    <AlertDescription className="text-[7px] md:text-[9px] font-bold">Requis pour l'intitulé.</AlertDescription>
                                 </Alert>
                             )}
                             {DIPLOMA_TYPES.map(type => (
@@ -223,15 +223,15 @@ export default function AwardsCenterPage() {
                                     key={type.id} 
                                     onClick={() => setSelectedType(type)}
                                     className={cn(
-                                        "p-4 rounded-2xl cursor-pointer transition-all border-2 flex items-center gap-4",
+                                        "p-3 md:p-4 rounded-xl md:rounded-2xl cursor-pointer transition-all border flex items-center gap-3 md:gap-4",
                                         selectedType?.id === type.id 
                                             ? "bg-white border-primary shadow-xl" 
                                             : "bg-[#0B1220] border-white/5 hover:border-white/10"
                                     )}
                                 >
-                                    <type.icon className={cn("h-5 w-5", selectedType?.id === type.id ? type.color : "text-slate-500")} />
+                                    <type.icon className={cn("h-4 w-4 md:h-5 md:w-5 shrink-0", selectedType?.id === type.id ? type.color : "text-slate-500")} />
                                     <span className={cn(
-                                        "text-[10px] font-black uppercase tracking-widest",
+                                        "text-[8px] md:text-[10px] font-black uppercase tracking-widest leading-tight truncate",
                                         selectedType?.id === type.id ? "text-[#0B1220]" : "text-slate-400"
                                     )}>
                                         {selectedPlayer?.gender === 'Féminin' ? type.femaleLabel : type.label}
@@ -243,20 +243,20 @@ export default function AwardsCenterPage() {
 
                     {/* Zone de l'image importée */}
                     {importedImage && (
-                        <Card className="bg-[#111C2E] border-none shadow-2xl rounded-[40px] overflow-hidden">
-                            <CardHeader className="p-8 pb-0">
+                        <Card className="bg-[#111C2E] border-none shadow-2xl rounded-3xl md:rounded-[40px] overflow-hidden">
+                            <CardHeader className="p-6 md:p-8 pb-0">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-3">
-                                        <ImageIcon className="h-5 w-5 text-primary" />
-                                        <CardTitle className="text-lg font-black uppercase italic text-white">IMAGE IMPORTÉE</CardTitle>
+                                        <ImageIcon className="h-4 w-4 md:h-5 md:w-5 text-primary" />
+                                        <CardTitle className="text-base md:text-lg font-black uppercase italic text-white">IMAGE</CardTitle>
                                     </div>
-                                    <Button variant="ghost" size="icon" onClick={() => setImportedImage(null)} className="h-8 w-8 text-red-500 hover:bg-red-500/10">
+                                    <Button variant="ghost" size="icon" onClick={() => setImportedImage(null)} className="h-7 w-7 text-red-500 hover:bg-red-500/10">
                                         <X className="h-4 w-4" />
                                     </Button>
                                 </div>
                             </CardHeader>
-                            <CardContent className="p-6">
-                                <div className="aspect-[1.4/1] rounded-2xl overflow-hidden border-2 border-primary/30">
+                            <CardContent className="p-4 md:p-6">
+                                <div className="aspect-video rounded-xl md:rounded-2xl overflow-hidden border-2 border-primary/30">
                                     <img src={importedImage} className="w-full h-full object-cover" alt="Imported" />
                                 </div>
                             </CardContent>
@@ -265,24 +265,24 @@ export default function AwardsCenterPage() {
                 </div>
 
                 {/* Main Action Area */}
-                <div className="lg:col-span-8 space-y-10">
+                <div className="lg:col-span-8 space-y-6 md:space-y-10">
                     {!selectedPlayer || !selectedType ? (
-                        <div className="h-full min-h-[600px] flex flex-col items-center justify-center bg-[#111C2E] rounded-[48px] border-4 border-dashed border-white/5 opacity-40">
-                            <Sparkles className="h-20 w-20 text-slate-700 mb-6" />
-                            <p className="text-xl font-black uppercase italic tracking-tighter text-slate-500 text-center px-10">
-                                SÉLECTIONNEZ UN JOUEUR ET UN TYPE DE DIPLÔME POUR GÉNÉRER L'APERÇU
+                        <div className="h-full min-h-[300px] md:min-h-[600px] flex flex-col items-center justify-center bg-[#111C2E] rounded-3xl md:rounded-[48px] border-4 border-dashed border-white/5 opacity-40 p-10 text-center">
+                            <Sparkles className="h-12 w-12 md:h-20 md:w-20 text-slate-700 mb-4 md:mb-6" />
+                            <p className="text-base md:text-xl font-black uppercase italic tracking-tighter text-slate-500 px-4">
+                                CONFIGURATION REQUISE POUR L'APERÇU
                             </p>
                         </div>
                     ) : (
-                        <div className="animate-in slide-in-from-right-6 duration-700">
-                             <div className="flex items-center justify-between mb-8 p-6 bg-[#111C2E] rounded-[32px] border border-white/5 shadow-xl">
-                                <div className="flex items-center gap-6">
-                                    <div className="h-16 w-16 rounded-[24px] bg-primary flex items-center justify-center text-[#0B1220] font-black text-2xl italic">
-                                        <Award className="h-8 w-8" />
+                        <div className="animate-in slide-in-from-right-6 duration-700 space-y-6 md:space-y-10">
+                             <div className="flex items-center justify-between p-4 md:p-6 bg-[#111C2E] rounded-2xl md:rounded-[32px] border border-white/5 shadow-xl">
+                                <div className="flex items-center gap-4 md:gap-6 min-w-0">
+                                    <div className="h-12 w-12 md:h-16 md:w-16 rounded-xl md:rounded-[24px] bg-primary flex items-center justify-center text-[#0B1220] font-black text-xl shrink-0">
+                                        <Award className="h-6 w-6 md:h-8 md:w-8" />
                                     </div>
-                                    <div>
-                                        <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white">APERÇU FINAL</h2>
-                                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Intitulé : {awardTitle}</p>
+                                    <div className="min-w-0">
+                                        <h2 className="text-lg md:text-2xl font-black uppercase italic tracking-tighter text-white truncate">APERÇU FINAL</h2>
+                                        <p className="text-[7px] md:text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-0.5 truncate">Intitulé : {awardTitle}</p>
                                     </div>
                                 </div>
                             </div>

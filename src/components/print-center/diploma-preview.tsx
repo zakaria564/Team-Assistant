@@ -93,26 +93,26 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
     if (type.id === 'best_passer') statValue = `${stats.assists} ${isFemale ? 'PASSES DÉCISIVES' : 'PASSES DÉCISIVES'}`;
 
     return (
-        <div className="space-y-8">
-            <div className="flex justify-end gap-4 print:hidden">
+        <div className="space-y-6 md:space-y-8">
+            <div className="flex flex-col sm:flex-row justify-end gap-3 print:hidden">
                 <Button 
                     variant="outline" 
                     onClick={handlePrint}
-                    className="h-14 rounded-2xl bg-[#111C2E] border-white/5 text-white font-black uppercase text-[10px] tracking-widest px-8"
+                    className="h-11 md:h-14 rounded-xl md:rounded-2xl bg-[#111C2E] border-white/5 text-white font-black uppercase text-[8px] md:text-[10px] tracking-widest px-6"
                 >
-                    <Printer className="mr-3 h-5 w-5 text-slate-500" /> IMPRIMER
+                    <Printer className="mr-2 md:mr-3 h-4 w-4 md:h-5 md:w-5 text-slate-500" /> IMPRIMER
                 </Button>
                 <Button 
                     onClick={handleDownload}
                     disabled={generating}
-                    className="h-14 rounded-2xl bg-[#B8F34A] hover:bg-[#A7E635] text-[#0B1220] font-black uppercase text-[10px] tracking-widest px-10 shadow-2xl shadow-primary/20"
+                    className="h-11 md:h-14 rounded-xl md:rounded-2xl bg-[#B8F34A] hover:bg-[#A7E635] text-[#0B1220] font-black uppercase text-[8px] md:text-[10px] tracking-widest px-6 shadow-2xl shadow-primary/20"
                 >
-                    {generating ? <Loader2 className="mr-3 h-5 w-5 animate-spin" /> : <FileDown className="mr-3 h-5 w-5" />}
-                    TÉLÉCHARGER LE PDF
+                    {generating ? <Loader2 className="mr-2 md:mr-3 h-4 w-4 md:h-5 md:w-5 animate-spin" /> : <FileDown className="mr-2 md:mr-3 h-4 w-4 md:h-5 md:w-5" />}
+                    TÉLÉCHARGER PDF
                 </Button>
             </div>
 
-            <div className="w-full flex justify-center bg-[#0B1220] p-12 rounded-[48px] overflow-x-auto scrollbar-thin border-4 border-white/5 shadow-inner">
+            <div className="w-full flex justify-center bg-[#0B1220] p-4 md:p-12 rounded-3xl md:rounded-[48px] overflow-x-auto scrollbar-thin border-2 md:border-4 border-white/5 shadow-inner">
                 <div 
                     ref={printRef}
                     id="diploma-canvas"

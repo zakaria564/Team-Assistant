@@ -93,7 +93,7 @@ export default function DashboardAppLayout({
                 <span className="text-[#B8F34A] font-black text-sm italic">TMFC</span>
               )}
             </div>
-            <div className="flex flex-col">
+            <div className="flex flex-col min-w-0">
               <span className="font-black uppercase tracking-tighter text-white text-sm leading-none truncate max-w-[150px]">
                 {mounted ? clubName : "VOTRE CLUB FC"}
               </span>
@@ -136,12 +136,12 @@ export default function DashboardAppLayout({
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        <header className="h-20 bg-[#0B1220] flex items-center justify-between px-4 md:px-8 shrink-0 z-20 border-b border-white/5">
-          <div className="flex items-center gap-2 md:gap-6">
+        <header className="h-16 md:h-20 bg-[#0B1220] flex items-center justify-between px-3 md:px-8 shrink-0 z-20 border-b border-white/5">
+          <div className="flex items-center gap-1.5 md:gap-6 min-w-0">
             <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="lg:hidden text-white h-10 w-10">
-                  <Menu className="h-6 w-6" />
+                <Button variant="ghost" size="icon" className="lg:hidden text-white h-9 w-9">
+                  <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
               <SheetContent side="left" className="p-0 w-[280px] bg-[#101B2B] border-none">
@@ -175,29 +175,29 @@ export default function DashboardAppLayout({
               </SheetContent>
             </Sheet>
             
-            <div className="flex flex-col">
-                <span className="text-[8px] md:text-[10px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] text-[#64748B] leading-none mb-1">SYSTÈME PRO</span>
-                <div className="flex items-center gap-2 text-[8px] md:text-[10px] font-black uppercase tracking-widest text-[#B8F34A]">
-                    <ChevronRight className="h-2.5 w-2.5 md:h-3 w-3" />
-                    <span className="italic truncate max-w-[80px] md:max-w-none">{mounted ? clubName : "VOTRE CLUB FC"}</span>
+            <div className="flex flex-col min-w-0">
+                <span className="text-[7px] md:text-[10px] font-black uppercase tracking-[0.2em] text-[#64748B] leading-none mb-1">PRO</span>
+                <div className="flex items-center gap-1 text-[8px] md:text-[10px] font-black uppercase tracking-widest text-[#B8F34A]">
+                    <ChevronRight className="h-2 w-2 md:h-3 w-3 shrink-0" />
+                    <span className="italic truncate max-w-[70px] xs:max-w-[100px] md:max-w-none">{mounted ? clubName : "VOTRE CLUB"}</span>
                 </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 md:gap-6">
+          <div className="flex items-center gap-1.5 md:gap-6">
             <div className="hidden xl:flex relative w-64 lg:w-96">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
                 <Input 
-                    placeholder="Rechercher joueur, coach, match..." 
+                    placeholder="Rechercher..." 
                     className="pl-12 bg-[#17263A] border-none h-12 rounded-2xl text-xs text-white placeholder:text-[#64748B] focus-visible:ring-1 focus-visible:ring-[#B8F34A]/30"
                 />
             </div>
             
-            <div className="flex items-center gap-2 md:gap-3">
+            <div className="flex items-center gap-1.5 md:gap-3">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button className="bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] font-black uppercase tracking-widest text-[9px] md:text-[10px] h-10 md:h-12 rounded-xl md:rounded-2xl px-3 md:px-6 shadow-xl shadow-[#B8F34A]/20">
-                        <Plus className="h-4 w-4 md:mr-2" /> <span className="hidden md:inline">AJOUT RAPIDE</span> <ChevronDown className="h-3 w-3 md:ml-2" />
+                    <Button className="bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] font-black uppercase tracking-widest text-[9px] md:text-[10px] h-9 md:h-12 rounded-lg md:rounded-2xl px-2 md:px-6 shadow-xl shadow-[#B8F34A]/20">
+                        <Plus className="h-3.5 w-3.5 md:mr-2" /> <span className="hidden sm:inline">AJOUT RAPIDE</span> <ChevronDown className="h-3 w-3 md:ml-2" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-64 p-2 rounded-2xl border-none shadow-2xl bg-[#111C2E] text-white">
@@ -231,16 +231,16 @@ export default function DashboardAppLayout({
                 
                 <div className="hidden md:block h-10 w-px bg-white/5 mx-2"></div>
                 
-                <Avatar className="h-10 w-10 border-2 border-[#B8F34A]/50">
+                <Avatar className="h-8 w-8 md:h-10 md:w-10 border-2 border-[#B8F34A]/50">
                    <AvatarImage src={mounted ? (userPhoto || undefined) : undefined} />
-                   <AvatarFallback className="bg-[#17263A] text-white">{adminName.charAt(0)}</AvatarFallback>
+                   <AvatarFallback className="bg-[#17263A] text-white text-xs">{adminName.charAt(0)}</AvatarFallback>
                 </Avatar>
             </div>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 scrollbar-premium bg-[#0B1220]">
-            <div className="max-w-7xl mx-auto pb-20">
+        <main className="flex-1 overflow-y-auto p-3 md:p-8 scrollbar-premium bg-[#0B1220]">
+            <div className="max-w-7xl mx-auto pb-10 md:pb-20">
                 {children}
             </div>
         </main>
