@@ -12,8 +12,9 @@ service cloud.firestore {
       );
       
       // Écriture : l'utilisateur doit injecter son propre UID
-      // On autorise la mise à jour si le document n'a pas encore de userId (récupération de dossiers orphelins)
       allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      
+      // Mise à jour : autorisée par défaut sauf pour les présences (voir règles spécifiques)
       allow update: if request.auth != null && (
         (resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid) ||
         (!('userId' in resource.data))
@@ -21,6 +22,30 @@ service cloud.firestore {
       
       // Suppression : propriétaire uniquement
       allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
+    // IMMUTABILITÉ DES PRÉSENCES
+    match /attendanceRecords/{docId} {
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      // INTERDICTION STRICTE DE MODIFIER UNE PRÉSENCE SAUVEGARDÉE
+      allow update: if false;
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
+    match /attendanceSheets/{docId} {
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      // Autorise uniquement la mise à jour des métadonnées de comptage (stats)
+      allow update: if request.auth != null && resource.data.userId == request.auth.uid 
+                   && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['presentCount', 'totalCount', 'updatedAt']);
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
+    // ARCHIVES : Lecture seule pour administration, création autorisée lors de la suppression
+    match /attendanceArchives/{docId} {
+      allow read, create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
     }
     
     // Règle spécifique pour le dossier numérique (sécurité renforcée)

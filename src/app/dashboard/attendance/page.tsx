@@ -5,26 +5,21 @@ import {
     CheckSquare, 
     PlusCircle, 
     Search, 
-    Filter, 
     Calendar as CalendarIcon, 
-    Users, 
-    ArrowRight,
-    TrendingUp,
-    Loader2,
-    MoreHorizontal,
-    FileText,
-    Trash2,
-    AlertTriangle,
+    Loader2, 
+    MoreHorizontal, 
+    FileText, 
+    Trash2, 
+    AlertTriangle, 
     RefreshCcw,
-    Clock,
-    Activity
+    Activity,
+    ShieldAlert
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { db, auth } from "@/lib/firebase";
-import { collection, query, where, onSnapshot, orderBy, limit, deleteDoc, doc } from "firebase/firestore";
+import { collection, query, where, onSnapshot, orderBy, limit, deleteDoc, doc, getDocs, writeBatch, serverTimestamp } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import Link from "next/link";
 import { format } from "date-fns";
@@ -33,6 +28,16 @@ import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { KpiCard } from "@/components/kpi-card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function AttendancePage() {
     const [user] = useAuthState(auth);
@@ -42,6 +47,8 @@ export default function AttendancePage() {
     const [error, setError] = useState<string | null>(null);
     const [searchTerm, setSearchTerm] = useState("");
     const [mounted, setMounted] = useState(false);
+    const [sheetToDelete, setSheetToDelete] = useState<any>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     useEffect(() => {
         setMounted(true);
@@ -88,12 +95,40 @@ export default function AttendancePage() {
         );
     }, [sheets, searchTerm]);
 
-    const handleDelete = async (id: string) => {
+    const handleDeleteSheet = async () => {
+        if (!sheetToDelete || !user) return;
+        setIsDeleting(true);
         try {
-            await deleteDoc(doc(db, "attendanceSheets", id));
-            toast({ title: "Feuille supprimée" });
+            const batch = writeBatch(db);
+
+            // 1. Récupération de tous les enregistrements liés
+            const qRecords = query(collection(db, "attendanceRecords"), where("sheetId", "==", sheetToDelete.id));
+            const snapRecords = await getDocs(qRecords);
+
+            // 2. Archivage et suppression de chaque enregistrement
+            snapRecords.docs.forEach(recordDoc => {
+                const archiveRef = doc(collection(db, "attendanceArchives"));
+                batch.set(archiveRef, {
+                    ...recordDoc.data(),
+                    originalId: recordDoc.id,
+                    deletedAt: serverTimestamp(),
+                    deletedBy: user.uid,
+                    archiveType: 'bulk_sheet_deletion'
+                });
+                batch.delete(recordDoc.ref);
+            });
+
+            // 3. Suppression du registre parent
+            batch.delete(doc(db, "attendanceSheets", sheetToDelete.id));
+
+            await batch.commit();
+            toast({ title: "Registre entièrement archivé" });
         } catch (e) {
-            toast({ variant: "destructive", title: "Erreur" });
+            console.error(e);
+            toast({ variant: "destructive", title: "Erreur lors de la suppression" });
+        } finally {
+            setIsDeleting(false);
+            setSheetToDelete(null);
         }
     };
 
@@ -110,7 +145,7 @@ export default function AttendancePage() {
                     <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tighter italic text-white leading-none">Gestion Présences</h1>
                     <div className="text-[#64748B] font-bold text-[10px] md:text-sm flex items-center gap-2 md:gap-3">
                         <div className="h-2 w-2 rounded-full bg-primary" />
-                        <span>Contrôle de l'assiduité technique.</span>
+                        <span>Contrôle définitif et certifié.</span>
                     </div>
                 </div>
                 <Button asChild className="bg-primary hover:bg-[#A7E635] text-[#101B2B] rounded-xl md:rounded-2xl h-12 md:h-14 px-6 md:px-10 font-black uppercase tracking-widest text-[9px] md:text-[10px] shadow-2xl">
@@ -131,19 +166,19 @@ export default function AttendancePage() {
                     title="Total séances" 
                     value={sheets.length.toString()}
                     icon={CheckSquare}
-                    description="Registres archivés"
+                    description="Registres certifiés"
                 />
                 <KpiCard 
-                    title="Catégorie active" 
-                    value={sheets[0]?.category || "---"}
-                    icon={Activity}
-                    description="Dernier groupe appelé"
+                    title="Statut Système" 
+                    value="SCÉLLÉ"
+                    icon={ShieldAlert}
+                    description="Immutabilité active"
                 />
             </div>
 
             <div className="bg-[#111C2E] rounded-3xl md:rounded-[40px] border border-white/5 shadow-2xl overflow-hidden">
                 <div className="p-6 md:p-8 border-b border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-                    <h3 className="text-lg md:text-xl font-black uppercase italic tracking-tighter text-white">Historique</h3>
+                    <h3 className="text-lg md:text-xl font-black uppercase italic tracking-tighter text-white">Historique Certifié</h3>
                     <div className="relative w-full sm:w-80">
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                         <Input 
@@ -175,7 +210,7 @@ export default function AttendancePage() {
                                                 <CalendarIcon className="h-4 md:h-5 w-4 md:w-5" />
                                             </div>
                                             <div>
-                                                <p className="text-xs md:text-sm font-black text-white uppercase italic">{format(s.date, "EEEE dd MMM", { locale: fr })}</p>
+                                                <p className="text-xs md:sm font-black text-white uppercase italic">{format(s.date, "EEEE dd MMM", { locale: fr })}</p>
                                                 <p className="text-[8px] md:text-[9px] font-bold text-slate-500 uppercase">{format(s.date, "HH:mm")}</p>
                                             </div>
                                         </div>
@@ -204,11 +239,15 @@ export default function AttendancePage() {
                                             <DropdownMenuContent align="end" className="w-56 p-2 rounded-2xl bg-[#111C2E] border-none shadow-2xl text-white">
                                                 <Link href={`/dashboard/attendance/${s.id}`} passHref>
                                                     <DropdownMenuItem className="rounded-xl h-11 gap-3 font-bold text-xs cursor-pointer">
-                                                        <FileText className="h-4 w-4 text-primary" /> Ouvrir Registre
+                                                        <FileText className="h-4 w-4 text-primary" /> Consulter Registre
                                                     </DropdownMenuItem>
                                                 </Link>
-                                                <DropdownMenuItem className="rounded-xl h-11 gap-3 font-bold text-xs cursor-pointer text-red-500 focus:bg-red-500/10" onClick={() => handleDelete(s.id)}>
-                                                    <Trash2 className="h-4 w-4" /> Supprimer
+                                                <DropdownMenuSeparator className="bg-white/5" />
+                                                <DropdownMenuItem 
+                                                    className="rounded-xl h-11 gap-3 font-bold text-xs cursor-pointer text-red-500 focus:bg-red-500/10" 
+                                                    onClick={() => setSheetToDelete(s)}
+                                                >
+                                                    <Trash2 className="h-4 w-4" /> Archiver Tout
                                                 </DropdownMenuItem>
                                             </DropdownMenuContent>
                                         </DropdownMenu>
@@ -221,6 +260,32 @@ export default function AttendancePage() {
                     </table>
                 </div>
             </div>
+
+            {/* ALERT DIALOG FOR SHEET DELETION */}
+            <AlertDialog open={!!sheetToDelete} onOpenChange={(o) => !o && setSheetToDelete(null)}>
+                <AlertDialogContent className="rounded-[40px] border-none shadow-2xl p-10 bg-[#111C2E]">
+                    <AlertDialogHeader>
+                        <div className="flex items-center gap-4 text-red-600 mb-4">
+                            <AlertTriangle className="h-10 w-10" />
+                            <AlertDialogTitle className="text-3xl font-black uppercase tracking-tighter italic leading-none">Action Critique</AlertDialogTitle>
+                        </div>
+                        <AlertDialogDescription className="text-slate-400 font-bold text-base leading-relaxed">
+                            Vous allez archiver définitivement le registre du **{sheetToDelete ? format(sheetToDelete.date, "dd MMMM yyyy", { locale: fr }) : ""}**. <br/><br/>
+                            Tous les records de présence associés seront supprimés de la base active et archivés. Cette action est irréversible.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="mt-10 gap-4">
+                        <AlertDialogCancel className="h-14 rounded-2xl px-8 font-black uppercase tracking-widest text-[10px] bg-white/5 text-white border-none hover:bg-white/10">Annuler</AlertDialogCancel>
+                        <AlertDialogAction 
+                            onClick={handleDeleteSheet}
+                            disabled={isDeleting}
+                            className="bg-red-600 hover:bg-red-700 text-white h-14 rounded-2xl px-10 font-black uppercase tracking-widest text-[10px] border-none shadow-xl shadow-red-500/20"
+                        >
+                            {isDeleting ? <Loader2 className="h-5 w-5 animate-spin" /> : "Tout Archiver"}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

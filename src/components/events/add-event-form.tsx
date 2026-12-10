@@ -9,10 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, useCallback } from "react";
-import { Loader2, Calendar as CalendarIcon, Trophy, MapPin, Users, CheckSquare, Flag, Info, ShieldCheck, Search, CheckCircle2, XCircle } from "lucide-react";
+import { Loader2, Calendar as CalendarIcon, Trophy, MapPin, Users, CheckSquare, Flag, Info, ShieldCheck, Search, CheckCircle2, XCircle, ShieldAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { collection, addDoc, doc, updateDoc, getDoc, getDocs, query, where, writeBatch, serverTimestamp } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
@@ -71,6 +69,7 @@ export function AddEventForm({ event }: { event?: any }) {
     // Attendance State
     const [players, setPlayers] = useState<any[]>([]);
     const [attendance, setAttendance] = useState<Record<string, string>>({});
+    const [existingAttendanceIds, setExistingAttendanceIds] = useState<Record<string, string>>({});
     const [loadingPlayers, setLoadingPlayers] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
 
@@ -97,7 +96,6 @@ export function AddEventForm({ event }: { event?: any }) {
     const watchAway = form.watch("teamAway");
     const isMatch = watchType.includes("Match") || watchType.includes("Tournoi");
 
-    // Load initial data (Opponents & Club)
     useEffect(() => {
         const fetchInitial = async () => {
             if (!user) return;
@@ -111,7 +109,6 @@ export function AddEventForm({ event }: { event?: any }) {
         fetchInitial();
     }, [user]);
 
-    // Fill form if edit mode
     useEffect(() => {
         if(isEditMode && event) {
             form.reset({
@@ -128,7 +125,23 @@ export function AddEventForm({ event }: { event?: any }) {
         }
     }, [event, isEditMode, form]);
 
-    // Fetch players and existing attendance when category changes
+    const fetchExistingAttendance = async (eventId: string) => {
+        try {
+            const q = query(collection(db, "attendanceRecords"), where("eventId", "==", eventId));
+            const snap = await getDocs(q);
+            const map: Record<string, string> = {};
+            const idMap: Record<string, string> = {};
+            snap.docs.forEach(d => {
+                map[d.data().playerId] = d.data().status;
+                idMap[d.data().playerId] = d.id;
+            });
+            setAttendance(prev => ({ ...prev, ...map }));
+            setExistingAttendanceIds(idMap);
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
     useEffect(() => {
         if (!watchCategory || !user) {
             setPlayers([]);
@@ -148,7 +161,6 @@ export function AddEventForm({ event }: { event?: any }) {
                 const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 setPlayers(data.sort((a,b) => a.name.localeCompare(b.name)));
                 
-                // Set default attendance status to NR (Non Renseigné) if not already loaded
                 if (!isEditMode) {
                     const newMap: Record<string, string> = {};
                     data.forEach(p => newMap[p.id] = "NR");
@@ -163,31 +175,35 @@ export function AddEventForm({ event }: { event?: any }) {
         fetchPlayers();
     }, [watchCategory, user, isEditMode]);
 
-    const fetchExistingAttendance = async (eventId: string) => {
-        try {
-            const q = query(collection(db, "attendanceRecords"), where("eventId", "==", eventId));
-            const snap = await getDocs(q);
-            const map: Record<string, string> = {};
-            snap.docs.forEach(d => {
-                map[d.data().playerId] = d.data().status;
-            });
-            setAttendance(prev => ({ ...prev, ...map }));
-        } catch (e) {
-            console.error(e);
-        }
-    };
-
     const handleStatusChange = (playerId: string, status: string) => {
+        // Interdiction de modifier si l'enregistrement existe déjà dans Firestore (Immutabilité)
+        if (existingAttendanceIds[playerId]) {
+            toast({ 
+                variant: "destructive", 
+                title: "Enregistrement Scellé", 
+                description: "Une présence enregistrée ne peut plus être modifiée." 
+            });
+            return;
+        }
         setAttendance(prev => ({ ...prev, [playerId]: status }));
     };
 
     const handleBulkStatusChange = (status: string) => {
+        // Ne change que ceux qui n'ont pas encore d'ID (pas encore sauvegardés)
         const newMap = { ...attendance };
+        let count = 0;
         players.forEach(p => {
-            newMap[p.id] = status;
+            if (!existingAttendanceIds[p.id]) {
+                newMap[p.id] = status;
+                count++;
+            }
         });
+        if (count === 0) {
+            toast({ variant: "destructive", title: "Action impossible", description: "Tous les records de cet effectif sont déjà définitifs." });
+            return;
+        }
         setAttendance(newMap);
-        toast({ title: `Action groupée : ${status === 'P' ? 'Tous présents' : 'Tous absents'}` });
+        toast({ title: `Action groupée appliquée à ${count} nouveaux records.` });
     };
 
     const filteredPlayers = players.filter(p => 
@@ -223,18 +239,11 @@ export function AddEventForm({ event }: { event?: any }) {
 
             batch.set(eventRef, eventData, { merge: true });
 
-            // Manage Attendance Records
-            const qExisting = query(collection(db, "attendanceRecords"), where("eventId", "==", eventRef.id));
-            const existingSnap = await getDocs(qExisting);
-            const existingRecordsMap: Record<string, string> = {}; 
-            existingSnap.docs.forEach(d => existingRecordsMap[d.data().playerId] = d.id);
-
+            // On ne gère que les NOUVEAUX enregistrements d'appel (create only)
             players.forEach(p => {
                 const status = attendance[p.id] || "NR";
-                if (existingRecordsMap[p.id]) {
-                    const recRef = doc(db, "attendanceRecords", existingRecordsMap[p.id]);
-                    batch.update(recRef, { status, date: combinedDate, category: values.category });
-                } else {
+                // On n'ajoute que si le record n'existe pas encore
+                if (!existingAttendanceIds[p.id]) {
                     const recRef = doc(collection(db, "attendanceRecords"));
                     batch.set(recRef, {
                         eventId: eventRef.id,
@@ -245,13 +254,14 @@ export function AddEventForm({ event }: { event?: any }) {
                         category: values.category,
                         type: values.type,
                         gender: p.gender || (values.category.includes('F') ? 'Féminin' : 'Masculin'),
+                        createdAt: serverTimestamp()
                     });
                 }
             });
 
             await batch.commit();
             
-            toast({ title: isEditMode ? "Événement modifié" : "Événement créé", description: "Les présences ont également été synchronisées." }); 
+            toast({ title: isEditMode ? "Événement mis à jour" : "Événement créé", description: "Les nouvelles présences ont été verrouillées." }); 
             router.push("/dashboard/events"); 
         } catch (error) { 
             console.error(error);
@@ -306,9 +316,9 @@ export function AddEventForm({ event }: { event?: any }) {
                             <FormField control={form.control} name="category" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Catégorie Concernée</FormLabel>
-                                    <Select onValueChange={field.onChange} value={field.value}>
+                                    <Select onValueChange={field.onChange} value={field.value} disabled={isEditMode}>
                                         <FormControl>
-                                            <SelectTrigger className="bg-[#0B1220] border-white/5 h-11 text-white font-bold">
+                                            <SelectTrigger className={cn("bg-[#0B1220] border-white/5 h-11 text-white font-bold", isEditMode && "opacity-50")}>
                                                 <SelectValue placeholder="Sélectionner..." />
                                             </SelectTrigger>
                                         </FormControl>
@@ -391,7 +401,7 @@ export function AddEventForm({ event }: { event?: any }) {
                         )}
                     </div>
 
-                    {/* RIGHT COLUMN: Attendance (Dynamic) */}
+                    {/* RIGHT COLUMN: Attendance (Immutable Logic) */}
                     <div className="space-y-6">
                         {!watchCategory ? (
                             <div className="h-full min-h-[400px] flex flex-col items-center justify-center bg-[#111C2E] rounded-[32px] border-4 border-dashed border-white/5 opacity-40 p-10 text-center">
@@ -400,16 +410,24 @@ export function AddEventForm({ event }: { event?: any }) {
                             </div>
                         ) : (
                             <div className="bg-[#111C2E] rounded-[32px] border border-white/5 flex flex-col h-full shadow-2xl overflow-hidden">
-                                <div className="p-8 border-b border-white/5 flex items-center justify-between">
-                                    <div>
-                                        <h3 className="font-black text-white uppercase text-sm tracking-widest flex items-center gap-3">
-                                            <CheckSquare className="h-5 w-5 text-primary" /> Présences & Absences
-                                        </h3>
-                                        <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mt-1">Groupe {watchCategory}</p>
+                                <div className="p-8 border-b border-white/5 flex flex-col gap-4">
+                                    <div className="flex items-center justify-between">
+                                        <div>
+                                            <h3 className="font-black text-white uppercase text-sm tracking-widest flex items-center gap-3">
+                                                <CheckSquare className="h-5 w-5 text-primary" /> Présences Scellées
+                                            </h3>
+                                            <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mt-1">Immutabilité active pour {watchCategory}</p>
+                                        </div>
+                                        <Badge className="bg-primary/10 text-primary border-none text-[10px] font-black">
+                                            {players.length} JOUEURS
+                                        </Badge>
                                     </div>
-                                    <Badge className="bg-primary/10 text-primary border-none text-[10px] font-black">
-                                        {players.length} JOUEURS
-                                    </Badge>
+                                    <div className="flex items-center gap-2 p-3 bg-amber-500/10 rounded-xl border border-amber-500/20">
+                                        <ShieldAlert className="h-3 w-3 text-amber-500" />
+                                        <p className="text-[8px] font-bold text-amber-500 uppercase">
+                                            Les présences déjà enregistrées ne peuvent être modifiées.
+                                        </p>
+                                    </div>
                                 </div>
 
                                 {players.length > 0 && (
@@ -431,16 +449,7 @@ export function AddEventForm({ event }: { event?: any }) {
                                                 onClick={() => handleBulkStatusChange('P')}
                                                 className="flex-1 h-8 text-[9px] font-black uppercase text-emerald-500 bg-emerald-500/5 hover:bg-emerald-500/10 rounded-xl"
                                             >
-                                                <CheckCircle2 className="h-3 w-3 mr-1" /> TOUT PRÉSENT
-                                            </Button>
-                                            <Button 
-                                                type="button" 
-                                                variant="ghost" 
-                                                size="sm" 
-                                                onClick={() => handleBulkStatusChange('A')}
-                                                className="flex-1 h-8 text-[9px] font-black uppercase text-red-500 bg-red-500/5 hover:bg-red-500/10 rounded-xl"
-                                            >
-                                                <XCircle className="h-3 w-3 mr-1" /> TOUT ABSENT
+                                                <CheckCircle2 className="h-3 w-3 mr-1" /> MARQUER NOUVEAUX PRÉSENTS
                                             </Button>
                                         </div>
                                     </div>
@@ -451,46 +460,52 @@ export function AddEventForm({ event }: { event?: any }) {
                                         <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
                                         <p className="text-[10px] font-black uppercase text-slate-500">Chargement de l'effectif...</p>
                                     </div>
-                                ) : players.length === 0 ? (
-                                    <div className="flex-1 flex flex-col items-center justify-center p-20 text-center opacity-30">
-                                        <Info className="h-16 w-16 mb-4" />
-                                        <p className="font-bold text-sm">Aucun joueur actif dans cette catégorie.</p>
-                                    </div>
                                 ) : (
-                                    <div className="flex-1 overflow-y-auto p-4 space-y-3 max-h-[600px] scrollbar-premium">
-                                        {filteredPlayers.map((player) => (
-                                            <div key={player.id} className="bg-[#0B1220] p-4 rounded-2xl border border-white/5 flex items-center justify-between transition-all hover:border-primary/20">
-                                                <div className="flex items-center gap-4">
-                                                    <Avatar className="h-10 w-10 border-2 border-white/5">
-                                                        <AvatarImage src={player.photoUrl} className="object-cover" />
-                                                        <AvatarFallback className="bg-primary/10 text-primary font-black italic text-xs">{player.name.charAt(0)}</AvatarFallback>
-                                                    </Avatar>
-                                                    <div className="min-w-0">
-                                                        <h4 className="text-xs font-black text-white uppercase italic truncate">{player.firstName} {player.name}</h4>
-                                                        <p className="text-[8px] font-black text-slate-500 uppercase mt-0.5">Licence: {player.licenseNumber || '---'}</p>
+                                    <div className="flex-1 overflow-y-auto p-4 space-y-3 max-h-[500px] scrollbar-premium">
+                                        {filteredPlayers.map((player) => {
+                                            const isSaved = !!existingAttendanceIds[player.id];
+                                            return (
+                                                <div key={player.id} className={cn(
+                                                    "p-4 rounded-2xl border flex items-center justify-between transition-all",
+                                                    isSaved ? "bg-[#17263A]/50 border-white/5 opacity-80" : "bg-[#0B1220] border-white/5 hover:border-primary/20"
+                                                )}>
+                                                    <div className="flex items-center gap-4">
+                                                        <Avatar className="h-10 w-10 border-2 border-white/5">
+                                                            <AvatarImage src={player.photoUrl} className="object-cover" />
+                                                            <AvatarFallback className="bg-primary/10 text-primary font-black italic text-xs">{player.name.charAt(0)}</AvatarFallback>
+                                                        </Avatar>
+                                                        <div className="min-w-0">
+                                                            <h4 className="text-xs font-black text-white uppercase italic truncate">{player.firstName} {player.name}</h4>
+                                                            <div className="flex items-center gap-2 mt-0.5">
+                                                                <p className="text-[8px] font-black text-slate-500 uppercase">Licence: {player.licenseNumber || '---'}</p>
+                                                                {isSaved && <Badge className="h-3 bg-emerald-500/20 text-emerald-500 border-none text-[6px] px-1 font-black">ENREGISTRÉ</Badge>}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <div className="flex gap-1">
+                                                        {ATTENDANCE_STATUSES.map((s) => (
+                                                            <button
+                                                                key={s.code}
+                                                                type="button"
+                                                                disabled={isSaved}
+                                                                onClick={() => handleStatusChange(player.id, s.code)}
+                                                                className={cn(
+                                                                    "w-8 h-8 rounded-lg flex items-center justify-center text-[9px] font-black transition-all border",
+                                                                    attendance[player.id] === s.code 
+                                                                        ? s.activeColor
+                                                                        : "bg-white/5 border-transparent text-slate-600 hover:bg-white/10",
+                                                                    isSaved && "cursor-not-allowed"
+                                                                )}
+                                                                title={isSaved ? "Déjà enregistré - Immuable" : s.label}
+                                                            >
+                                                                {s.code}
+                                                            </button>
+                                                        ))}
                                                     </div>
                                                 </div>
-                                                
-                                                <div className="flex gap-1">
-                                                    {ATTENDANCE_STATUSES.map((s) => (
-                                                        <button
-                                                            key={s.code}
-                                                            type="button"
-                                                            onClick={() => handleStatusChange(player.id, s.code)}
-                                                            className={cn(
-                                                                "w-8 h-8 rounded-lg flex items-center justify-center text-[9px] font-black transition-all border",
-                                                                attendance[player.id] === s.code 
-                                                                    ? s.activeColor
-                                                                    : "bg-white/5 border-transparent text-slate-600 hover:bg-white/10"
-                                                            )}
-                                                            title={s.label}
-                                                        >
-                                                            {s.code}
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        ))}
+                                            );
+                                        })}
                                     </div>
                                 )}
                             </div>
@@ -504,7 +519,7 @@ export function AddEventForm({ event }: { event?: any }) {
                         disabled={loading} 
                         className="w-full h-20 bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-[32px] font-black uppercase text-xl italic tracking-tighter shadow-2xl transition-all flex items-center justify-center gap-4"
                     >
-                        {loading ? <Loader2 className="h-8 w-8 animate-spin" /> : <><ShieldCheck className="h-8 w-8" /> {isEditMode ? "SAUVEGARDER LES MODIFICATIONS" : "VALIDER & PLANIFIER"}</>}
+                        {loading ? <Loader2 className="h-8 w-8 animate-spin" /> : <><ShieldCheck className="h-8 w-8" /> {isEditMode ? "METTRE À JOUR & SCELLER" : "VALIDER & SCELLER LE REGISTRE"}</>}
                     </Button>
                 </div>
             </form>

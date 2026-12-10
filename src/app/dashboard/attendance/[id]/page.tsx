@@ -4,20 +4,20 @@ import React, { useState, useEffect, use } from "react";
 import { 
     ArrowLeft, 
     Calendar as CalendarIcon, 
-    CheckSquare, 
     Loader2, 
-    ShieldCheck, 
     Users,
     Activity,
     Clock,
-    FileText,
-    Flag
+    Flag,
+    Trash2,
+    AlertTriangle,
+    ShieldAlert
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { db, auth } from "@/lib/firebase";
-import { collection, query, where, getDocs, doc, onSnapshot, updateDoc, writeBatch, serverTimestamp } from "firebase/firestore";
+import { collection, query, where, getDocs, doc, onSnapshot, updateDoc, deleteDoc, addDoc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
@@ -25,17 +25,28 @@ import { fr } from "date-fns/locale";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 type PageProps = {
   params: Promise<{ id: string }>;
 };
 
-const STATUSES = [
-    { code: 'P', label: 'Présent', color: 'bg-emerald-500', activeColor: 'bg-emerald-500 text-white border-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.4)]' },
-    { code: 'A', label: 'Absent', color: 'bg-red-500', activeColor: 'bg-red-500 text-white border-red-500 shadow-[0_0_15px_rgba(239,68,68,0.4)]' },
-    { code: 'AJ', label: 'Justifié', color: 'bg-blue-500', activeColor: 'bg-blue-500 text-white border-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.4)]' },
-    { code: 'R', label: 'Retard', color: 'bg-orange-500', activeColor: 'bg-orange-500 text-white border-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.4)]' }
-];
+const STATUSES_MAP: Record<string, any> = {
+    'P': { label: 'Présent', color: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' },
+    'A': { label: 'Absent', color: 'bg-red-500/10 text-red-500 border-red-500/20' },
+    'AJ': { label: 'Justifié', color: 'bg-blue-500/10 text-blue-500 border-blue-500/20' },
+    'R': { label: 'Retard', color: 'bg-orange-500/10 text-orange-500 border-orange-500/20' },
+    'NR': { label: 'Non Renseigné', color: 'bg-slate-500/10 text-slate-500 border-slate-500/20' }
+};
 
 export default function AttendanceDetailPage({ params }: PageProps) {
     const { id: sheetId } = use(params);
@@ -47,7 +58,8 @@ export default function AttendanceDetailPage({ params }: PageProps) {
     const [records, setRecords] = useState<any[]>([]);
     const [players, setPlayers] = useState<Record<string, any>>({});
     const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
+    const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
 
     useEffect(() => {
         if (!sheetId || !user) return;
@@ -69,11 +81,10 @@ export default function AttendanceDetailPage({ params }: PageProps) {
                 const recordsData = snapRecords.docs.map(d => ({ id: d.id, ...d.data() }));
                 setRecords(recordsData);
 
-                // 3. Fetch Player details for display
+                // 3. Fetch Player details
                 const playerIds = recordsData.map(r => r.playerId);
                 if (playerIds.length > 0) {
                     const pMap: Record<string, any> = {};
-                    // Chunk player IDs if more than 30 (Firestore limit)
                     const qPlayers = query(collection(db, "players"), where("__name__", "in", playerIds.slice(0, 30)));
                     const snapPlayers = await getDocs(qPlayers);
                     snapPlayers.docs.forEach(d => pMap[d.id] = d.data());
@@ -90,45 +101,56 @@ export default function AttendanceDetailPage({ params }: PageProps) {
         return () => unsubSheet();
     }, [sheetId, user, router]);
 
-    const handleUpdateStatus = (recordId: string, newStatus: string) => {
-        setRecords(prev => prev.map(r => r.id === recordId ? { ...r, status: newStatus } : r));
-    };
-
-    const handleSave = async () => {
-        if (!user || !sheet) return;
-        setSaving(true);
+    const handleDeleteRecord = async () => {
+        if (!deletingId || !user || !sheet) return;
+        setIsDeleting(true);
         try {
-            const batch = writeBatch(db);
-            const stats = {
-                present: records.filter(r => r.status === 'P' || r.status === 'R').length
-            };
+            const recordToDelete = records.find(r => r.id === deletingId);
+            if (!recordToDelete) return;
 
-            // 1. Update Records
-            records.forEach(r => {
-                const rRef = doc(db, "attendanceRecords", r.id);
-                batch.update(rRef, { status: r.status });
+            const batch = writeBatch(db);
+
+            // 1. Archivage administratif (Soft Delete)
+            const archiveRef = doc(collection(db, "attendanceArchives"));
+            batch.set(archiveRef, {
+                ...recordToDelete,
+                originalId: recordToDelete.id,
+                deletedAt: serverTimestamp(),
+                deletedBy: user.uid,
+                archiveType: 'individual_record_deletion'
             });
 
-            // 2. Update Sheet stats
-            const sRef = doc(db, "attendanceSheets", sheetId);
-            batch.update(sRef, {
-                presentCount: stats.present,
+            // 2. Suppression de l'enregistrement actif
+            const recordRef = doc(db, "attendanceRecords", deletingId);
+            batch.delete(recordRef);
+
+            // 3. Mise à jour des statistiques de la feuille
+            const sheetRef = doc(db, "attendanceSheets", sheetId);
+            const wasPresent = recordToDelete.status === 'P' || recordToDelete.status === 'R';
+            
+            batch.update(sheetRef, {
+                totalCount: (sheet.totalCount || 0) - 1,
+                presentCount: wasPresent ? (sheet.presentCount || 0) - 1 : (sheet.presentCount || 0),
                 updatedAt: serverTimestamp()
             });
 
             await batch.commit();
-            toast({ title: "Modifications enregistrées" });
+            
+            setRecords(prev => prev.filter(r => r.id !== deletingId));
+            toast({ title: "Enregistrement archivé avec succès" });
         } catch (e) {
             console.error(e);
-            toast({ variant: "destructive", title: "Erreur technique" });
+            toast({ variant: "destructive", title: "Erreur lors de la suppression" });
         } finally {
-            setSaving(false);
+            setIsDeleting(false);
+            setDeletingId(null);
         }
     };
 
     if (loading) return (
         <div className="flex flex-col items-center justify-center py-40">
             <Loader2 className="h-12 w-12 animate-spin text-primary" />
+            <p className="mt-4 text-[10px] font-black uppercase text-slate-500 tracking-widest">Ouverture du registre définitif...</p>
         </div>
     );
 
@@ -149,13 +171,16 @@ export default function AttendanceDetailPage({ params }: PageProps) {
                             </Badge>
                         </div>
                         <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 mt-2 flex items-center gap-2">
-                            <Activity className="h-3 w-3" /> TYPE : {sheet.type.toUpperCase()} • {records.length} JOUEURS CONVOCUÉS
+                            <Activity className="h-3 w-3" /> TYPE : {sheet.type.toUpperCase()} • {records.length} ENREGISTREMENTS DÉFINITIFS
                         </p>
                     </div>
                 </div>
-                <Button onClick={handleSave} disabled={saving} className="bg-primary hover:bg-[#A7E635] text-[#101B2B] rounded-2xl h-14 px-10 font-black uppercase tracking-widest text-[10px] shadow-2xl">
-                    {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : <><ShieldCheck className="mr-3 h-5 w-5" /> ENREGISTRER MODIFICATIONS</>}
-                </Button>
+                <div className="flex items-center gap-3 p-4 bg-amber-500/10 rounded-2xl border border-amber-500/20">
+                    <ShieldAlert className="h-5 w-5 text-amber-500 shrink-0" />
+                    <p className="text-[9px] font-black text-amber-500 uppercase leading-tight max-w-[200px]">
+                        Ce registre est scellé. Les modifications sont impossibles pour garantir l'intégrité des données.
+                    </p>
+                </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">
@@ -163,7 +188,7 @@ export default function AttendanceDetailPage({ params }: PageProps) {
                     <Card className="bg-[#111C2E] border-none shadow-2xl rounded-[40px] overflow-hidden">
                         <CardContent className="pt-8 space-y-8">
                             <div className="flex flex-col items-center gap-4 py-4">
-                                <div className="h-24 w-24 rounded-[32px] bg-primary/10 flex items-center justify-center text-primary text-4xl font-black italic">
+                                <div className="h-24 w-24 rounded-[32px] bg-primary/10 flex items-center justify-center text-primary text-4xl font-black italic shadow-inner">
                                     {Math.round((sheet.presentCount / (sheet.totalCount || 1)) * 100)}%
                                 </div>
                                 <div className="text-center">
@@ -177,9 +202,9 @@ export default function AttendanceDetailPage({ params }: PageProps) {
                                     <Clock className="h-4 w-4" />
                                     <span className="text-[10px] font-bold uppercase tracking-widest">Édité le {format(sheet.date, "dd/MM/yyyy HH:mm")}</span>
                                 </div>
-                                <div className="flex items-center gap-3 text-slate-400">
-                                    <Users className="h-4 w-4" />
-                                    <span className="text-[10px] font-bold uppercase tracking-widest">Responsable: Staff Technique</span>
+                                <div className="flex items-center gap-3 text-emerald-500">
+                                    <ShieldAlert className="h-4 w-4" />
+                                    <span className="text-[10px] font-black uppercase tracking-widest">Dossier Certifié</span>
                                 </div>
                             </div>
                         </CardContent>
@@ -191,6 +216,7 @@ export default function AttendanceDetailPage({ params }: PageProps) {
                         {records.map((record) => {
                             const p = players[record.playerId];
                             if (!p) return null;
+                            const statusMeta = STATUSES_MAP[record.status] || STATUSES_MAP['NR'];
                             return (
                                 <div key={record.id} className="bg-[#111C2E] p-4 sm:p-6 rounded-[24px] border border-white/5 flex flex-col sm:flex-row items-center justify-between transition-all hover:bg-white/[0.02] gap-6">
                                     <div className="flex items-center gap-6 w-full sm:w-auto">
@@ -206,22 +232,19 @@ export default function AttendanceDetailPage({ params }: PageProps) {
                                         </div>
                                     </div>
                                     
-                                    <div className="flex bg-[#0B1220] p-1.5 rounded-2xl border border-white/5 w-full sm:w-auto justify-center gap-1.5">
-                                        {STATUSES.map((s) => (
-                                            <button
-                                                key={s.code}
-                                                onClick={() => handleUpdateStatus(record.id, s.code)}
-                                                className={cn(
-                                                    "flex-1 sm:flex-none h-11 min-w-[50px] px-3 rounded-xl flex flex-col items-center justify-center transition-all duration-300 border-2",
-                                                    record.status === s.code 
-                                                        ? s.activeColor
-                                                        : "bg-transparent border-transparent text-slate-600 hover:text-slate-400"
-                                                )}
-                                            >
-                                                <span className="text-[12px] font-black leading-none">{s.code}</span>
-                                                <span className="text-[6px] font-black uppercase tracking-tighter mt-0.5">{s.label}</span>
-                                            </button>
-                                        ))}
+                                    <div className="flex items-center gap-6 w-full sm:w-auto justify-end">
+                                        <Badge className={cn("h-10 px-6 rounded-xl font-black uppercase text-[10px] border-2", statusMeta.color)}>
+                                            {statusMeta.label}
+                                        </Badge>
+                                        
+                                        <Button 
+                                            variant="ghost" 
+                                            size="icon" 
+                                            onClick={() => setDeletingId(record.id)}
+                                            className="h-10 w-10 rounded-xl bg-red-500/5 text-red-500 hover:bg-red-500/10 border border-red-500/10"
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
                                     </div>
                                 </div>
                             );
@@ -229,6 +252,32 @@ export default function AttendanceDetailPage({ params }: PageProps) {
                     </div>
                 </div>
             </div>
+
+            {/* ALERT DIALOG FOR RECORD DELETION */}
+            <AlertDialog open={!!deletingId} onOpenChange={(o) => !o && setDeletingId(null)}>
+                <AlertDialogContent className="rounded-[40px] border-none shadow-2xl p-10 bg-[#111C2E]">
+                    <AlertDialogHeader>
+                        <div className="flex items-center gap-4 text-red-600 mb-4">
+                            <AlertTriangle className="h-10 w-10" />
+                            <AlertDialogTitle className="text-3xl font-black uppercase tracking-tighter italic leading-none">Suppression Critique</AlertDialogTitle>
+                        </div>
+                        <AlertDialogDescription className="text-slate-400 font-bold text-base leading-relaxed">
+                            Voulez-vous vraiment supprimer cet enregistrement de présence ? <br/><br/>
+                            L'action sera archivée administrativement et l'élève ne sera plus comptabilisé dans ce registre.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter className="mt-10 gap-4">
+                        <AlertDialogCancel className="h-14 rounded-2xl px-8 font-black uppercase tracking-widest text-[10px] bg-white/5 text-white border-none hover:bg-white/10">Annuler</AlertDialogCancel>
+                        <AlertDialogAction 
+                            onClick={handleDeleteRecord}
+                            disabled={isDeleting}
+                            className="bg-red-600 hover:bg-red-700 text-white h-14 rounded-2xl px-10 font-black uppercase tracking-widest text-[10px] border-none shadow-xl shadow-red-500/20"
+                        >
+                            {isDeleting ? <Loader2 className="h-5 w-5 animate-spin" /> : "Confirmer l'Archivage"}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }
