@@ -122,14 +122,13 @@ export default function DashboardAppLayout({
                     </div>
                 </div>
 
-                <Button 
-                    variant="ghost" 
+                <button 
                     onClick={handleLogout}
-                    className="w-full justify-start h-8 px-0 text-[#64748B] hover:text-white hover:bg-transparent gap-2"
+                    className="w-full flex items-center justify-start h-8 px-0 text-[#64748B] hover:text-white transition-colors gap-2 bg-transparent border-none cursor-pointer"
                 >
                     <LogOut className="h-4 w-4" />
                     <span className="text-[10px] font-black uppercase tracking-widest">Déconnexion</span>
-                </Button>
+                </button>
             </div>
         </div>
       </aside>
@@ -144,8 +143,8 @@ export default function DashboardAppLayout({
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="p-0 w-[280px] bg-[#101B2B] border-none">
-                 <SheetHeader className="p-8 pb-4 text-left">
+              <SheetContent side="left" className="p-0 w-[280px] bg-[#101B2B] border-none flex flex-col">
+                 <SheetHeader className="p-8 pb-4 text-left shrink-0">
                     <SheetTitle>
                         <Link href="/dashboard" className="flex items-center gap-4" onClick={() => setIsMobileMenuOpen(false)}>
                             <div className="h-10 w-10 bg-[#B8F34A]/10 rounded-lg flex items-center justify-center border border-[#B8F34A]/30 overflow-hidden">
@@ -159,10 +158,10 @@ export default function DashboardAppLayout({
                         </Link>
                     </SheetTitle>
                  </SheetHeader>
-                 <div className="py-4">
+                 <div className="flex-1 overflow-y-auto py-4 scrollbar-premium">
                     <SidebarNav onLinkClick={() => setIsMobileMenuOpen(false)} />
                  </div>
-                 <div className="absolute bottom-0 left-0 w-full p-6">
+                 <div className="p-6 shrink-0 border-t border-white/5">
                     <Button 
                         variant="outline" 
                         onClick={handleLogout}
@@ -204,22 +203,22 @@ export default function DashboardAppLayout({
                     <DropdownMenuLabel className="text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] text-[#64748B] px-3 py-2">Raccourcis Création</DropdownMenuLabel>
                     <DropdownMenuSeparator className="bg-white/5" />
                     <Link href="/dashboard/players/add" passHref>
-                      <DropdownMenuItem className="cursor-pointer rounded-xl h-10 md:h-11 gap-3 font-bold text-[10px] md:text-xs hover:bg-[#B8F34A] hover:text-[#0B1220] transition-colors">
+                      <DropdownMenuItem className="cursor-pointer rounded-xl h-10 md:h-11 gap-3 font-bold text-[10px] md:text-xs hover:bg-[#B8F34A] hover:text-[#101B2B] transition-colors">
                         <Users className="h-4 w-4" /> Nouveau Joueur
                       </DropdownMenuItem>
                     </Link>
                     <Link href="/dashboard/coaches/add" passHref>
-                      <DropdownMenuItem className="cursor-pointer rounded-xl h-10 md:h-11 gap-3 font-bold text-[10px] md:text-xs hover:bg-[#B8F34A] hover:text-[#0B1220] transition-colors">
+                      <DropdownMenuItem className="cursor-pointer rounded-xl h-10 md:h-11 gap-3 font-bold text-[10px] md:text-xs hover:bg-[#B8F34A] hover:text-[#101B2B] transition-colors">
                         <ClipboardList className="h-4 w-4" /> Nouvel Entraîneur
                       </DropdownMenuItem>
                     </Link>
                     <Link href="/dashboard/payments/add" passHref>
-                      <DropdownMenuItem className="cursor-pointer rounded-xl h-10 md:h-11 gap-3 font-bold text-[10px] md:text-xs hover:bg-[#B8F34A] hover:text-[#0B1220] transition-colors">
+                      <DropdownMenuItem className="cursor-pointer rounded-xl h-10 md:h-11 gap-3 font-bold text-[10px] md:text-xs hover:bg-[#B8F34A] hover:text-[#101B2B] transition-colors">
                         <CreditCard className="h-4 w-4" /> Nouveau Paiement
                       </DropdownMenuItem>
                     </Link>
                     <Link href="/dashboard/events/add" passHref>
-                      <DropdownMenuItem className="cursor-pointer rounded-xl h-10 md:h-11 gap-3 font-bold text-[10px] md:text-xs hover:bg-[#B8F34A] hover:text-[#0B1220] transition-colors">
+                      <DropdownMenuItem className="cursor-pointer rounded-xl h-10 md:h-11 gap-3 font-bold text-[10px] md:text-xs hover:bg-[#B8F34A] hover:text-[#101B2B] transition-colors">
                         <Calendar className="h-4 w-4" /> Nouvel Événement
                       </DropdownMenuItem>
                     </Link>
