@@ -166,46 +166,46 @@ export default function PlayersPage() {
     );
 
     return (
-        <div className="space-y-6 md:space-y-10 animate-in fade-in duration-700">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8">
-                <div className="space-y-2">
-                    <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tighter italic text-white leading-none">Effectifs Sportifs</h1>
-                    <div className="text-[#64748B] font-bold text-[10px] md:text-sm flex items-center gap-2 md:gap-3">
-                        <div className="h-2 w-2 rounded-full bg-[#B8F34A]" />
+        <div className="space-y-4 md:space-y-10 animate-in fade-in duration-700 px-1 md:px-0">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-8">
+                <div className="space-y-1 md:space-y-2">
+                    <h1 className="text-2xl md:text-5xl font-black uppercase tracking-tighter italic text-white leading-none">Effectifs Sportifs</h1>
+                    <div className="text-[#64748B] font-bold text-[8px] md:text-sm flex items-center gap-2 md:gap-3">
+                        <div className="h-1.5 w-1.5 rounded-full bg-[#B8F34A]" />
                         <span>Pilotage technique du club.</span>
                     </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-3">
-                    <Button variant="outline" className="flex-1 sm:flex-none bg-[#111C2E] border-white/5 rounded-xl md:rounded-2xl h-12 md:h-14 px-4 md:px-8 font-black uppercase tracking-widest text-[9px] md:text-[10px] text-white">
-                        <Download className="mr-2 h-4 w-4 text-[#B8F34A]" /> EXPORTER
+                <div className="flex items-center gap-2 md:gap-3">
+                    <Button variant="outline" className="flex-1 md:flex-none bg-[#111C2E] border-white/5 rounded-xl h-10 md:h-14 px-3 md:px-8 font-black uppercase tracking-widest text-[8px] md:text-[10px] text-white">
+                        <Download className="mr-1.5 md:mr-2 h-3.5 w-3.5 text-[#B8F34A]" /> EXPORTER
                     </Button>
-                    <Button asChild className="flex-1 sm:flex-none bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] rounded-xl md:rounded-2xl h-12 md:h-14 px-6 md:px-10 font-black uppercase tracking-widest text-[9px] md:text-[10px] shadow-2xl">
-                        <Link href="/dashboard/players/add"><PlusCircle className="mr-2 h-4 w-4" /> NOUVEAU</Link>
+                    <Button asChild className="flex-1 md:flex-none bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] rounded-xl h-10 md:h-14 px-4 md:px-10 font-black uppercase tracking-widest text-[8px] md:text-[10px] shadow-2xl">
+                        <Link href="/dashboard/players/add"><PlusCircle className="mr-1.5 md:mr-2 h-3.5 w-3.5" /> NOUVEAU</Link>
                     </Button>
                 </div>
             </div>
 
             <Tabs defaultValue="all" onValueChange={setGenderFilter} className="w-full">
-                <div className="overflow-x-auto scrollbar-none mb-6">
-                    <TabsList className="bg-[#111C2E] border border-white/5 h-14 md:h-16 p-1.5 rounded-2xl md:rounded-3xl w-max min-w-full sm:min-w-0">
-                        <TabsTrigger value="all" className="rounded-xl md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] tracking-widest px-4 md:px-8 h-full">
+                <div className="overflow-x-auto scrollbar-none mb-4 md:mb-6">
+                    <TabsList className="bg-[#111C2E] border border-white/5 h-12 md:h-16 p-1 rounded-xl md:rounded-3xl w-max min-w-full sm:min-w-0">
+                        <TabsTrigger value="all" className="rounded-lg md:rounded-2xl font-black uppercase text-[7px] md:text-[10px] tracking-widest px-3 md:px-8 h-full">
                             TOUS ({counts.total})
                         </TabsTrigger>
-                        <TabsTrigger value="male" className="rounded-xl md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] tracking-widest px-4 md:px-8 h-full data-[state=active]:bg-primary data-[state=active]:text-[#101B2B]">
+                        <TabsTrigger value="male" className="rounded-lg md:rounded-2xl font-black uppercase text-[7px] md:text-[10px] tracking-widest px-3 md:px-8 h-full data-[state=active]:bg-primary data-[state=active]:text-[#101B2B]">
                             MASCULIN ({counts.male})
                         </TabsTrigger>
-                        <TabsTrigger value="female" className="rounded-xl md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] tracking-widest px-4 md:px-8 h-full data-[state=active]:bg-pink-600 data-[state=active]:text-white">
+                        <TabsTrigger value="female" className="rounded-lg md:rounded-2xl font-black uppercase text-[7px] md:text-[10px] tracking-widest px-3 md:px-8 h-full data-[state=active]:bg-pink-600 data-[state=active]:text-white">
                             FÉMININ ({counts.female})
                         </TabsTrigger>
                     </TabsList>
                 </div>
 
-                <div className="flex items-center gap-4 mb-6 md:mb-8">
+                <div className="flex items-center gap-4 mb-4 md:mb-8">
                     <div className="relative flex-1 max-w-md">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                         <Input 
                             placeholder="Rechercher athlète..." 
-                            className="pl-12 h-12 md:h-14 bg-[#111C2E] border-none rounded-xl md:rounded-2xl text-white font-bold" 
+                            className="pl-10 h-11 md:h-14 bg-[#111C2E] border-none rounded-xl md:rounded-2xl text-[10px] md:text-sm font-bold text-white shadow-xl" 
                             value={searchTerm} 
                             onChange={(e) => setSearchTerm(e.target.value)} 
                         />
@@ -269,63 +269,63 @@ export default function PlayersPage() {
                     </div>
                 </div>
 
-                {/* Mobile/Tablet Card View */}
-                <div className="lg:hidden space-y-4">
+                {/* Mobile/Tablet Compact Card View */}
+                <div className="lg:hidden space-y-2 md:space-y-4">
                     {filteredPlayers.length > 0 ? filteredPlayers.map((player) => (
-                        <div key={player.id} className="bg-[#111C2E] p-4 rounded-3xl border border-white/5 space-y-4 shadow-xl">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-4">
+                        <div key={player.id} className="bg-[#111C2E] p-3 md:p-4 rounded-xl md:rounded-3xl border border-white/5 space-y-3 shadow-xl">
+                            <div className="flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-3 md:gap-4 min-w-0">
                                     <div className="relative shrink-0">
-                                        <Avatar className="h-14 w-14 border-2 border-[#17263A]">
+                                        <Avatar className="h-11 w-11 md:h-14 md:w-14 border-2 border-[#17263A]">
                                             <AvatarImage src={player.photoUrl} className="object-cover" />
-                                            <AvatarFallback className="bg-primary/10 text-primary font-black italic">{player.name?.charAt(0)}</AvatarFallback>
+                                            <AvatarFallback className="bg-primary/10 text-primary font-black italic text-xs md:text-sm">{player.name?.charAt(0)}</AvatarFallback>
                                         </Avatar>
-                                        <div className="absolute -top-1 -right-1 bg-primary text-[#101B2B] text-[8px] font-black h-5 w-5 rounded-full flex items-center justify-center">#{player.number || '--'}</div>
+                                        <div className="absolute -top-1 -right-1 bg-primary text-[#101B2B] text-[7px] md:text-[8px] font-black h-4.5 w-4.5 md:h-5 md:w-5 rounded-full flex items-center justify-center border border-[#111C2E]">#{player.number || '--'}</div>
                                     </div>
                                     <div className="min-w-0">
-                                        <h3 className="font-black text-white uppercase italic tracking-tighter truncate leading-none mb-1">{player.firstName} {player.name}</h3>
-                                        <div className="flex items-center gap-2">
-                                            <Badge className="bg-white/5 text-[#B8F34A] border-none text-[8px] font-black h-5">{player.category}</Badge>
-                                            <span className="text-[8px] text-slate-500 font-black uppercase tracking-widest">{player.professionalId}</span>
+                                        <h3 className="font-black text-white uppercase italic tracking-tighter truncate leading-none mb-0.5 md:mb-1 text-[11px] md:text-[13px]">{player.firstName} {player.name}</h3>
+                                        <div className="flex items-center gap-1.5">
+                                            <Badge className="bg-white/5 text-[#B8F34A] border-none text-[6px] md:text-[8px] font-black h-4 md:h-5">{player.category}</Badge>
+                                            <span className="text-[6px] md:text-[8px] text-slate-500 font-black uppercase tracking-widest truncate">{player.professionalId}</span>
                                         </div>
                                     </div>
                                 </div>
                                 <DropdownMenu>
-                                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl bg-white/5"><MoreHorizontal className="h-5 w-5 text-slate-400" /></Button></DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end" className="w-56 p-2 rounded-2xl bg-[#111C2E]">
-                                        <Link href={`/dashboard/players/${player.id}`} passHref><DropdownMenuItem className="h-12 rounded-xl gap-3 font-bold text-xs text-white"><FileText className="h-4 w-4" /> Voir Profil</DropdownMenuItem></Link>
-                                        <Link href={`/dashboard/players/${player.id}/edit`} passHref><DropdownMenuItem className="h-12 rounded-xl gap-3 font-bold text-xs text-white"><Pencil className="h-4 w-4" /> Modifier</DropdownMenuItem></Link>
+                                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 md:h-10 md:w-10 rounded-lg md:rounded-xl bg-white/5 shrink-0"><MoreHorizontal className="h-4 w-4 text-slate-400" /></Button></DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="w-52 md:w-56 p-2 rounded-2xl bg-[#111C2E]">
+                                        <Link href={`/dashboard/players/${player.id}`} passHref><DropdownMenuItem className="h-10 md:h-12 rounded-lg md:rounded-xl gap-3 font-bold text-[10px] md:text-xs text-white"><FileText className="h-4 w-4" /> Voir Profil</DropdownMenuItem></Link>
+                                        <Link href={`/dashboard/players/${player.id}/edit`} passHref><DropdownMenuItem className="h-10 md:h-12 rounded-lg md:rounded-xl gap-3 font-bold text-[10px] md:text-xs text-white"><Pencil className="h-4 w-4" /> Modifier</DropdownMenuItem></Link>
                                         <DropdownMenuSeparator className="bg-white/5" />
-                                        <DropdownMenuItem className="h-12 rounded-xl gap-3 font-black text-xs text-red-500 focus:bg-red-500/10" onClick={() => setPlayerToDelete(player)}><Trash2 className="h-4 w-4" /> Supprimer</DropdownMenuItem>
+                                        <DropdownMenuItem className="h-10 md:h-12 rounded-lg md:rounded-xl gap-3 font-black text-[10px] md:text-xs text-red-500 focus:bg-red-500/10" onClick={() => setPlayerToDelete(player)}><Trash2 className="h-4 w-4" /> Supprimer</DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             </div>
-                            <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/5">
-                                <div className="flex items-center gap-2 text-slate-500">
-                                    <Shield className="h-3 w-3 text-primary" />
-                                    <span className="text-[9px] font-bold uppercase truncate">{player.positionMain || "JOUEUR"}</span>
+                            <div className="grid grid-cols-2 gap-2 pt-2 md:pt-3 border-t border-white/5">
+                                <div className="flex items-center gap-1.5 text-slate-500 min-w-0">
+                                    <Shield className="h-2.5 w-2.5 md:h-3 md:w-3 text-primary shrink-0" />
+                                    <span className="text-[7px] md:text-[9px] font-bold uppercase truncate">{player.positionMain || "JOUEUR"}</span>
                                 </div>
-                                <div className="flex items-center gap-2 text-slate-500 justify-end">
-                                    <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                                    <span className="text-[9px] font-black uppercase">{player.status}</span>
+                                <div className="flex items-center gap-1.5 text-slate-500 justify-end">
+                                    <div className={cn("h-1 w-1 md:h-1.5 md:w-1.5 rounded-full shrink-0", player.status === 'Actif' ? "bg-emerald-500" : "bg-red-500")} />
+                                    <span className="text-[7px] md:text-[9px] font-black uppercase">{player.status}</span>
                                 </div>
                             </div>
                         </div>
                     )) : (
-                        <div className="py-20 text-center opacity-20"><Users className="h-16 w-16 mx-auto mb-4" /><p className="text-sm font-black uppercase">Aucun résultat</p></div>
+                        <div className="py-16 text-center opacity-20"><Users className="h-12 w-12 md:h-16 md:w-16 mx-auto mb-4" /><p className="text-[10px] md:text-sm font-black uppercase tracking-widest">Aucun résultat</p></div>
                     )}
                 </div>
             </Tabs>
 
             <AlertDialog open={!!playerToDelete} onOpenChange={(o) => !o && setPlayerToDelete(null)}>
-                <AlertDialogContent className="rounded-[32px] border-none shadow-2xl p-8 md:p-10 bg-[#111C2E]">
+                <AlertDialogContent className="rounded-2xl md:rounded-[32px] border-none shadow-2xl p-6 md:p-10 bg-[#111C2E] max-w-[90vw] md:max-w-lg mx-auto">
                     <AlertDialogHeader>
-                        <AlertDialogTitle className="text-2xl md:text-3xl font-black uppercase tracking-tighter italic text-red-600 leading-none">Supprimer ce dossier ?</AlertDialogTitle>
-                        <AlertDialogDescription className="text-slate-400 font-bold text-sm md:text-base mt-4">Voulez-vous supprimer <span className="text-white font-black">{playerToDelete?.firstName} {playerToDelete?.name}</span> ? Cette action est irréversible.</AlertDialogDescription>
+                        <AlertDialogTitle className="text-xl md:text-3xl font-black uppercase tracking-tighter italic text-red-600 leading-none text-left">Supprimer ?</AlertDialogTitle>
+                        <AlertDialogDescription className="text-slate-400 font-bold text-[10px] md:text-base mt-2 md:mt-4 text-left leading-relaxed">Voulez-vous supprimer <span className="text-white font-black">{playerToDelete?.firstName} {playerToDelete?.name}</span> ? Cette action est irréversible.</AlertDialogDescription>
                     </AlertDialogHeader>
-                    <AlertDialogFooter className="mt-8 md:mt-10 gap-3">
-                        <AlertDialogCancel className="h-12 md:h-14 rounded-xl md:rounded-2xl px-6 md:px-8 font-black uppercase text-[10px] bg-white/5 text-white border-none">Annuler</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white h-12 md:h-14 rounded-xl md:rounded-2xl px-8 md:px-10 font-black uppercase text-[10px] border-none">Supprimer</AlertDialogAction>
+                    <AlertDialogFooter className="mt-6 md:mt-10 gap-2 md:gap-3">
+                        <AlertDialogCancel className="h-10 md:h-14 rounded-lg md:rounded-2xl px-4 md:px-8 font-black uppercase text-[8px] md:text-[10px] bg-white/5 text-white border-none hover:bg-white/10">Annuler</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white h-10 md:h-14 rounded-lg md:rounded-2xl px-4 md:px-10 font-black uppercase text-[8px] md:text-[10px] border-none">Confirmer</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
