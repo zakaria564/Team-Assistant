@@ -6,7 +6,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, ArrowLeft, Banknote } from "lucide-react";
+import { Loader2, ArrowLeft, Banknote, ShieldCheck, Clock } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { Badge } from "@/components/ui/badge";
@@ -15,13 +15,10 @@ import { cn } from "@/lib/utils";
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function SalaryDetailPage({ params, searchParams }: PageProps) {
+export default function SalaryDetailPage({ params }: PageProps) {
   const { id: salaryId } = use(params);
-  const sParams = use(searchParams);
-  
   const router = useRouter();
   const [salary, setSalary] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -35,7 +32,7 @@ export default function SalaryDetailPage({ params, searchParams }: PageProps) {
         if (snap.exists()) {
           const data = snap.data();
           const cSnap = await getDoc(doc(db, "coaches", data.coachId));
-          setSalary({ id: snap.id, ...data, coachName: cSnap.exists() ? cSnap.data().name : "Entraîneur inconnu" });
+          setSalary({ id: snap.id, ...data, coachName: cSnap.exists() ? cSnap.data().name : "Inconnu" });
         } else router.push('/dashboard/salaries');
       } catch (e) { console.error(e); }
       finally { setLoading(false); }
@@ -43,58 +40,77 @@ export default function SalaryDetailPage({ params, searchParams }: PageProps) {
     fetchSalary();
   }, [salaryId, router]);
 
-  if (loading) return <div className="flex justify-center items-center h-full py-20"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
+  if (loading) return <div className="flex justify-center items-center h-full py-40"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
   if (!salary) return null;
 
   const totalPaid = salary.transactions?.reduce((sum: number, t: any) => sum + (t.amount || 0), 0) || 0;
   const remaining = salary.totalAmount - totalPaid;
 
   return (
-    <div className="space-y-6 px-2 sm:px-0">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => router.back()}><ArrowLeft className="h-6 w-6" /></Button>
-        <h1 className="text-xl sm:text-3xl font-bold tracking-tight">Détails du Salaire</h1>
+    <div className="space-y-6 md:space-y-10 animate-in fade-in duration-500 max-w-6xl mx-auto pb-10">
+      <div className="flex items-center gap-3 md:gap-6">
+        <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl md:rounded-2xl bg-white/5 border border-white/5 h-10 w-10 md:h-12 md:w-12 hover:bg-white/10 text-white shrink-0">
+          <ArrowLeft className="h-5 w-5 md:h-6 md:w-6" />
+        </Button>
+        <div className="min-w-0">
+          <h1 className="text-xl md:text-4xl font-black uppercase tracking-tighter italic text-white leading-none truncate">Détails Salaire</h1>
+          <div className="flex items-center gap-2 mt-1 md:mt-2 text-[8px] md:text-[10px] font-black uppercase tracking-widest text-slate-500">
+              <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+              <span>Rémunération technique scellée</span>
+          </div>
+        </div>
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg sm:text-2xl"><Banknote className="text-primary h-5 w-5 sm:h-6 sm:w-6" /> {salary.description}</CardTitle>
-            <CardDescription>Entraîneur : {salary.coachName}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-                <Table className="min-w-[400px] sm:min-w-full">
-                <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Méthode</TableHead><TableHead className="text-right">Montant</TableHead></TableRow></TableHeader>
-                <TableBody>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-10">
+        <div className="lg:col-span-2 space-y-6">
+          <Card className="bg-[#111C2E] border-none shadow-2xl rounded-3xl md:rounded-[40px] overflow-hidden">
+            <CardHeader className="p-6 md:p-8 border-b border-white/5">
+              <CardTitle className="flex items-center gap-3 text-white text-base md:text-xl uppercase italic tracking-widest"><Banknote className="h-5 w-5 md:h-6 md:w-6 text-primary" /> {salary.description}</CardTitle>
+              <CardDescription className="text-slate-500 font-bold uppercase text-[9px] md:text-[10px] tracking-widest mt-1">Bénéficiaire : {salary.coachName}</CardDescription>
+            </CardHeader>
+            <CardContent className="p-0 md:p-2">
+              <div className="overflow-x-auto">
+                <Table className="min-w-[400px] border-none shadow-none">
+                  <TableHeader className="bg-[#17263A]"><TableRow className="border-none"><TableHead className="pl-6 md:pl-8">DATE</TableHead><TableHead>MÉTHODE</TableHead><TableHead className="text-right pr-6 md:pr-8">MONTANT</TableHead></TableRow></TableHeader>
+                  <TableBody>
                     {salary.transactions?.map((t: any, i: number) => (
-                    <TableRow key={i}>
-                        <TableCell className="whitespace-nowrap text-xs sm:text-sm">{t.date?.seconds ? format(new Date(t.date.seconds * 1000), "dd/MM/yy", { locale: fr }) : 'N/A'}</TableCell>
-                        <TableCell className="text-xs sm:text-sm">{t.method}</TableCell>
-                        <TableCell className="text-right font-medium whitespace-nowrap text-xs sm:text-sm">{t.amount.toFixed(2)} MAD</TableCell>
+                    <TableRow key={i} className="h-14 md:h-16 border-white/5 hover:bg-white/5 transition-colors">
+                        <TableCell className="pl-6 md:pl-8 text-xs font-bold text-white">{t.date?.seconds ? format(new Date(t.date.seconds * 1000), "dd/MM/yyyy") : '---'}</TableCell>
+                        <TableCell className="text-[10px] md:text-xs font-black uppercase text-slate-400">{t.method}</TableCell>
+                        <TableCell className="text-right pr-6 md:pr-8 font-black text-sm md:text-base text-primary italic">{t.amount.toFixed(2)} DH</TableCell>
                     </TableRow>
                     ))}
-                </TableBody>
+                  </TableBody>
                 </Table>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle className="text-lg sm:text-xl">Résumé</CardTitle></CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex justify-between text-sm sm:text-base"><span>Salaire Total :</span><span className="font-bold">{salary.totalAmount.toFixed(2)} MAD</span></div>
-            <div className="flex justify-between text-sm sm:text-base"><span>Déjà Payé :</span><span className="font-bold text-green-600">{totalPaid.toFixed(2)} MAD</span></div>
-            <div className="flex justify-between text-sm sm:text-base">
-                <span>Reste :</span>
-                <span className={cn(
-                    "font-bold",
-                    remaining > 0.01 ? "text-red-600" : "text-muted-foreground"
-                )}>
-                    {remaining.toFixed(2)} MAD
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          <Card className="bg-[#111C2E] border-none shadow-2xl rounded-3xl md:rounded-[40px] p-8 space-y-8">
+            <h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-3"><ShieldCheck className="h-5 w-5" /> Récapitulatif</h3>
+            <div className="space-y-6">
+              <div className="flex justify-between items-end border-b border-white/5 pb-3">
+                <span className="text-[8px] font-bold text-slate-500 uppercase">Salaire Brut</span>
+                <span className="text-lg md:text-xl font-black text-white italic">{salary.totalAmount.toFixed(2)} DH</span>
+              </div>
+              <div className="flex justify-between items-end border-b border-white/5 pb-3">
+                <span className="text-[8px] font-bold text-slate-500 uppercase">Déjà versé</span>
+                <span className="text-lg md:text-xl font-black text-emerald-500 italic">{totalPaid.toFixed(2)} DH</span>
+              </div>
+              <div className="flex justify-between items-end">
+                <span className="text-[8px] font-bold text-slate-500 uppercase">Solde restant</span>
+                <span className={cn("text-2xl md:text-3xl font-black italic tabular-nums", remaining > 0.01 ? "text-red-500" : "text-emerald-500")}>
+                    {remaining.toFixed(2)} DH
                 </span>
+              </div>
+              <Badge className={cn("w-full justify-center text-[10px] md:text-xs font-black uppercase h-10 md:h-12 border-none tracking-widest", salary.status === 'Payé' ? 'bg-emerald-500 text-[#0B1220]' : 'bg-orange-500 text-[#0B1220]')}>
+                {salary.status.toUpperCase()}
+              </Badge>
             </div>
-            <Badge className={cn("w-full justify-center text-base py-1", salary.status === 'Payé' ? 'bg-green-50 text-green-700' : 'bg-orange-50 text-orange-700')}>{salary.status}</Badge>
-          </CardContent>
-        </Card>
+          </Card>
+        </div>
       </div>
     </div>
   );

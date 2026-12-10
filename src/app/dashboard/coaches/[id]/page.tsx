@@ -6,22 +6,23 @@ import { doc, getDoc } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, ArrowLeft, Phone, Mail, Shield, Star, Fingerprint, User, Flag, Home, LogIn, LogOut, FileText, Eye, Download } from "lucide-react";
+import { Loader2, ArrowLeft, Phone, Mail, Shield, Star, Fingerprint, User, Flag, Home, LogIn, LogOut, FileText, Eye, Download, Edit } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 
 const DetailItem = ({ icon: Icon, label, value, href }: { icon: any, label: string, value?: string, href?: string }) => (
-  <div className="flex items-start gap-3">
-    <Icon className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
-    <div>
-      <p className="text-xs text-muted-foreground font-medium">{label}</p>
+  <div className="flex items-start gap-3 p-4 bg-muted/20 rounded-2xl border border-white/5 transition-all hover:bg-muted/30">
+    <Icon className="h-4 w-4 md:h-5 md:w-5 text-primary mt-0.5 shrink-0" />
+    <div className="min-w-0 flex-1">
+      <p className="text-[8px] md:text-[10px] text-slate-500 font-black uppercase tracking-widest mb-0.5">{label}</p>
       {href ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-primary hover:underline break-all">
+        <a href={href} target="_blank" rel="noopener noreferrer" className="text-xs md:text-sm font-bold text-white hover:text-primary hover:underline break-all block">
           {value || "Non renseigné"}
         </a>
       ) : (
-        <p className="text-sm font-semibold">{value || "Non renseigné"}</p>
+        <p className="text-xs md:text-sm font-bold text-white truncate uppercase">{value || "Non renseigné"}</p>
       )}
     </div>
   </div>
@@ -29,13 +30,10 @@ const DetailItem = ({ icon: Icon, label, value, href }: { icon: any, label: stri
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function CoachDetailPage({ params, searchParams }: PageProps) {
+export default function CoachDetailPage({ params }: PageProps) {
   const { id: coachId } = use(params);
-  const sParams = use(searchParams);
-  
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
   const [coach, setCoach] = useState<any>(null);
@@ -64,62 +62,73 @@ export default function CoachDetailPage({ params, searchParams }: PageProps) {
   const coachInitial = coach.name?.charAt(0)?.toUpperCase() || "E";
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto px-2 sm:px-0">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => router.back()}><ArrowLeft className="h-6 w-6" /></Button>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Fiche Entraîneur</h1>
+    <div className="space-y-6 md:space-y-10 max-w-6xl mx-auto pb-10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3 md:gap-6">
+          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl md:rounded-2xl bg-white/5 border border-white/5 h-10 w-10 md:h-12 md:w-12 hover:bg-white/10 shrink-0">
+            <ArrowLeft className="h-5 w-5 md:h-6 md:w-6 text-white" />
+          </Button>
+          <div className="min-w-0">
+            <h1 className="text-xl md:text-4xl font-black uppercase tracking-tighter italic text-white leading-none truncate">Fiche Entraîneur</h1>
+            <div className="flex items-center gap-2 mt-2">
+                <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                <span className="text-[8px] md:text-[10px] font-black uppercase tracking-widest text-slate-500">Dossier technique certifié</span>
+            </div>
+          </div>
         </div>
-        <div className="flex gap-2">
-            <Button size="icon" variant="outline" className="h-9 w-9 bg-primary hover:bg-primary/90 text-white shadow-lg" onClick={() => router.push(`/dashboard/coaches/${coach.id}/details`)} title="Exporter PDF">
-                <Download className="h-5 w-5" />
+        <div className="flex gap-2 w-full md:w-auto">
+            <Button variant="outline" className="flex-1 md:flex-none bg-white/5 border-white/5 rounded-xl md:rounded-2xl h-10 md:h-14 px-4 md:px-8 font-black uppercase tracking-widest text-[8px] md:text-[10px] text-white" onClick={() => router.push(`/dashboard/coaches/${coach.id}/details`)}>
+                <Download className="mr-2 md:mr-3 h-3.5 w-3.5 md:h-5 md:w-5 text-primary" /> <span className="hidden sm:inline">EXPORTER</span><span className="sm:hidden">PDF</span>
             </Button>
-            <Button size="sm" onClick={() => router.push(`/dashboard/coaches/${coach.id}/edit`)}>Modifier</Button>
+            <Button className="flex-1 md:flex-none bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-xl md:rounded-2xl h-10 md:h-14 px-4 md:px-10 font-black uppercase tracking-widest text-[8px] md:text-[10px] shadow-2xl" onClick={() => router.push(`/dashboard/coaches/${coach.id}/edit`)}>
+                <Edit className="mr-2 md:mr-3 h-3.5 w-3.5 md:h-5 md:w-5" /> MODIFIER
+            </Button>
         </div>
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-1 h-fit">
-          <CardContent className="pt-8 flex flex-col items-center gap-6">
-            <div className="h-32 w-32 sm:h-40 sm:w-40 border-4 border-primary shadow-lg rounded-full overflow-hidden bg-slate-100 flex items-center justify-center relative">
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-10">
+        <Card className="lg:col-span-1 h-fit border-none shadow-2xl bg-[#111C2E] rounded-3xl md:rounded-[48px] overflow-hidden">
+          <CardContent className="pt-8 md:pt-12 flex flex-col items-center gap-6 md:gap-8">
+            <div className="h-32 w-32 md:h-48 md:w-48 border-4 md:border-8 border-[#17263A] shadow-2xl rounded-full overflow-hidden bg-slate-100 flex items-center justify-center relative">
               {coach.photoUrl ? (
-                <img 
-                  src={coach.photoUrl} 
-                  alt={coach.name} 
-                  className="h-full w-full object-contain bg-white" 
-                />
+                <img src={coach.photoUrl} alt={coach.name} className="h-full w-full object-cover bg-white" />
               ) : (
-                <div className="text-4xl font-black text-slate-300">{coachInitial}</div>
+                <div className="text-4xl md:text-6xl font-black text-slate-300">{coachInitial}</div>
               )}
             </div>
-            <div className="text-center space-y-3 w-full">
-                <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight leading-tight">{coach.name}</h2>
+            <div className="text-center space-y-3 w-full pb-8 md:pb-10">
+                <h2 className="text-xl md:text-3xl font-black uppercase tracking-tight leading-tight px-4">{coach.name}</h2>
                 <div className="flex flex-col items-center gap-3">
-                    <Badge variant="outline" className="font-mono text-xs py-1 px-3 bg-muted/50 flex items-center gap-2">
-                        <Fingerprint className="h-3.5 w-3.5 text-primary" />
+                    <Badge variant="outline" className="font-mono text-[8px] md:text-xs py-1 px-3 bg-white/5 text-primary border-primary/20 flex items-center gap-2">
+                        <Fingerprint className="h-3 md:h-3.5 w-3 md:w-3.5" />
                         {coach.professionalId || "ID: N/A"}
                     </Badge>
-                    <Badge className="bg-green-100 text-green-800 text-sm font-bold px-6 py-1.5 shadow-sm">{coach.status}</Badge>
+                    <Badge className="bg-emerald-500/20 text-emerald-500 text-[10px] font-black px-6 py-1.5 border-none uppercase tracking-widest">{coach.status}</Badge>
                 </div>
             </div>
           </CardContent>
         </Card>
         
-        <div className="lg:col-span-2 space-y-6">
-          <Card>
-            <CardHeader className="pb-3 border-b mb-4"><CardTitle className="text-lg flex items-center gap-2 text-primary"><Shield className="h-5 w-5" /> Informations Professionnelles</CardTitle></CardHeader>
-            <CardContent className="grid sm:grid-cols-2 gap-y-6 gap-x-4">
+        <div className="lg:col-span-2 space-y-6 md:space-y-8">
+          <Card className="border-none shadow-xl bg-[#111C2E] rounded-3xl md:rounded-[40px] overflow-hidden">
+            <CardHeader className="p-6 md:p-8 border-b border-white/5">
+                <CardTitle className="text-sm md:text-lg flex items-center gap-3 text-white uppercase italic tracking-widest"><Shield className="h-4 w-4 md:h-5 md:w-5 text-primary" /> Informations Professionnelles</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 md:p-8 grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
               <DetailItem icon={Star} label="Spécialité" value={coach.specialty} />
               <DetailItem icon={Shield} label="Catégorie assignée" value={coach.category} />
-              <DetailItem icon={LogIn} label="Date d'entrée au club" value={coach.entryDate} />
+              <DetailItem icon={LogIn} label="Date d'entrée" value={coach.entryDate} />
               <DetailItem icon={LogOut} label="Fin de mission" value={coach.exitDate || "En poste"} />
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="pb-3 border-b mb-4"><CardTitle className="text-lg flex items-center gap-2 text-primary"><User className="h-5 w-5" /> État Civil & Contact</CardTitle></CardHeader>
-            <CardContent className="grid sm:grid-cols-2 gap-y-6 gap-x-4">
+          <Card className="border-none shadow-xl bg-[#111C2E] rounded-3xl md:rounded-[40px] overflow-hidden">
+            <CardHeader className="p-6 md:p-8 border-b border-white/5">
+                <CardTitle className="text-sm md:text-lg flex items-center gap-3 text-white uppercase italic tracking-widest"><User className="h-4 w-4 md:h-5 md:w-5 text-primary" /> État Civil & Contact</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 md:p-8 grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
               <DetailItem icon={Flag} label="Nationalité" value={coach.nationality} />
-              <DetailItem icon={Fingerprint} label="N° CIN" value={coach.cin} />
+              <DetailItem icon={Fingerprint} label="N° CIN / ID" value={coach.cin} />
               <DetailItem icon={Mail} label="Email personnel" value={coach.email} href={coach.email ? `mailto:${coach.email}` : undefined} />
               <DetailItem icon={Phone} label="Téléphone mobile" value={coach.phone} href={coach.phone ? `tel:${coach.phone}` : undefined} />
               <div className="sm:col-span-2">
@@ -134,37 +143,39 @@ export default function CoachDetailPage({ params, searchParams }: PageProps) {
           </Card>
 
           {coach.documents && coach.documents.length > 0 && (
-            <Card>
-                <CardHeader className="pb-3 border-b mb-4"><CardTitle className="text-lg flex items-center gap-2 text-primary"><FileText className="h-5 w-5" /> Documents Numérisés</CardTitle></CardHeader>
-                <CardContent className="pt-2">
+            <Card className="border-none shadow-xl bg-[#111C2E] rounded-3xl md:rounded-[40px] overflow-hidden">
+                <CardHeader className="p-6 md:p-8 border-b border-white/5">
+                    <CardTitle className="text-sm md:text-lg flex items-center gap-3 text-white uppercase italic tracking-widest"><FileText className="h-4 w-4 md:h-5 md:w-5 text-primary" /> Documents Numérisés</CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 md:p-6">
                     <div className="space-y-1">
                         {coach.documents.map((doc: any, i: number) => (
-                            <div key={i} className="flex items-center justify-between py-2 px-3 border-b last:border-0 hover:bg-muted/30 transition-colors rounded-lg group">
-                                <div className="flex items-center gap-3 min-w-0">
-                                    <div className="bg-primary/10 p-1.5 rounded shrink-0">
-                                        <FileText className="h-3.5 w-3.5 text-primary" />
+                            <div key={i} className="flex items-center justify-between p-3 md:p-4 rounded-2xl hover:bg-white/5 transition-all group">
+                                <div className="flex items-center gap-3 md:gap-4 min-w-0">
+                                    <div className="bg-primary/10 p-2 rounded-xl shrink-0">
+                                        <FileText className="h-4 w-4 md:h-5 md:w-5 text-primary" />
                                     </div>
                                     <div className="min-w-0">
-                                        <p className="text-xs font-bold text-slate-800 truncate">{doc.name}</p>
-                                        {doc.validityDate && <p className="text-[9px] text-muted-foreground uppercase font-black">Exp: {doc.validityDate}</p>}
+                                        <p className="text-[10px] md:text-xs font-black text-white uppercase truncate">{doc.name}</p>
+                                        {doc.validityDate && <p className="text-[8px] text-slate-500 uppercase font-bold mt-0.5">Exp: {doc.validityDate}</p>}
                                     </div>
                                 </div>
-                                <div className="flex gap-1">
+                                <div className="flex gap-1 shrink-0">
                                     <Dialog>
                                         <DialogTrigger asChild>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-white hover:shadow-sm" title="Aperçu">
-                                                <Eye className="h-4 w-4" />
+                                            <Button variant="ghost" size="icon" className="h-8 w-8 md:h-10 md:w-10 rounded-xl hover:bg-white/10 text-slate-400" title="Aperçu">
+                                                <Eye className="h-4 w-4 md:h-5 md:w-5" />
                                             </Button>
                                         </DialogTrigger>
-                                        <DialogContent className="max-w-3xl">
-                                            <DialogHeader><DialogTitle>{doc.name}</DialogTitle></DialogHeader>
-                                            <div className="mt-4 flex justify-center bg-slate-50 rounded-xl overflow-hidden border">
+                                        <DialogContent className="max-w-3xl bg-[#111C2E] border-white/10">
+                                            <DialogHeader><DialogTitle className="text-white uppercase italic">{doc.name}</DialogTitle></DialogHeader>
+                                            <div className="mt-4 flex justify-center bg-[#0B1220] rounded-2xl overflow-hidden border border-white/5">
                                                 <img src={doc.url} alt={doc.name} className="max-w-full h-auto max-h-[75vh] object-contain" />
                                             </div>
                                         </DialogContent>
                                     </Dialog>
-                                    <Button variant="ghost" size="icon" asChild className="h-8 w-8 hover:bg-white hover:shadow-sm" title="Télécharger">
-                                        <a href={doc.url} download={doc.name}><Download className="h-4 w-4" /></a>
+                                    <Button variant="ghost" size="icon" asChild className="h-8 w-8 md:h-10 md:w-10 rounded-xl hover:bg-white/10 text-slate-400" title="Télécharger">
+                                        <a href={doc.url} download={doc.name}><Download className="h-4 w-4 md:h-5 md:w-5" /></a>
                                     </Button>
                                 </div>
                             </div>
