@@ -78,7 +78,6 @@ export default function FamiliesPage() {
         if (!user) return;
         setLoading(true);
         
-        // Requête sans limite restrictive pour garantir que tous les tuteurs apparaissent
         const qGuardians = query(collection(db, "guardians"), where("userId", "==", user.uid));
         const unsubGuardians = onSnapshot(qGuardians, (snap) => {
             const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as Guardian));
@@ -89,7 +88,6 @@ export default function FamiliesPage() {
             setLoading(false);
         });
 
-        // Calcul des fratries en temps réel
         const qPlayers = query(collection(db, "players"), where("userId", "==", user.uid));
         const unsubPlayers = onSnapshot(qPlayers, (snap) => {
             const counts: Record<string, number> = {};
@@ -103,16 +101,13 @@ export default function FamiliesPage() {
         return () => { unsubGuardians(); unsubPlayers(); };
     }, [user]);
 
-    // Filtrage multi-mots robuste
     const displayedGuardians = useMemo(() => {
         let results = guardians;
         
-        // 1. Filtrage par sélection ID
         if (selectedFamilyId !== "all") {
             results = results.filter(g => g.id === selectedFamilyId);
         }
 
-        // 2. Filtrage par texte (Recherche globale)
         const term = normalize(searchTerm);
         if (term) {
             const searchWords = term.split(/\s+/).filter(w => w.length > 0);
@@ -129,153 +124,142 @@ export default function FamiliesPage() {
         if (!guardianToDelete) return;
         try {
             await deleteDoc(doc(db, "guardians", guardianToDelete.id));
-            toast({ title: "Dossier familial supprimé" });
+            toast({ title: "Dossier supprimé" });
             if (selectedFamilyId === guardianToDelete.id) setSelectedFamilyId("all");
         } catch (e) {
-            toast({ variant: "destructive", title: "Erreur lors de la suppression" });
+            toast({ variant: "destructive", title: "Erreur" });
         } finally {
             setGuardianToDelete(null);
         }
     };
 
     if (loading) return (
-        <div className="flex flex-col items-center justify-center min-h-[500px]">
-            <Loader2 className="h-12 w-12 animate-spin text-[#B8F34A]" />
-            <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 animate-pulse">Synchronisation des familles...</p>
+        <div className="flex flex-col items-center justify-center min-h-[400px]">
+            <Loader2 className="h-10 w-10 animate-spin text-[#B8F34A]" />
         </div>
     );
 
     return (
-        <div className="space-y-10 animate-in fade-in duration-700">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
+        <div className="space-y-6 md:space-y-10 animate-in fade-in duration-700">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8">
                 <div className="space-y-2">
-                    <h1 className="text-5xl font-black uppercase tracking-tighter italic text-white leading-none">Familles & Tuteurs</h1>
-                    <div className="text-[#64748B] font-bold text-sm flex items-center gap-3">
+                    <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tighter italic text-white leading-none">Familles & Tuteurs</h1>
+                    <div className="text-[#64748B] font-bold text-[10px] md:text-sm flex items-center gap-2 md:gap-3">
                         <div className="h-2 w-2 rounded-full bg-[#B8F34A]" />
-                        <span>Gestion centralisée des parents d'élèves.</span>
+                        <span>Base de données des parents.</span>
                     </div>
                 </div>
-                <Button asChild className="bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] rounded-2xl h-14 px-10 font-black uppercase tracking-widest text-[10px] shadow-2xl">
+                <Button asChild className="bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] rounded-xl md:rounded-2xl h-12 md:h-14 px-6 md:px-10 font-black uppercase tracking-widest text-[9px] md:text-[10px] shadow-2xl shadow-[#B8F34A]/20">
                     <Link href="/dashboard/players/add">
-                        <PlusCircle className="mr-3 h-5 w-5" /> NOUVELLE FAMILLE
+                        <PlusCircle className="mr-2 h-4 w-4" /> NOUVELLE FAMILLE
                     </Link>
                 </Button>
             </div>
 
-            <div className="flex flex-col md:flex-row items-center gap-6">
-                <div className="flex-[2] w-full">
+            <div className="flex flex-col md:flex-row items-center gap-4 md:gap-6">
+                <div className="w-full md:flex-[2]">
                     <Select value={selectedFamilyId} onValueChange={setSelectedFamilyId}>
-                        <SelectTrigger className="h-14 bg-[#111C2E] border-none rounded-2xl text-white font-bold focus:ring-primary shadow-xl">
-                            <SelectValue placeholder="Choisir une famille enregistrée..." />
+                        <SelectTrigger className="h-12 md:h-14 bg-[#111C2E] border-none rounded-xl md:rounded-2xl text-white font-bold shadow-xl">
+                            <SelectValue placeholder="Choisir une famille..." />
                         </SelectTrigger>
-                        <SelectContent className="bg-[#111C2E] border-white/10 text-white max-h-[400px] z-[120]">
+                        <SelectContent className="bg-[#111C2E] border-white/10 text-white max-h-[400px]">
                             <SelectItem value="all" className="font-black italic">Toutes les familles ({guardians.length})</SelectItem>
                             {guardians
                                 .sort((a, b) => (a.lastName || "").localeCompare(b.lastName || ""))
                                 .map((g) => (
-                                    <SelectItem key={g.id} value={g.id} className="cursor-pointer">
-                                        <div className="flex items-center gap-3">
-                                            <span className="font-black uppercase">{g.lastName}</span>
-                                            <span className="opacity-70">{g.firstName}</span>
-                                            <Badge variant="outline" className="text-[8px] border-white/10 ml-2 font-mono">{g.cin || 'SANS CIN'}</Badge>
-                                        </div>
+                                    <SelectItem key={g.id} value={g.id}>
+                                        <span className="font-black uppercase">{g.lastName}</span> {g.firstName}
                                     </SelectItem>
                                 ))}
                         </SelectContent>
                     </Select>
                 </div>
                 
-                <div className="flex-1 w-full relative">
+                <div className="w-full md:flex-1 relative">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
                     <Input 
-                        placeholder="Rechercher par nom, CIN, tél..." 
-                        className="pl-12 h-14 bg-[#111C2E] border-none rounded-2xl text-white font-bold"
+                        placeholder="Rechercher..." 
+                        className="pl-12 h-12 md:h-14 bg-[#111C2E] border-none rounded-xl md:rounded-2xl text-white font-bold shadow-xl"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
                 {displayedGuardians.length > 0 ? displayedGuardians.map((g) => (
-                    <div key={g.id} className="relative group">
+                    <div key={g.id} className="relative group h-full">
                         <Link href={`/dashboard/families/${g.id}`} className="block h-full">
-                            <div className="bg-[#111C2E] p-8 rounded-[40px] border border-white/5 hover:border-[#B8F34A]/30 transition-all shadow-xl relative overflow-hidden h-full">
-                                <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
-                                    <Home className="h-24 w-24 text-white" />
-                                </div>
-                                
-                                <div className="flex items-center gap-6 mb-8">
-                                    <Avatar className="h-16 w-16 border-4 border-white/5 shadow-2xl">
-                                        <AvatarFallback className="bg-primary/10 text-primary font-black text-xl italic">
-                                            {g.lastName?.charAt(0) || '?'}
+                            <div className="bg-[#111C2E] p-6 md:p-8 rounded-[32px] md:rounded-[40px] border border-white/5 hover:border-[#B8F34A]/30 transition-all shadow-xl h-full flex flex-col">
+                                <div className="flex items-center gap-4 md:gap-6 mb-6 md:mb-8">
+                                    <Avatar className="h-12 w-12 md:h-16 md:w-16 border-2 border-white/5">
+                                        <AvatarFallback className="bg-primary/10 text-primary font-black md:text-xl italic">
+                                            {g.lastName?.charAt(0)}
                                         </AvatarFallback>
                                     </Avatar>
-                                    <div>
-                                        <h3 className="text-xl font-black uppercase tracking-tighter italic text-white leading-none mb-1 group-hover:text-primary transition-colors">
+                                    <div className="min-w-0">
+                                        <h3 className="text-lg md:text-xl font-black uppercase tracking-tighter italic text-white leading-none mb-1 truncate group-hover:text-primary transition-colors">
                                             {g.firstName} {g.lastName}
                                         </h3>
-                                        <Badge className="bg-white/5 text-slate-400 border-none text-[8px] font-black uppercase px-2 h-5">
-                                            TUTEUR RÉFÉRENT
-                                        </Badge>
+                                        <Badge className="bg-white/5 text-slate-400 border-none text-[7px] md:text-[8px] font-black uppercase h-5">TUTEUR</Badge>
                                     </div>
                                 </div>
 
-                                <div className="space-y-4">
+                                <div className="space-y-3 md:space-y-4 flex-1">
                                     <div className="flex items-center gap-3 text-slate-400">
-                                        <Users className="h-4 w-4 text-primary" />
-                                        <span className="text-xs font-bold uppercase tracking-widest">
-                                            {playersCountMap[g.id] || 0} Enfant(s) inscrit(s)
+                                        <Users className="h-4 w-4 text-primary shrink-0" />
+                                        <span className="text-[10px] md:text-xs font-bold uppercase tracking-widest">
+                                            {playersCountMap[g.id] || 0} Enfant(s)
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-3 text-slate-400">
-                                        <Phone className="h-4 w-4" />
-                                        <span className="text-xs font-mono font-bold">{g.phone}</span>
+                                        <Phone className="h-4 w-4 shrink-0" />
+                                        <span className="text-[10px] md:text-xs font-mono font-bold truncate">{g.phone}</span>
                                     </div>
                                     <div className="flex items-center gap-3 text-slate-400">
-                                        <Fingerprint className="h-4 w-4" />
-                                        <span className="text-[10px] font-black uppercase tracking-widest">CIN : {g.cin}</span>
+                                        <Fingerprint className="h-4 w-4 shrink-0" />
+                                        <span className="text-[8px] md:text-[10px] font-black uppercase tracking-widest truncate">CIN : {g.cin}</span>
                                     </div>
                                 </div>
 
-                                <div className="mt-8 pt-6 border-t border-white/5 flex items-center justify-between">
-                                    <span className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-500">VOIR LE DOSSIER</span>
-                                    <div className="h-10 w-10 rounded-2xl bg-white/5 flex items-center justify-center text-slate-500 group-hover:bg-primary group-hover:text-[#0B1220] transition-all">
-                                        <ChevronRight className="h-5 w-5" />
+                                <div className="mt-6 md:mt-8 pt-4 md:pt-6 border-t border-white/5 flex items-center justify-between">
+                                    <span className="text-[8px] md:text-[9px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] text-slate-500">DOSSIER COMPLET</span>
+                                    <div className="h-8 md:h-10 w-8 md:w-10 rounded-xl md:rounded-2xl bg-white/5 flex items-center justify-center text-slate-500 group-hover:bg-primary group-hover:text-[#0B1220] transition-all">
+                                        <ChevronRight className="h-4 md:h-5 w-4 md:w-5" />
                                     </div>
                                 </div>
                             </div>
                         </Link>
                         
-                        <div className="absolute top-6 right-6 z-30">
+                        <div className="absolute top-4 md:top-6 right-4 md:right-6 z-30 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
                             <Button 
                                 variant="destructive" size="icon" 
-                                className="h-10 w-10 rounded-xl shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                                className="h-8 md:h-10 w-8 md:w-10 rounded-xl shadow-lg"
                                 onClick={(e) => { e.preventDefault(); e.stopPropagation(); setGuardianToDelete(g); }}
                             >
-                                <Trash2 className="h-5 w-5" />
+                                <Trash2 className="h-4 md:h-5 w-4 md:w-5" />
                             </Button>
                         </div>
                     </div>
                 )) : (
-                    <div className="col-span-full py-32 text-center opacity-20">
-                        <Home className="h-24 w-24 mx-auto mb-6 text-white" />
-                        <p className="text-2xl font-black uppercase italic tracking-tighter text-white">Aucune famille correspondante</p>
+                    <div className="col-span-full py-24 text-center opacity-20">
+                        <Home className="h-16 w-16 mx-auto mb-4" />
+                        <p className="text-sm font-black uppercase tracking-widest">Aucune famille trouvée</p>
                     </div>
                 )}
             </div>
 
             <AlertDialog open={!!guardianToDelete} onOpenChange={(o) => !o && setGuardianToDelete(null)}>
-                <AlertDialogContent className="rounded-[40px] border-none shadow-2xl p-10 bg-[#111C2E]">
+                <AlertDialogContent className="rounded-3xl border-none shadow-2xl p-8 md:p-10 bg-[#111C2E]">
                     <AlertDialogHeader>
-                        <AlertDialogTitle className="text-3xl font-black uppercase tracking-tighter italic text-red-600">Suppression de Dossier</AlertDialogTitle>
-                        <AlertDialogDescription className="text-slate-400 font-bold text-base mt-4">
-                            Voulez-vous vraiment supprimer le tuteur <span className="text-white font-black">{guardianToDelete?.firstName} {guardianToDelete?.lastName}</span> ? 
+                        <AlertDialogTitle className="text-2xl md:text-3xl font-black uppercase tracking-tighter italic text-red-600 leading-none">Supprimer ?</AlertDialogTitle>
+                        <AlertDialogDescription className="text-slate-400 font-bold text-sm md:text-base mt-4">
+                            Supprimer le tuteur <span className="text-white font-black">{guardianToDelete?.firstName} {guardianToDelete?.lastName}</span> ? 
                         </AlertDialogDescription>
                     </AlertDialogHeader>
-                    <AlertDialogFooter className="mt-10 gap-4">
-                        <AlertDialogCancel className="h-14 rounded-2xl px-8 font-black uppercase tracking-widest text-[10px] bg-white/5 text-white border-none hover:bg-white/10">Annuler</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white h-14 rounded-2xl px-10 font-black uppercase tracking-widest text-[10px] border-none">Confirmer</AlertDialogAction>
+                    <AlertDialogFooter className="mt-8 md:mt-10 gap-3">
+                        <AlertDialogCancel className="h-12 md:h-14 rounded-xl md:rounded-2xl px-6 md:px-8 font-black uppercase text-[10px] bg-white/5 text-white border-none">Annuler</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white h-12 md:h-14 rounded-xl md:rounded-2xl px-8 md:px-10 font-black uppercase text-[10px] border-none">Confirmer</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

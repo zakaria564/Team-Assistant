@@ -19,12 +19,15 @@ import {
   ClipboardList,
   CreditCard,
   Calendar,
-  ChevronDown
+  ChevronDown,
+  LayoutDashboard
 } from "lucide-react";
 import {
   Sheet,
   SheetContent,
   SheetTrigger,
+  SheetHeader,
+  SheetTitle,
 } from "@/components/ui/sheet";
 import {
   DropdownMenu,
@@ -51,6 +54,7 @@ export default function DashboardAppLayout({
   const [adminName, setAdminName] = useState("Administrateur");
   const [userPhoto, setUserPhoto] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -78,8 +82,8 @@ export default function DashboardAppLayout({
 
   return (
     <div className="flex h-screen w-full bg-[#0B1220] overflow-hidden text-foreground">
-      {/* Sidebar - Cobalt Style */}
-      <aside className="hidden md:flex flex-col w-[280px] bg-[#101B2B] border-r border-white/5 z-30">
+      {/* Sidebar - Desktop Only */}
+      <aside className="hidden lg:flex flex-col w-[280px] bg-[#101B2B] border-r border-white/5 z-30 shrink-0">
         <div className="p-8 pb-4">
           <Link href="/dashboard" className="flex items-center gap-4">
             <div className="h-12 w-12 bg-[#B8F34A]/10 rounded-xl flex items-center justify-center border-2 border-[#B8F34A]/30 overflow-hidden shadow-lg">
@@ -131,43 +135,57 @@ export default function DashboardAppLayout({
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="h-20 bg-[#0B1220] flex items-center justify-between px-8 shrink-0 z-20 border-b border-white/5">
-          <div className="flex items-center gap-6">
-            <Sheet>
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+        <header className="h-20 bg-[#0B1220] flex items-center justify-between px-4 md:px-8 shrink-0 z-20 border-b border-white/5">
+          <div className="flex items-center gap-2 md:gap-6">
+            <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="md:hidden text-white">
+                <Button variant="ghost" size="icon" className="lg:hidden text-white h-10 w-10">
                   <Menu className="h-6 w-6" />
                 </Button>
               </SheetTrigger>
               <SheetContent side="left" className="p-0 w-[280px] bg-[#101B2B] border-none">
-                 <div className="p-8">
-                    <Link href="/dashboard" className="flex items-center gap-4">
-                        <div className="h-10 w-10 bg-primary/10 rounded-lg flex items-center justify-center border border-primary/30 overflow-hidden">
-                            {mounted && clubLogo ? (
-                                <img src={clubLogo} alt="Logo" className="h-full w-full object-contain p-1" />
-                            ) : (
-                                <span className="text-[#B8F34A] font-black text-xs">TM</span>
-                            )}
-                        </div>
-                        <span className="font-black uppercase tracking-tighter text-white text-sm">{mounted ? clubName : "VOTRE CLUB FC"}</span>
-                    </Link>
+                 <SheetHeader className="p-8 pb-4 text-left">
+                    <SheetTitle>
+                        <Link href="/dashboard" className="flex items-center gap-4" onClick={() => setIsMobileMenuOpen(false)}>
+                            <div className="h-10 w-10 bg-[#B8F34A]/10 rounded-lg flex items-center justify-center border border-[#B8F34A]/30 overflow-hidden">
+                                {mounted && clubLogo ? (
+                                    <img src={clubLogo} alt="Logo" className="h-full w-full object-contain p-1" />
+                                ) : (
+                                    <span className="text-[#B8F34A] font-black text-xs">TM</span>
+                                )}
+                            </div>
+                            <span className="font-black uppercase tracking-tighter text-white text-sm truncate">{mounted ? clubName : "VOTRE CLUB FC"}</span>
+                        </Link>
+                    </SheetTitle>
+                 </SheetHeader>
+                 <div className="py-4">
+                    <SidebarNav onLinkClick={() => setIsMobileMenuOpen(false)} />
                  </div>
-                 <SidebarNav onLinkClick={() => {}} />
+                 <div className="absolute bottom-0 left-0 w-full p-6">
+                    <Button 
+                        variant="outline" 
+                        onClick={handleLogout}
+                        className="w-full justify-start h-12 rounded-xl border-white/5 text-red-500 bg-white/5 gap-3"
+                    >
+                        <LogOut className="h-5 w-5" />
+                        <span className="text-xs font-black uppercase tracking-widest">Déconnexion</span>
+                    </Button>
+                 </div>
               </SheetContent>
             </Sheet>
             
-            <div className="hidden lg:flex flex-col">
-                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#64748B] leading-none mb-1">SYSTÈME DE GESTION</span>
-                <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#B8F34A]">
-                    <ChevronRight className="h-3 w-3" />
-                    <span className="italic">PILOTAGE UNITÉ {mounted ? clubName : "VOTRE CLUB FC"}</span>
+            <div className="flex flex-col">
+                <span className="text-[8px] md:text-[10px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] text-[#64748B] leading-none mb-1">SYSTÈME PRO</span>
+                <div className="flex items-center gap-2 text-[8px] md:text-[10px] font-black uppercase tracking-widest text-[#B8F34A]">
+                    <ChevronRight className="h-2.5 w-2.5 md:h-3 w-3" />
+                    <span className="italic truncate max-w-[80px] md:max-w-none">{mounted ? clubName : "VOTRE CLUB FC"}</span>
                 </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-6">
-            <div className="hidden sm:flex relative w-64 lg:w-96">
+          <div className="flex items-center gap-2 md:gap-6">
+            <div className="hidden xl:flex relative w-64 lg:w-96">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B]" />
                 <Input 
                     placeholder="Rechercher joueur, coach, match..." 
@@ -175,11 +193,11 @@ export default function DashboardAppLayout({
                 />
             </div>
             
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 md:gap-3">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button className="bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] font-black uppercase tracking-widest text-[10px] h-12 rounded-2xl px-6 shadow-xl shadow-[#B8F34A]/20">
-                        <Plus className="h-4 w-4 mr-2" /> AJOUT RAPIDE <ChevronDown className="h-3 w-3 ml-2" />
+                    <Button className="bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] font-black uppercase tracking-widest text-[9px] md:text-[10px] h-10 md:h-12 rounded-xl md:rounded-2xl px-3 md:px-6 shadow-xl shadow-[#B8F34A]/20">
+                        <Plus className="h-4 w-4 md:mr-2" /> <span className="hidden md:inline">AJOUT RAPIDE</span> <ChevronDown className="h-3 w-3 md:ml-2" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-64 p-2 rounded-2xl border-none shadow-2xl bg-[#111C2E] text-white">
@@ -210,7 +228,8 @@ export default function DashboardAppLayout({
 
                 <NotificationCenter />
                 <ThemeToggle />
-                <div className="h-10 w-px bg-white/5 mx-2 hidden md:block"></div>
+                
+                <div className="hidden md:block h-10 w-px bg-white/5 mx-2"></div>
                 
                 <Avatar className="h-10 w-10 border-2 border-[#B8F34A]/50">
                    <AvatarImage src={mounted ? (userPhoto || undefined) : undefined} />
@@ -220,8 +239,8 @@ export default function DashboardAppLayout({
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-8 scrollbar-premium bg-[#0B1220]">
-            <div className="max-w-7xl mx-auto">
+        <main className="flex-1 overflow-y-auto p-4 md:p-8 scrollbar-premium bg-[#0B1220]">
+            <div className="max-w-7xl mx-auto pb-20">
                 {children}
             </div>
         </main>

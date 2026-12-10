@@ -1,4 +1,3 @@
-
 "use client";
 
 import { KpiCard } from "@/components/kpi-card";
@@ -62,28 +61,25 @@ export default function Dashboard() {
     setMounted(true);
   }, []);
 
-  // Redirection si non connecté après chargement de l'auth
   useEffect(() => {
     if (mounted && !loadingUser && !user) {
       router.push("/login");
     }
   }, [mounted, loadingUser, user, router]);
 
-  // Centralized Listeners
   useEffect(() => {
     if (!user || !mounted) return;
 
     setError(null);
     let playersLoaded = false;
 
-    // 1. Players Listener
     const unsubPlayers = onSnapshot(
         query(collection(db, "players"), where("userId", "==", user.uid)), 
         (snap) => {
             const data = snap.docs.map(d => ({ id: d.id, ...d.data() } as any));
             setPlayers(data);
             playersLoaded = true;
-            setLoadingData(false); // On libère l'UI dès que les joueurs (base de l'app) sont chargés
+            setLoadingData(false);
         },
         (err) => {
             console.error("Players error:", err);
@@ -92,7 +88,6 @@ export default function Dashboard() {
         }
     );
 
-    // 2. Payments Listener
     const unsubPayments = onSnapshot(
         query(collection(db, "payments"), where("userId", "==", user.uid)),
         (snap) => {
@@ -102,14 +97,12 @@ export default function Dashboard() {
         (err) => console.error("Payments error:", err)
     );
 
-    // 3. Coaches Listener
     const unsubCoaches = onSnapshot(
         query(collection(db, "coaches"), where("userId", "==", user.uid)),
         (snap) => setCoachesCount(snap.size),
         (err) => console.error("Coaches error:", err)
     );
 
-    // 4. Events Listener
     const unsubEvents = onSnapshot(
         query(collection(db, "events"), where("userId", "==", user.uid)),
         (snap) => {
@@ -124,7 +117,6 @@ export default function Dashboard() {
         (err) => console.error("Events error:", err)
     );
 
-    // Sécurité : si après 5 secondes rien n'est chargé, on force l'affichage (peut-être base vide)
     const timeout = setTimeout(() => {
       if (!playersLoaded) setLoadingData(false);
     }, 5000);
@@ -138,7 +130,6 @@ export default function Dashboard() {
     };
   }, [user, mounted]);
 
-  // Derived Statistics Calculation
   const stats = useMemo(() => {
     const activePlayerIds = new Set(players.map(p => p.id));
     
@@ -178,7 +169,6 @@ export default function Dashboard() {
     };
   }, [players, payments]);
 
-  // Chart Data Calculation
   const chartData = useMemo(() => {
     const catMap = players.reduce((acc, p) => {
         const cat = p.category || "Inconnue";
@@ -204,7 +194,7 @@ export default function Dashboard() {
         <AlertTriangle className="h-16 w-16 text-orange-400" />
         <div className="space-y-2">
             <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white">Indexation Firestore Nécessaire</h2>
-            <p className="text-slate-500 font-bold max-w-md">Firebase doit construire un index pour trier ces données. Cliquez sur le lien dans votre console.</p>
+            <p className="text-slate-500 font-bold max-w-md">Firebase doit construire un index pour trier ces données.</p>
         </div>
         <Button onClick={() => window.location.reload()} className="bg-primary text-[#0B1220] font-black uppercase tracking-widest gap-3 h-14 px-10 rounded-2xl shadow-xl">
             <RefreshCcw className="h-5 w-5" /> Réessayer
@@ -213,28 +203,28 @@ export default function Dashboard() {
   );
 
   return (
-    <div className="space-y-12 animate-in fade-in duration-1000">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
+    <div className="space-y-8 md:space-y-12 animate-in fade-in duration-1000">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-8">
           <div className="space-y-3">
-            <h1 className="text-5xl md:text-6xl font-black text-white uppercase tracking-tighter leading-none italic">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-black text-white uppercase tracking-tighter leading-none italic">
                 TABLEAU DE BORD
             </h1>
-            <p className="text-[#64748B] font-bold text-sm flex items-center gap-3">
+            <p className="text-[#64748B] font-bold text-xs md:text-sm flex items-center gap-3">
                 <span className="h-2 w-2 rounded-full bg-[#B8F34A]" /> 
                 PILOTAGE FINANCIER ET TECHNIQUE EN TEMPS RÉEL.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
-              <Button asChild variant="outline" className="bg-[#111C2E] border-white/5 rounded-2xl h-14 px-8 font-black text-white text-[10px] tracking-widest uppercase hover:bg-[#17263A]">
-                  <Link href="/dashboard/payments"><TrendingUp className="mr-3 h-5 w-5 text-emerald-400" /> COMPTABILITÉ</Link>
+          <div className="flex flex-wrap items-center gap-3 md:gap-4">
+              <Button asChild variant="outline" className="flex-1 sm:flex-none bg-[#111C2E] border-white/5 rounded-xl md:rounded-2xl h-12 md:h-14 px-6 md:px-8 font-black text-white text-[9px] md:text-[10px] tracking-widest uppercase hover:bg-[#17263A]">
+                  <Link href="/dashboard/payments"><TrendingUp className="mr-2 md:mr-3 h-4 md:h-5 w-4 md:w-5 text-emerald-400" /> COMPTABILITÉ</Link>
               </Button>
-              <Button asChild className="bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] rounded-2xl h-14 px-10 font-black text-[10px] tracking-widest shadow-2xl shadow-[#B8F34A]/20 uppercase">
-                  <Link href="/dashboard/players/add"><Plus className="mr-3 h-5 w-5" /> NOUVELLE INSCRIPTION</Link>
+              <Button asChild className="flex-1 sm:flex-none bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] rounded-xl md:rounded-2xl h-12 md:h-14 px-6 md:px-10 font-black text-[9px] md:text-[10px] tracking-widest shadow-2xl shadow-[#B8F34A]/20 uppercase">
+                  <Link href="/dashboard/players/add"><Plus className="mr-2 md:mr-3 h-4 md:h-5 w-4 md:w-5" /> INSCRIPTION</Link>
               </Button>
           </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8">
           <KpiCard 
             title="ADHÉSIONS ENCAISSÉES" 
             value={`${formatAmount(stats.regFeesCollected)} DH`} 
@@ -247,10 +237,10 @@ export default function Dashboard() {
                     </p>
                 </div>
             }
-            extra={<div className="bg-[#B8F34A]/10 text-[#B8F34A] px-3 py-1 rounded-full text-[10px] font-black">SAISON SPORTIVE</div>}
+            extra={<div className="bg-[#B8F34A]/10 text-[#B8F34A] px-3 py-1 rounded-full text-[9px] font-black">SAISON</div>}
           />
           <KpiCard 
-            title="COTISATIONS MENSUELLES" 
+            title="COTISATIONS" 
             value={`${formatAmount(stats.monthlyFeesCollected)} DH`} 
             icon={Wallet} 
             description={
@@ -261,7 +251,7 @@ export default function Dashboard() {
                     </p>
                 </div>
             }
-            extra={<div className="text-[#64748B] text-[10px] font-black uppercase">FLUX RÉCURRENTS</div>}
+            extra={<div className="text-[#64748B] text-[9px] font-black uppercase">RECURRENCE</div>}
           />
           <KpiCard 
             title="RECETTES TOTALES" 
@@ -275,42 +265,44 @@ export default function Dashboard() {
                     </p>
                 </div>
             }
-            extra={<div className="text-[#B8F34A] flex items-center gap-1 font-black text-[10px]"><ArrowUpRight className="h-3 w-3" /> PERFORMANCE</div>}
+            extra={<div className="text-[#B8F34A] flex items-center gap-1 font-black text-[9px]"><ArrowUpRight className="h-3 w-3" /> PERFORMANCE</div>}
           />
           <KpiCard 
             title="EFFECTIF TOTAL" 
             value={stats.playerCount.toString()} 
             icon={Users} 
-            description={`${stats.maleCount} MASCULINS · ${stats.femaleCount} FÉMININES`}
+            description={`${stats.maleCount} MASC · ${stats.femaleCount} FÉM`}
             extra={<ChevronRight className="h-4 w-4 text-[#64748B]" />}
           />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-          <div className="bg-[#111C2E] p-10 rounded-[40px] shadow-2xl border border-white/5 space-y-8 relative overflow-hidden group">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 md:gap-10">
+          <div className="bg-[#111C2E] p-6 md:p-10 rounded-[32px] md:rounded-[40px] shadow-2xl border border-white/5 space-y-8 relative overflow-hidden group">
               <div className="absolute top-0 right-0 w-32 h-32 bg-[#B8F34A]/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl group-hover:bg-[#B8F34A]/10 transition-all" />
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-black uppercase tracking-[0.3em] text-white italic">RÉPARTITION PAR CATÉGORIE</h3>
-                <Target className="h-6 w-6 text-[#B8F34A]" />
+                <h3 className="text-[10px] md:text-sm font-black uppercase tracking-[0.2em] md:tracking-[0.3em] text-white italic">RÉPARTITION CATÉGORIES</h3>
+                <Target className="h-5 md:h-6 w-5 md:w-6 text-[#B8F34A]" />
               </div>
               {chartData.length > 0 ? (
-                  <PlayersByCategoryChart data={chartData} />
+                  <div className="h-[250px] md:h-[300px]">
+                    <PlayersByCategoryChart data={chartData} />
+                  </div>
               ) : (
-                  <div className="h-[300px] flex items-center justify-center border-2 border-white/5 rounded-3xl border-dashed">
-                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 italic">Aucune donnée d'effectif</p>
+                  <div className="h-[200px] md:h-[300px] flex items-center justify-center border-2 border-white/5 rounded-3xl border-dashed">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 italic">Aucune donnée</p>
                   </div>
               )}
           </div>
 
-          <div className="bg-[#111C2E] p-10 rounded-[40px] shadow-2xl border border-white/5 space-y-8">
+          <div className="bg-[#111C2E] p-6 md:p-10 rounded-[32px] md:rounded-[40px] shadow-2xl border border-white/5 space-y-8">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-black uppercase tracking-[0.3em] text-white italic">CALENDRIER TECHNIQUE</h3>
+                <h3 className="text-[10px] md:text-sm font-black uppercase tracking-[0.2em] md:tracking-[0.3em] text-white italic">CALENDRIER TECHNIQUE</h3>
                 <div className="h-3 w-3 rounded-full bg-[#B8F34A] shadow-[0_0_15px_#B8F34A]" />
               </div>
-              <div className="h-[250px] flex items-center justify-center border-2 border-white/5 rounded-3xl border-dashed">
+              <div className="h-[200px] md:h-[250px] flex items-center justify-center border-2 border-white/5 rounded-3xl border-dashed">
                 <div className="text-center space-y-2">
-                    <Calendar className="h-10 w-10 text-[#64748B] mx-auto mb-4" />
-                    <p className="text-[10px] font-black uppercase tracking-widest text-[#64748B] italic">{upcomingEventsCount} ÉVÉNEMENTS À VENIR</p>
+                    <Calendar className="h-8 md:h-10 w-8 md:w-10 text-[#64748B] mx-auto mb-4" />
+                    <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-[#64748B] italic">{upcomingEventsCount} ÉVÉNEMENTS À VENIR</p>
                     <Button asChild variant="link" className="text-primary text-[10px] font-black uppercase p-0 h-auto">
                         <Link href="/dashboard/events">Consulter le planning <ChevronRight className="h-3 w-3 ml-1" /></Link>
                     </Button>
