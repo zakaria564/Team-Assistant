@@ -404,6 +404,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                                           c.width = videoRef.current.videoWidth; c.height = videoRef.current.videoHeight;
                                           if (facingMode === 'user') { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
                                           ctx.drawImage(videoRef.current, 0, 0);
+                                          form.setValue('photoUrl', await compressImage(videoRef.current.captureStream ? c.toDataURL('image/jpeg', 0.9) : c.toDataURL('image/jpeg', 0.9)));
                                           form.setValue('photoUrl', await compressImage(c.toDataURL('image/jpeg', 0.9)));
                                           stopCamera();
                                       }
