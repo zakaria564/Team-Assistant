@@ -8,7 +8,6 @@ import { useAuthState } from "react-firebase-hooks/auth";
 import { Button } from "@/components/ui/button";
 import { Loader2, ArrowLeft, Download, ShieldCheck, Fingerprint } from "lucide-react";
 import { format } from "date-fns";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import jspdf from "jspdf";
 import html2canvas from "html2canvas";
 import { Separator } from "@/components/ui/separator";
@@ -84,7 +83,7 @@ export default function SalaryReceiptPage(props: PageProps) {
             </div>
             
             <div className="w-full overflow-x-auto pb-8 bg-muted/20 rounded-xl p-2 flex justify-start sm:justify-center scrollbar-thin">
-                <div id="printable-receipt" className="bg-white text-black border shadow-2xl flex flex-col shrink-0 mx-auto" style={{ width: '595px', height: '842px', minWidth: '595px' }}>
+                <div id="printable-receipt" className="bg-white text-slate-950 border shadow-2xl flex flex-col shrink-0 mx-auto" style={{ width: '595px', height: '842px', minWidth: '595px' }}>
                     <header className="p-4 bg-slate-950 text-white flex flex-row justify-between items-center gap-4 border-b-4 border-primary shrink-0">
                         <div className="flex flex-row items-center gap-3 text-left">
                             <div className="h-14 w-[100px] border border-slate-700 shadow-xl rounded-lg overflow-hidden bg-white flex items-center justify-center shrink-0">
@@ -104,48 +103,48 @@ export default function SalaryReceiptPage(props: PageProps) {
                         </div>
                     </header>
 
-                    <div className="px-6 py-8 space-y-6 text-left flex-grow flex flex-col">
+                    <div className="px-6 py-8 space-y-6 text-left flex-grow flex flex-col bg-white">
                         <div className="grid grid-cols-2 gap-6">
                             <div className="bg-slate-100 p-4 rounded-xl border border-slate-200 shadow-sm">
                                 <h3 className="text-[8px] font-black text-slate-700 uppercase tracking-[0.2em] mb-2">Bénéficiaire (Entraîneur)</h3>
                                 <div className="space-y-2">
-                                    <p className="text-base font-black text-black uppercase tracking-tighter">{salary.coachName}</p>
+                                    <p className="text-base font-black text-slate-950 uppercase tracking-tighter">{salary.coachName}</p>
                                     <div className="flex flex-col gap-1">
                                         <p className="text-slate-600 font-black uppercase text-[8px] tracking-widest">Entraîneur Officiel</p>
-                                        <p className="text-black font-black text-[9px] flex items-center gap-1.5 bg-white px-2 py-1 rounded-lg border border-slate-300 w-fit"><Fingerprint className="h-2.5 w-2.5 text-primary" /><span>ID : {salary.coachProfessionalId}</span></p>
+                                        <p className="text-slate-950 font-black text-[9px] flex items-center gap-1.5 bg-white px-2 py-1 rounded-lg border border-slate-300 w-fit"><Fingerprint className="h-2.5 w-2.5 text-primary" /><span>ID : {salary.coachProfessionalId}</span></p>
                                     </div>
                                 </div>
                             </div>
                             <div className="bg-slate-100 p-4 rounded-xl border border-slate-200 shadow-sm">
                                 <h3 className="text-[8px] font-black text-slate-700 uppercase tracking-[0.2em] mb-2">Période / Motif</h3>
                                 <div className="space-y-1">
-                                    <p className="text-sm font-black text-black tracking-tight leading-tight">{salary.description}</p>
+                                    <p className="text-sm font-black text-slate-950 tracking-tight leading-tight">{salary.description}</p>
                                     <p className="text-primary font-black text-[8px] uppercase tracking-widest italic">Saison Sportive En Cours</p>
                                 </div>
                             </div>
                         </div>
                         
-                        <div className="rounded-xl border-2 border-slate-300 overflow-hidden shadow-md">
-                            <Table className="w-full">
-                                <TableHeader className="bg-slate-200">
-                                    <TableRow className="border-b-2 border-slate-300">
-                                        <TableHead className="px-4 font-black text-black uppercase tracking-widest text-[10px] h-10">Désignation</TableHead>
-                                        <TableHead className="font-black text-black uppercase tracking-widest text-[10px] h-10">Date</TableHead>
-                                        <TableHead className="font-black text-black uppercase tracking-widest text-[10px] h-10">Méthode</TableHead>
-                                        <TableHead className="text-right px-4 font-black text-black uppercase tracking-widest text-[10px] h-10">Montant</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
+                        <div className="rounded-xl border-2 border-slate-300 overflow-hidden shadow-md bg-white">
+                            <table className="w-full text-left border-collapse">
+                                <thead className="bg-slate-200">
+                                    <tr className="border-b-2 border-slate-300">
+                                        <th className="px-4 font-black text-slate-950 uppercase tracking-widest text-[10px] h-10">Désignation</th>
+                                        <th className="font-black text-slate-950 uppercase tracking-widest text-[10px] h-10">Date</th>
+                                        <th className="font-black text-slate-950 uppercase tracking-widest text-[10px] h-10">Méthode</th>
+                                        <th className="text-right px-4 font-black text-slate-950 uppercase tracking-widest text-[10px] h-10">Montant</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
                                     {salary.transactions?.map((t: any, i: number) => (
-                                        <TableRow key={i} className="border-b border-slate-200 last:border-0 h-12 hover:bg-slate-50">
-                                            <TableCell className="px-4 py-2 font-black text-black text-[12px]">Versement Salaire N°{i+1}</TableCell>
-                                            <TableCell className="py-2 text-black font-bold text-[11px]">{t.date?.seconds ? format(new Date(t.date.seconds * 1000), "dd/MM/yyyy") : 'N/A'}</TableCell>
-                                            <TableCell className="py-2 text-black font-black italic text-[11px]">{t.method}</TableCell>
-                                            <TableCell className="text-right px-4 py-2 font-black text-black text-[12px]">{parseFloat(t.amount?.toString() || "0").toFixed(2)} MAD</TableCell>
-                                        </TableRow>
+                                        <tr key={i} className="border-b border-slate-200 last:border-0 h-12 bg-white">
+                                            <td className="px-4 py-2 font-black text-slate-950 text-[12px]">Versement Salaire N°{i+1}</td>
+                                            <td className="py-2 text-slate-950 font-bold text-[11px]">{t.date?.seconds ? format(new Date(t.date.seconds * 1000), "dd/MM/yyyy") : 'N/A'}</td>
+                                            <td className="py-2 text-slate-950 font-black italic text-[11px]">{t.method}</td>
+                                            <td className="text-right px-4 py-2 font-black text-slate-950 text-[12px]">{parseFloat(t.amount?.toString() || "0").toFixed(2)} MAD</td>
+                                        </tr>
                                     ))}
-                                </TableBody>
-                            </Table>
+                                </tbody>
+                            </table>
                         </div>
 
                         <div className="flex justify-end pt-4">
@@ -157,7 +156,7 @@ export default function SalaryReceiptPage(props: PageProps) {
                             </div>
                         </div>
 
-                        <div className="pt-16 pb-6 flex flex-col items-center mt-auto">
+                        <div className="pt-16 pb-6 flex flex-col items-center mt-auto bg-white">
                             <div className="text-center space-y-6 w-full flex flex-col items-center">
                                 <p className="text-[11px] font-black uppercase tracking-[0.4em] text-slate-700 italic">Cachet du Club & Signature</p>
                                 <div className="w-40 border-b-2 border-slate-400"></div>
