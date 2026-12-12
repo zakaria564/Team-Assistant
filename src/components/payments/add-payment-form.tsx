@@ -31,6 +31,13 @@ interface Player {
   lastRegistrationRef?: string;
 }
 
+interface PaymentRecord {
+    playerId: string;
+    type: string;
+    status: string;
+    description: string;
+}
+
 interface PaymentData {
     id: string;
     playerId: string;
@@ -50,6 +57,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
     const { toast } = useToast();
     const [loading, setLoading] = useState(false);
     const [players, setPlayers] = useState<Player[]>([]);
+    const [allPayments, setAllPayments] = useState<PaymentRecord[]>([]);
     const [selectedPlayerInfo, setSelectedPlayerInfo] = useState<Player | null>(null);
     const [loadingPlayers, setLoadingPlayers] = useState(true);
     const router = useRouter();
@@ -73,7 +81,6 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
         const total = parseFloat(data.totalAmount?.toString() || "0");
         const newVal = parseFloat(data.newTransactionAmount || "0");
         
-        // Protection 1: Le total ne peut pas être inférieur à ce qui est déjà encaissé
         if (isEditMode && total < (amountAlreadyPaid - 0.01)) {
             ctx.addIssue({
                 code: z.ZodIssueCode.custom,
@@ -83,7 +90,6 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
         }
 
         const remaining = Math.max(0, total - amountAlreadyPaid);
-        // Protection 2: Le nouveau versement ne peut pas dépasser le solde
         if (newVal > (remaining + 0.01)) {
             ctx.addIssue({
                 code: z.ZodIssueCode.custom,
@@ -116,15 +122,17 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
         }
     });
 
-    useEffect(() => {
-        if (!isEditMode && form.getValues('description') === "") {
-            form.setValue('description', `Cotisation ${format(new Date(), "MMMM yyyy", { locale: fr })}`);
-        }
-    }, [isEditMode, form]);
-
+    const watchType = form.watch("type");
     const watchTotal = form.watch("totalAmount");
     const watchNewAmount = form.watch("newTransactionAmount");
     const watchPlayerId = form.watch("playerId");
+
+    useEffect(() => {
+        if (!isEditMode && form.getValues('description') === "") {
+            const dateStr = format(new Date(), "MMMM yyyy", { locale: fr });
+            form.setValue('description', watchType === 'registration' ? `Adhésion Saison ${new Date().getFullYear()}` : `Cotisation ${dateStr}`);
+        }
+    }, [isEditMode, form, watchType]);
 
     useEffect(() => {
         if (watchPlayerId && players.length > 0) {
@@ -152,13 +160,33 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
             if (!user) return;
             setLoadingPlayers(true);
             try {
-                const playersSnap = await getDocs(query(collection(db, "players"), where("userId", "==", user.uid)));
-                const playersData = playersSnap.docs.map(d => ({ id: d.id, ...d.data() } as Player));
-                setPlayers(playersData.sort((a,b) => (a.name || "").localeCompare(b.name || "")));
+                const [playersSnap, paymentsSnap] = await Promise.all([
+                    getDocs(query(collection(db, "players"), where("userId", "==", user.uid))),
+                    getDocs(query(collection(db, "payments"), where("userId", "==", user.uid)))
+                ]);
+                
+                setPlayers(playersSnap.docs.map(d => ({ id: d.id, ...d.data() } as Player)).sort((a,b) => (a.name || "").localeCompare(b.name || "")));
+                setAllPayments(paymentsSnap.docs.map(d => d.data() as PaymentRecord));
             } catch(e) { console.error(e); } finally { setLoadingPlayers(false); }
         };
         fetchInitialData();
     }, [user]);
+
+    // Filtrer les joueurs pour n'afficher que ceux qui n'ont pas encore payé
+    const filteredPlayersForSelection = useMemo(() => {
+        if (isEditMode) return players; // En mode édition, on garde le joueur actuel
+        
+        return players.filter(player => {
+            const playerPayments = allPayments.filter(p => p.playerId === player.id && p.type === watchType);
+            
+            if (watchType === 'registration') {
+                return !playerPayments.some(p => p.status === 'Payé');
+            } else {
+                const currentMonth = format(new Date(), "MMMM", { locale: fr });
+                return !playerPayments.some(p => p.description.toLowerCase().includes(currentMonth.toLowerCase()) && p.status === 'Payé');
+            }
+        });
+    }, [players, allPayments, watchType, isEditMode]);
 
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         if (!user || loading) return;
@@ -238,18 +266,6 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                  </div>
 
                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <FormField control={form.control} name="playerId" render={({ field }) => (
-                        <FormItem>
-                            <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Joueur Concerné</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value || ""} disabled={isEditMode}>
-                                <FormControl><SelectTrigger className="h-12 rounded-xl bg-background border-border"><SelectValue placeholder="Rechercher..." /></SelectTrigger></FormControl>
-                                <SelectContent>
-                                    {players.map(p => <SelectItem key={p.id} value={p.id}>{p.firstName} {p.name}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                            <FormMessage />
-                        </FormItem>
-                    )} />
                     <FormField control={form.control} name="type" render={({ field }) => (
                         <FormItem>
                             <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Type de règlement</FormLabel>
@@ -260,6 +276,31 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                                     <SelectItem value="monthly">COTISATION MENSUELLE</SelectItem>
                                 </SelectContent>
                             </Select>
+                        </FormItem>
+                    )} />
+                    <FormField control={form.control} name="playerId" render={({ field }) => (
+                        <FormItem>
+                            <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Joueur à régulariser</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value || ""} disabled={isEditMode}>
+                                <FormControl><SelectTrigger className="h-12 rounded-xl bg-background border-border"><SelectValue placeholder={loadingPlayers ? "Chargement..." : "Sélectionner..."} /></SelectTrigger></FormControl>
+                                <SelectContent>
+                                    {filteredPlayersForSelection.length > 0 ? (
+                                        filteredPlayersForSelection.map(p => (
+                                            <SelectItem key={p.id} value={p.id}>
+                                                <span className="pr-2">{p.firstName} {p.name}</span>
+                                            </SelectItem>
+                                        ))
+                                    ) : (
+                                        <SelectItem value="none" disabled>Tous les comptes sont à jour</SelectItem>
+                                    )}
+                                </SelectContent>
+                            </Select>
+                            <FormMessage />
+                            {!isEditMode && filteredPlayersForSelection.length === 0 && !loadingPlayers && (
+                                <p className="text-[10px] font-bold text-emerald-500 mt-1 flex items-center gap-1">
+                                    <CheckCircle2 className="h-3 w-3" /> Tous les athlètes ont déjà réglé ce type.
+                                </p>
+                            )}
                         </FormItem>
                     )} />
                  </div>
@@ -352,7 +393,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                             {form.watch('status')}
                         </Badge>
                     </div>
-                    <Button type="submit" disabled={loading} className="h-14 px-10 rounded-2xl font-black uppercase text-[10px] tracking-widest bg-primary hover:bg-[#A7E635] text-[#101B2B] shadow-2xl transition-all active:scale-95">
+                    <Button type="submit" disabled={loading} className="h-14 px-10 rounded-2xl font-black uppercase text-[10px] md:text-sm tracking-tighter md:tracking-widest bg-primary hover:bg-[#A7E635] text-[#101B2B] shadow-2xl transition-all active:scale-95">
                         {loading ? <Loader2 className="animate-spin h-6 w-6" /> : <><ShieldCheck className="mr-3 h-5 w-5" /> Enregistrer le dossier</>}
                     </Button>
                 </div>
