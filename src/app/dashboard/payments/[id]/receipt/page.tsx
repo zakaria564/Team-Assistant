@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, use } from "react";
@@ -61,21 +62,32 @@ export default function PaymentReceiptPage(props: PageProps) {
     const element = document.getElementById("printable-receipt");
     if (element) {
         try {
+            // Force temporary min-height for capture
+            element.style.minHeight = '842px';
+            
             const canvas = await html2canvas(element, { 
                 scale: 3, 
                 useCORS: true, 
                 backgroundColor: "#ffffff", 
                 logging: false,
                 windowWidth: 595,
-                windowHeight: element.scrollHeight
             });
+            
+            // Restore original style
+            element.style.minHeight = '';
+            
             const pdf = new jspdf('p', 'pt', 'a4');
             const imgData = canvas.toDataURL('image/png', 1.0);
             const imgWidth = pdf.internal.pageSize.getWidth(); 
             const imgHeight = (canvas.height * imgWidth) / canvas.width;
             pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
             pdf.save(`recu_${payment?.playerName.replace(/ /g, "_")}.pdf`);
-        } catch (err) { console.error(err); toast({ variant: "destructive", title: "Erreur PDF" }); } finally { setLoadingPdf(false); }
+        } catch (err) { 
+            console.error(err); 
+            toast({ variant: "destructive", title: "Erreur PDF" }); 
+        } finally { 
+            setLoadingPdf(false); 
+        }
     }
   };
 
@@ -96,7 +108,7 @@ export default function PaymentReceiptPage(props: PageProps) {
         </div>
 
         <div className="w-full overflow-x-auto pb-8 bg-muted/20 rounded-xl p-2 flex justify-start sm:justify-center scrollbar-thin">
-            <div id="printable-receipt" className="bg-white text-slate-950 border shadow-2xl flex flex-col shrink-0" style={{ width: '595px', minWidth: '595px', minHeight: '800px' }}>
+            <div id="printable-receipt" className="bg-white text-slate-950 border shadow-2xl flex flex-col shrink-0" style={{ width: '595px', minWidth: '595px' }}>
                 <header className="p-4 bg-slate-950 text-white flex flex-row justify-between items-center gap-4 border-b-4 border-primary shrink-0">
                     <div className="flex flex-row items-center gap-3 text-left">
                         <div className="h-14 w-[100px] border border-slate-700 shadow-xl rounded-lg overflow-hidden bg-white flex items-center justify-center shrink-0">{clubInfo?.logoUrl ? <img src={clubInfo.logoUrl} alt="Logo" className="h-full w-full object-contain p-1" /> : <div className="h-full w-full bg-primary text-white flex items-center justify-center text-lg font-black">{clubInitial}</div>}</div>

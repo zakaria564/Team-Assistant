@@ -4,9 +4,14 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: 'Team Assistant',
-  description: 'Gestion complète d’un club de football',
-  manifest: '/site.webmanifest'
+  title: 'TEAM MANAGER PRO',
+  description: 'Gestion complète d’un club de football professionnelle',
+  manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'TEAM MANAGER',
+  },
 };
 
 export default function RootLayout({
@@ -17,7 +22,8 @@ export default function RootLayout({
   return (
     <html lang="fr" suppressHydrationWarning>
       <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+        <meta name="theme-color" content="#090E1A" />
         <link rel="icon" href="/football-logo-32.png" type="image/png" sizes="any" />
         <link rel="apple-touch-icon" href="/football-logo-192.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -30,6 +36,17 @@ export default function RootLayout({
                   const theme = localStorage.getItem('theme');
                   if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
                     document.documentElement.classList.add('dark');
+                  }
+                  
+                  // Register Service Worker for PWA
+                  if ('serviceWorker' in navigator) {
+                    window.addEventListener('load', function() {
+                      navigator.serviceWorker.register('/sw.js').then(function(registration) {
+                        console.log('SW registered');
+                      }, function(err) {
+                        console.log('SW registration failed: ', err);
+                      });
+                    });
                   }
                 })();
               `,

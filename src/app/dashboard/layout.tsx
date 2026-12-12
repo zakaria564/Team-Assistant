@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -37,6 +38,7 @@ import { useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Users, ClipboardList, CreditCard, Calendar } from "lucide-react";
+import { PWAInstallButton } from "@/components/pwa-install-button";
 
 export default function DashboardAppLayout({
   children,
@@ -77,7 +79,6 @@ export default function DashboardAppLayout({
 
   return (
     <div className="flex h-screen w-full bg-background overflow-hidden text-foreground">
-      {/* Sidebar - Desktop Only */}
       <aside className="hidden lg:flex flex-col w-[280px] bg-card border-r border-border z-30 shrink-0">
         <div className="p-8 pb-4">
           <Link href="/dashboard" className="flex items-center gap-4">
@@ -123,7 +124,6 @@ export default function DashboardAppLayout({
         </div>
       </aside>
 
-      {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
         <header className="h-14 md:h-20 bg-background flex items-center justify-between px-3 md:px-8 shrink-0 z-20 border-b border-border">
           <div className="flex items-center gap-1 md:gap-6 min-w-0">
@@ -206,6 +206,8 @@ export default function DashboardAppLayout({
                 {children}
             </div>
         </main>
+        
+        <PWAInstallButton />
       </div>
     </div>
   );
