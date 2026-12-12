@@ -126,7 +126,7 @@ export default function AttendanceDetailPage(props: PageProps) {
                     </Button>
                     <div className="min-w-0">
                         <h1 className="text-xl md:text-4xl font-black uppercase tracking-tight italic text-foreground leading-none truncate pr-2">Registre {format(sheet.date, "dd MMM", { locale: fr })}</h1>
-                        <p className="text-[8px] md:text-[10px] font-black uppercase tracking-widest text-slate-500 mt-1 md:mt-2 flex items-center gap-2 truncate">
+                        <p className="text-[8px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground mt-1 md:mt-2 flex items-center gap-2 truncate">
                             <Activity className="h-2.5 w-2.5" /> {sheet.category} • {sheet.type.toUpperCase()}
                         </p>
                     </div>
@@ -148,12 +148,12 @@ export default function AttendanceDetailPage(props: PageProps) {
                                     {Math.round((sheet.presentCount / (sheet.totalCount || 1)) * 100)}%
                                 </div>
                                 <div className="text-center">
-                                    <p className="text-[8px] md:text-[10px] font-black text-slate-500 uppercase tracking-widest">Taux de présence</p>
+                                    <p className="text-[8px] md:text-[10px] font-black text-muted-foreground uppercase tracking-widest">Taux de présence</p>
                                     <p className="text-foreground font-bold text-xs md:text-sm mt-1">{sheet.presentCount} / {sheet.totalCount}</p>
                                 </div>
                             </div>
                             <div className="space-y-3 md:space-y-4 border-t border-border pt-4 md:pt-6">
-                                <div className="flex items-center gap-2 md:gap-3 text-slate-400">
+                                <div className="flex items-center gap-2 md:gap-3 text-muted-foreground">
                                     <Clock className="h-3.5 w-3.5 md:h-4 md:w-4" />
                                     <span className="text-[8px] md:text-[10px] font-bold uppercase tracking-widest truncate">Édité le {format(sheet.date, "dd/MM/yyyy")}</span>
                                 </div>
@@ -181,7 +181,7 @@ export default function AttendanceDetailPage(props: PageProps) {
                                         </Avatar>
                                         <div className="min-w-0">
                                             <h4 className="text-xs md:text-base font-black text-foreground uppercase italic tracking-tight pr-2 truncate">{p.firstName} {p.name}</h4>
-                                            <p className="text-[7px] md:text-[9px] font-black text-slate-500 uppercase tracking-widest mt-0.5 md:mt-1 flex items-center gap-1.5">
+                                            <p className="text-[7px] md:text-[9px] font-black text-muted-foreground uppercase tracking-widest mt-0.5 md:mt-1 flex items-center gap-1.5">
                                                 <Flag className="h-2 w-2 text-primary" /> LICENCE : {p.licenseNumber || '---'}
                                             </p>
                                         </div>

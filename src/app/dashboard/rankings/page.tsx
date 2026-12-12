@@ -60,41 +60,41 @@ const competitionTypes = [
 ];
 
 const RankingTable = ({ rankings, clubName }: { rankings: TeamStats[], clubName: string }) => {
-    if (rankings.length === 0) return <div className="text-center text-muted-foreground py-20"><p>Aucun match terminé pour cette sélection.</p></div>;
+    if (rankings.length === 0) return <div className="text-center text-muted-foreground py-20 font-bold italic"><p>Aucun match terminé pour cette sélection.</p></div>;
     return (
         <div className="rounded-xl border border-border overflow-hidden">
             <div className="overflow-x-auto">
-                <Table className="border-none shadow-none">
-                    <TableHeader className="bg-muted/50">
-                        <TableRow className="border-border">
-                            <TableHead className="w-[40px] sm:w-[50px] text-center font-black px-2">POS</TableHead>
-                            <TableHead className="font-black min-w-[120px]">ÉQUIPE</TableHead>
-                            <TableHead className="text-center font-black px-2">MJ</TableHead>
-                            <TableHead className="text-center font-black hidden sm:table-cell px-2">G</TableHead>
-                            <TableHead className="text-center font-black hidden sm:table-cell px-2">N</TableHead>
-                            <TableHead className="text-center font-black hidden sm:table-cell px-2">P</TableHead>
-                            <TableHead className="text-center font-black px-2">DIFF</TableHead>
+                <Table className="border-none shadow-none bg-transparent">
+                    <TableHeader className="bg-muted/30">
+                        <TableRow className="border-border/50 hover:bg-transparent">
+                            <TableHead className="w-[40px] sm:w-[50px] text-center font-black px-2 text-muted-foreground">POS</TableHead>
+                            <TableHead className="font-black min-w-[120px] text-muted-foreground">ÉQUIPE</TableHead>
+                            <TableHead className="text-center font-black px-2 text-muted-foreground">MJ</TableHead>
+                            <TableHead className="text-center font-black hidden sm:table-cell px-2 text-muted-foreground">G</TableHead>
+                            <TableHead className="text-center font-black hidden sm:table-cell px-2 text-muted-foreground">N</TableHead>
+                            <TableHead className="text-center font-black hidden sm:table-cell px-2 text-muted-foreground">P</TableHead>
+                            <TableHead className="text-center font-black px-2 text-muted-foreground">DIFF</TableHead>
                             <TableHead className="text-center font-black bg-primary/10 text-primary px-2">PTS</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {rankings.map((team, index) => (
-                            <TableRow key={team.name} className={cn("border-border/50", team.name.toLowerCase() === clubName.toLowerCase() ? "bg-primary/5 border-l-4 border-l-primary font-bold" : "")}>
-                                <TableCell className="text-center font-mono text-xs sm:text-sm px-2">{index + 1}</TableCell>
+                            <TableRow key={team.name} className={cn("border-border/50", team.name.toLowerCase() === clubName.toLowerCase() ? "bg-primary/5 border-l-4 border-l-primary" : "")}>
+                                <TableCell className="text-center font-mono text-xs sm:text-sm px-2 text-foreground">{index + 1}</TableCell>
                                 <TableCell className="px-2 sm:px-4">
                                     <div className="flex items-center gap-2 sm:gap-3">
-                                        <Avatar className="h-6 w-6 sm:h-8 sm:w-8 border shrink-0">
+                                        <Avatar className="h-6 w-6 sm:h-8 sm:w-8 border border-border shrink-0">
                                             <AvatarImage src={team.logoUrl} alt={team.name} />
                                             <AvatarFallback className="text-[8px] sm:text-[10px]">{team.name.charAt(0)}</AvatarFallback>
                                         </Avatar>
                                         <span className="truncate max-w-[80px] sm:max-w-none uppercase tracking-tight text-xs sm:text-sm text-foreground font-black italic pr-2">{team.name}</span>
                                     </div>
                                 </TableCell>
-                                <TableCell className="text-center text-xs sm:text-sm px-2">{team.played}</TableCell>
-                                <TableCell className="text-center hidden sm:table-cell text-xs sm:text-sm px-2">{team.wins}</TableCell>
-                                <TableCell className="text-center hidden sm:table-cell text-xs sm:text-sm px-2">{team.draws}</TableCell>
-                                <TableCell className="text-center hidden sm:table-cell text-xs sm:text-sm px-2">{team.losses}</TableCell>
-                                <TableCell className="text-center font-medium text-xs sm:text-sm px-2">{team.goalDifference > 0 ? `+${team.goalDifference}` : team.goalDifference}</TableCell>
+                                <TableCell className="text-center text-xs sm:text-sm px-2 text-foreground">{team.played}</TableCell>
+                                <TableCell className="text-center hidden sm:table-cell text-xs sm:text-sm px-2 text-foreground">{team.wins}</TableCell>
+                                <TableCell className="text-center hidden sm:table-cell text-xs sm:text-sm px-2 text-foreground">{team.draws}</TableCell>
+                                <TableCell className="text-center hidden sm:table-cell text-xs sm:text-sm px-2 text-foreground">{team.losses}</TableCell>
+                                <TableCell className="text-center font-medium text-xs sm:text-sm px-2 text-foreground">{team.goalDifference > 0 ? `+${team.goalDifference}` : team.goalDifference}</TableCell>
                                 <TableCell className="text-center font-black text-sm sm:text-lg bg-primary/5 text-primary px-2">{team.points}</TableCell>
                             </TableRow>
                         ))}
@@ -106,22 +106,22 @@ const RankingTable = ({ rankings, clubName }: { rankings: TeamStats[], clubName:
 };
 
 const PlayerStatsTable = ({ stats, label }: { stats: PlayerStat[], label: string }) => {
-    if (stats.length === 0) return <div className="text-center text-muted-foreground py-20"><p>Aucune donnée enregistrée.</p></div>;
+    if (stats.length === 0) return <div className="text-center text-muted-foreground py-20 font-bold italic"><p>Aucune donnée enregistrée.</p></div>;
     return (
         <div className="overflow-x-auto rounded-xl border border-border">
-            <Table className="border-none shadow-none">
-                <TableHeader className="bg-muted/50">
-                    <TableRow className="border-border">
-                        <TableHead className="w-[50px] sm:w-[60px] text-center font-black">RANG</TableHead>
-                        <TableHead className="font-black">JOUEUR</TableHead>
-                        <TableHead className="hidden md:table-cell font-black">ÉQUIPE</TableHead>
-                        <TableHead className="text-right font-black">{label.toUpperCase()}</TableHead>
+            <Table className="border-none shadow-none bg-transparent">
+                <TableHeader className="bg-muted/30">
+                    <TableRow className="border-border/50 hover:bg-transparent">
+                        <TableHead className="w-[50px] sm:w-[60px] text-center font-black text-muted-foreground">RANG</TableHead>
+                        <TableHead className="font-black text-muted-foreground">JOUEUR</TableHead>
+                        <TableHead className="hidden md:table-cell font-black text-muted-foreground">ÉQUIPE</TableHead>
+                        <TableHead className="text-right font-black text-muted-foreground">{label.toUpperCase()}</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {stats.map((item, index) => (
                         <TableRow key={item.playerId + index} className="border-border/50">
-                            <TableCell className="font-black text-center text-lg sm:text-xl italic text-slate-200">#{index + 1}</TableCell>
+                            <TableCell className="font-black text-center text-lg sm:text-xl italic text-muted-foreground/30">#{index + 1}</TableCell>
                             <TableCell>
                                 <div className="flex items-center gap-2 sm:gap-4">
                                     <Avatar className="h-10 w-10 sm:h-12 sm:w-12 border-2 border-primary/10 shadow-sm shrink-0">
@@ -223,7 +223,7 @@ export default function RankingsPage() {
         <div className="space-y-6 px-2 sm:px-0">
             <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
-                    <Button variant="ghost" size="icon" onClick={() => router.back()} className="shrink-0 rounded-xl bg-card border border-border"><ArrowLeft className="h-5 w-5 sm:h-6 sm:w-6" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => router.back()} className="shrink-0 rounded-xl bg-card border border-border h-10 w-10 text-foreground shadow-sm"><ArrowLeft className="h-5 w-5 sm:h-6 sm:w-6" /></Button>
                     <h1 className="text-xl sm:text-3xl font-black uppercase tracking-tight italic text-foreground truncate pr-2">Classements & Stats</h1>
                 </div>
 
@@ -256,12 +256,12 @@ export default function RankingsPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
                 <Card className="bg-card border-border shadow-xl rounded-2xl md:rounded-[32px]">
-                    <CardHeader className="pb-3 p-4 md:p-8"><CardTitle className="text-xs md:text-sm font-black uppercase tracking-widest text-slate-500">Compétition</CardTitle></CardHeader>
-                    <CardContent className="px-4 md:px-8 pb-4 md:pb-8"><Select onValueChange={setSelectedCompetition} value={selectedCompetition}><SelectTrigger className="w-full font-bold h-11 bg-background border-border"><SelectValue /></SelectTrigger><SelectContent>{competitionTypes.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></CardContent>
+                    <CardHeader className="pb-3 p-4 md:p-8"><CardTitle className="text-xs md:text-sm font-black uppercase tracking-widest text-muted-foreground">Compétition</CardTitle></CardHeader>
+                    <CardContent className="px-4 md:px-8 pb-4 md:pb-8"><Select onValueChange={setSelectedCompetition} value={selectedCompetition}><SelectTrigger className="w-full font-bold h-11 bg-background border-border text-foreground"><SelectValue /></SelectTrigger><SelectContent>{competitionTypes.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></CardContent>
                 </Card>
                 <Card className="bg-card border-border shadow-xl rounded-2xl md:rounded-[32px]">
-                    <CardHeader className="pb-3 p-4 md:p-8"><CardTitle className="text-xs md:text-sm font-black uppercase tracking-widest text-slate-500">Catégorie</CardTitle></CardHeader>
-                    <CardContent className="px-4 md:px-8 pb-4 md:pb-8"><Select onValueChange={setSelectedCategory} value={selectedCategory}><SelectTrigger className="w-full font-bold h-11 bg-background border-border"><SelectValue placeholder="Choisir..." /></SelectTrigger><SelectContent>{playerCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></CardContent>
+                    <CardHeader className="pb-3 p-4 md:p-8"><CardTitle className="text-xs md:text-sm font-black uppercase tracking-widest text-muted-foreground">Catégorie</CardTitle></CardHeader>
+                    <CardContent className="px-4 md:px-8 pb-4 md:pb-8"><Select onValueChange={setSelectedCategory} value={selectedCategory}><SelectTrigger className="w-full font-bold h-11 bg-background border-border text-foreground"><SelectValue placeholder="Choisir..." /></SelectTrigger><SelectContent>{playerCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></CardContent>
                 </Card>
             </div>
 
@@ -281,7 +281,7 @@ export default function RankingsPage() {
                             <TabsContent value="assisters"><PlayerStatsTable stats={data.assisters} label="Passes" /></TabsContent>
                         </Tabs>
                     ) : (
-                        <div className="text-center py-24 opacity-20"><Trophy className="h-16 w-16 mx-auto mb-4" /><p className="text-sm font-black uppercase tracking-widest italic">Veuillez configurer la sélection</p></div>
+                        <div className="text-center py-24 opacity-20"><Trophy className="h-16 w-16 mx-auto mb-4 text-foreground" /><p className="text-sm font-black uppercase tracking-widest italic text-foreground">Veuillez configurer la sélection</p></div>
                     )}
                 </CardContent>
             </Card>

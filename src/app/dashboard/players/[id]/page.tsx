@@ -251,7 +251,7 @@ export default function PlayerDetailPage(props: PageProps) {
             </Card>
 
             <Card className="border-none shadow-2xl bg-card rounded-3xl p-5 md:p-8 space-y-4">
-                <div className="flex items-center gap-2"><Activity className="h-4 w-4 text-primary" /><span className="text-[9px] md:text-[11px] font-black text-slate-500 uppercase">Assiduité</span></div>
+                <div className="flex items-center gap-2"><Activity className="h-4 w-4 text-primary" /><span className="text-[9px] md:text-[11px] font-black text-muted-foreground uppercase tracking-widest">Assiduité</span></div>
                 <div className="flex items-end gap-2"><span className="text-3xl md:text-5xl font-black italic text-foreground">{attendanceStats.rate}%</span></div>
             </Card>
         </div>
@@ -288,10 +288,10 @@ export default function PlayerDetailPage(props: PageProps) {
                 <TabsContent value="attendance" className="outline-none">
                     <div className="bg-card rounded-3xl overflow-hidden shadow-2xl border border-border">
                         <div className="p-5 md:p-8 border-b border-border flex items-center justify-between"><h3 className="text-sm md:text-xl font-black text-foreground uppercase italic pr-2">Historique</h3><Badge className="bg-primary/10 text-primary border-none text-[8px] h-5">{attendanceRecords.length} Séances</Badge></div>
-                        <div className="overflow-x-auto"><Table className="min-w-[400px] border-none shadow-none">
-                            <TableHeader className="bg-muted/50"><TableRow className="border-none"><TableHead className="pl-6 text-slate-500">DATE & HEURE</TableHead><TableHead className="text-slate-500">SÉANCE</TableHead><TableHead className="text-right pr-6 text-slate-500">STATUT</TableHead></TableRow></TableHeader>
+                        <div className="overflow-x-auto"><Table className="min-w-[400px] border-none shadow-none bg-transparent">
+                            <TableHeader className="bg-muted/30"><TableRow className="border-none hover:bg-transparent"><TableHead className="pl-6 text-muted-foreground font-black">DATE & HEURE</TableHead><TableHead className="text-muted-foreground font-black">SÉANCE</TableHead><TableHead className="text-right pr-6 text-muted-foreground font-black">STATUT</TableHead></TableRow></TableHeader>
                             <TableBody>{attendanceRecords.map((r) => (
-                                <TableRow key={r.id} className="border-border h-14"><TableCell className="pl-6 text-foreground font-bold text-xs">{formatAppDateTime(r.date)}</TableCell><TableCell className="text-slate-500 text-[10px] font-black uppercase">{r.category}</TableCell><TableCell className="text-right pr-6"><Badge className={cn("text-[8px] uppercase px-3 py-1", STATUSES_META[r.status]?.color)}>{STATUSES_META[r.status]?.label}</Badge></TableCell></TableRow>
+                                <TableRow key={r.id} className="border-border/50 h-14"><TableCell className="pl-6 text-foreground font-bold text-xs">{formatAppDateTime(r.date)}</TableCell><TableCell className="text-muted-foreground text-[10px] font-black uppercase">{r.category}</TableCell><TableCell className="text-right pr-6"><Badge className={cn("text-[8px] uppercase px-3 py-1", STATUSES_META[r.status]?.color)}>{STATUSES_META[r.status]?.label}</Badge></TableCell></TableRow>
                             ))}</TableBody>
                         </Table></div>
                     </div>
@@ -299,14 +299,14 @@ export default function PlayerDetailPage(props: PageProps) {
 
                 <TabsContent value="finances" className="space-y-4 outline-none">
                     <div className="p-5 md:p-8 bg-card rounded-3xl border border-border flex justify-between items-end shadow-xl">
-                        <div><p className="text-[9px] font-black text-slate-500 uppercase mb-1">Reste à payer</p><p className={cn("text-2xl md:text-4xl font-black italic", financialStats.remaining > 0 ? "text-red-500" : "text-emerald-500")}>{financialStats.remaining} DH</p></div>
-                        <div className="text-right"><p className="text-[9px] font-black text-slate-500 uppercase mb-1">Total Versé</p><p className="text-xl md:text-2xl font-black text-foreground italic">{financialStats.totalPaid} DH</p></div>
+                        <div><p className="text-[9px] font-black text-muted-foreground uppercase mb-1 tracking-widest">Reste à payer</p><p className={cn("text-2xl md:text-4xl font-black italic", financialStats.remaining > 0 ? "text-red-500" : "text-emerald-500")}>{financialStats.remaining} DH</p></div>
+                        <div className="text-right"><p className="text-[9px] font-black text-muted-foreground uppercase mb-1 tracking-widest">Total Versé</p><p className="text-xl md:text-2xl font-black text-foreground italic">{financialStats.totalPaid} DH</p></div>
                     </div>
                     <div className="bg-card rounded-3xl overflow-hidden shadow-2xl border border-border">
-                        <div className="overflow-x-auto"><Table className="min-w-[400px] border-none shadow-none">
-                            <TableHeader className="bg-muted/50"><TableRow className="border-none"><TableHead className="pl-6 text-slate-500 font-black">DESCRIPTION</TableHead><TableHead className="text-right text-slate-500 font-black">TOTAL</TableHead><TableHead className="text-right pr-6 text-slate-500 font-black">STATUT</TableHead></TableRow></TableHeader>
+                        <div className="overflow-x-auto"><Table className="min-w-[400px] border-none shadow-none bg-transparent">
+                            <TableHeader className="bg-muted/30"><TableRow className="border-none hover:bg-transparent"><TableHead className="pl-6 text-muted-foreground font-black uppercase text-[10px]">DESCRIPTION</TableHead><TableHead className="text-right text-muted-foreground font-black uppercase text-[10px]">TOTAL</TableHead><TableHead className="text-right pr-6 text-muted-foreground font-black uppercase text-[10px]">STATUT</TableHead></TableRow></TableHeader>
                             <TableBody>{payments.map((p) => (
-                                <TableRow key={p.id} className="border-border h-14"><TableCell className="pl-6 text-foreground font-bold text-xs uppercase">{p.description}</TableCell><TableCell className="text-right text-foreground font-black text-xs">{p.totalAmount} DH</TableCell><TableCell className="text-right pr-6"><Badge className={cn("text-[8px] uppercase px-3 py-1", p.status === 'Payé' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500')}>{p.status}</Badge></TableCell></TableRow>
+                                <TableRow key={p.id} className="border-border/50 h-14"><TableCell className="pl-6 text-foreground font-bold text-xs uppercase">{p.description}</TableCell><TableCell className="text-right text-foreground font-black text-xs">{p.totalAmount} DH</TableCell><TableCell className="text-right pr-6"><Badge className={cn("text-[8px] uppercase px-3 py-1", p.status === 'Payé' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500')}>{p.status}</Badge></TableCell></TableRow>
                             ))}</TableBody>
                         </Table></div>
                     </div>
@@ -315,7 +315,7 @@ export default function PlayerDetailPage(props: PageProps) {
                 <TabsContent value="dossier" className="space-y-4 outline-none">
                     <div className="bg-card p-5 md:p-8 rounded-3xl border border-border space-y-4 shadow-xl">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="space-y-2"><label className="text-[9px] font-black uppercase text-slate-500">Catégorie</label><Select value={selectedDocCategory} onValueChange={setSelectedDocCategory}><SelectTrigger className="bg-background h-10 text-foreground text-xs border-border"><SelectValue /></SelectTrigger><SelectContent>{DOCUMENT_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}</SelectContent></Select></div>
+                            <div className="space-y-2"><label className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">Catégorie</label><Select value={selectedDocCategory} onValueChange={setSelectedDocCategory}><SelectTrigger className="bg-background h-10 text-foreground text-xs border-border"><SelectValue /></SelectTrigger><SelectContent>{DOCUMENT_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}</SelectContent></Select></div>
                             <div className="flex items-end"><input type="file" ref={fileInputRef} className="hidden" accept="image/*,application/pdf" onChange={handleFileUpload} /><Button onClick={() => fileInputRef.current?.click()} disabled={uploading} className="w-full h-10 bg-primary text-primary-foreground rounded-xl font-black text-[9px] uppercase shadow-lg">{uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <><PlusCircle className="mr-2 h-4 w-4" /> IMPORTER</>}</Button></div>
                         </div>
                     </div>
@@ -323,10 +323,10 @@ export default function PlayerDetailPage(props: PageProps) {
                         <div key={docItem.id} className="p-3 md:p-5 bg-card rounded-2xl border border-border flex items-center justify-between group">
                             <div className="flex items-center gap-3 min-w-0">
                                 <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0"><FileText className="h-4 w-4" /></div>
-                                <div className="min-w-0"><p className="text-xs font-black text-foreground uppercase truncate max-w-[150px] pr-2">{docItem.name}</p><p className="text-[7px] text-slate-500 uppercase font-bold">{docItem.category}</p></div>
+                                <div className="min-w-0"><p className="text-xs font-black text-foreground uppercase truncate max-w-[150px] pr-2">{docItem.name}</p><p className="text-[7px] text-muted-foreground uppercase font-bold">{docItem.category}</p></div>
                             </div>
                             <div className="flex items-center gap-1">
-                                <Dialog><DialogTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400"><Eye className="h-4 w-4" /></Button></DialogTrigger><DialogContent className="max-w-3xl"><DialogHeader><DialogTitle className="text-foreground uppercase italic pr-2">{docItem.name}</DialogTitle></DialogHeader><div className="mt-4 rounded-xl overflow-hidden border border-border flex justify-center bg-background">{docItem.type?.startsWith('image/') ? (<img src={docItem.url} alt={docItem.name} className="max-w-full h-auto max-h-[70vh] object-contain" />) : (<div className="p-10 text-center"><FileText className="h-16 w-16 mx-auto text-primary" /><p className="text-foreground font-bold text-sm mt-4">Fichier PDF</p><Button asChild className="mt-4" size="sm"><a href={docItem.url} target="_blank">Ouvrir</a></Button></div>)}</div></DialogContent></Dialog>
+                                <Dialog><DialogTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-primary"><Eye className="h-4 w-4" /></Button></DialogTrigger><DialogContent className="max-w-3xl"><DialogHeader><DialogTitle className="text-foreground uppercase italic pr-2">{docItem.name}</DialogTitle></DialogHeader><div className="mt-4 rounded-xl overflow-hidden border border-border flex justify-center bg-background">{docItem.type?.startsWith('image/') ? (<img src={docItem.url} alt={docItem.name} className="max-w-full h-auto max-h-[70vh] object-contain" />) : (<div className="p-10 text-center"><FileText className="h-16 w-16 mx-auto text-primary" /><p className="text-foreground font-bold text-sm mt-4">Fichier PDF</p><Button asChild className="mt-4" size="sm"><a href={docItem.url} target="_blank">Ouvrir</a></Button></div>)}</div></DialogContent></Dialog>
                                 <Button variant="ghost" size="icon" onClick={async () => { try { await deleteDoc(doc(db, "playerDocuments", docItem.id)); toast({ title: "Supprimé" }); } catch (e) { toast({ variant: "destructive", title: "Erreur" }); } }} className="h-8 w-8 text-red-500 hover:bg-red-500/10"><Trash2 className="h-4 w-4" /></Button>
                             </div>
                         </div>
@@ -375,7 +375,7 @@ export default function PlayerDetailPage(props: PageProps) {
                             <div className="sm:col-span-2"><DetailItem icon={Home} label="Adresse Tuteur" value={guardian.address || '---'} href={guardian.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(guardian.address)}` : undefined} /></div>
                         </div>
                     ) : (
-                        <div className="py-10 text-center bg-card rounded-3xl border-2 border-dashed border-border opacity-40"><p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Aucun tuteur lié</p></div>
+                        <div className="py-10 text-center bg-card rounded-3xl border-2 border-dashed border-border opacity-40"><p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Aucun tuteur lié</p></div>
                     )}
                 </TabsContent>
             </Tabs>

@@ -68,13 +68,19 @@ export default function SalaryDetailPage(props: PageProps) {
               <CardTitle className="flex items-center gap-3 text-foreground text-base md:text-xl uppercase italic tracking-widest"><Banknote className="h-5 w-5 md:h-6 md:w-6 text-primary" /> {salary.description}</CardTitle>
               <CardDescription className="text-muted-foreground font-bold uppercase text-[9px] md:text-[10px] tracking-widest mt-1">Bénéficiaire : {salary.coachName}</CardDescription>
             </CardHeader>
-            <CardContent className="p-0 md:p-2">
+            <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <Table className="min-w-[400px] border-none shadow-none bg-transparent">
-                  <TableHeader className="bg-muted/50"><TableRow className="border-none"><TableHead className="pl-6 md:pl-8 text-muted-foreground font-black">DATE</TableHead><TableHead className="text-muted-foreground font-black">MÉTHODE</TableHead><TableHead className="text-right pr-6 md:pr-8 text-muted-foreground font-black">MONTANT</TableHead></TableRow></TableHeader>
+                  <TableHeader className="bg-muted/30">
+                    <TableRow className="border-none hover:bg-transparent">
+                      <TableHead className="pl-6 md:pl-8 text-muted-foreground font-black uppercase tracking-widest text-[10px]">DATE</TableHead>
+                      <TableHead className="text-muted-foreground font-black uppercase tracking-widest text-[10px]">MÉTHODE</TableHead>
+                      <TableHead className="text-right pr-6 md:pr-8 text-muted-foreground font-black uppercase tracking-widest text-[10px]">MONTANT</TableHead>
+                    </TableRow>
+                  </TableHeader>
                   <TableBody>
                     {salary.transactions?.map((t: any, i: number) => (
-                    <TableRow key={i} className="h-14 md:h-16 border-border hover:bg-muted/30 transition-colors">
+                    <TableRow key={i} className="h-14 md:h-16 border-border/50 hover:bg-muted/30 transition-colors">
                         <TableCell className="pl-6 md:pl-8 text-xs font-bold text-foreground">{t.date?.seconds ? format(new Date(t.date.seconds * 1000), "dd/MM/yyyy") : '---'}</TableCell>
                         <TableCell className="text-[10px] md:text-xs font-black uppercase text-muted-foreground">{t.method}</TableCell>
                         <TableCell className="text-right pr-6 md:pr-8 font-black text-sm md:text-base text-primary italic">{t.amount.toFixed(2)} DH</TableCell>
