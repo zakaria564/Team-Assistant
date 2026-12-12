@@ -159,7 +159,7 @@ export default function Dashboard() {
     <div className="space-y-6 md:space-y-12 animate-in fade-in duration-700">
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 md:gap-8">
           <div className="space-y-1 md:space-y-3 min-w-0">
-            <h1 className="text-2xl md:text-5xl lg:text-6xl font-black text-foreground uppercase tracking-tighter leading-none italic truncate">
+            <h1 className="text-2xl md:text-5xl lg:text-6xl font-black text-foreground uppercase tracking-tight leading-none italic truncate pr-2">
                 TABLEAU DE BORD
             </h1>
             <p className="text-muted-foreground font-bold text-[9px] md:text-sm flex items-center gap-2">
@@ -187,7 +187,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 md:gap-10">
           <div className="bg-card p-4 md:p-10 rounded-[32px] md:rounded-[48px] shadow-2xl border border-border space-y-6">
               <div className="flex items-center justify-between">
-                <h3 className="text-[9px] md:text-sm font-black uppercase tracking-widest text-foreground italic">RÉPARTITION CATÉGORIES</h3>
+                <h3 className="text-[9px] md:text-sm font-black uppercase tracking-widest text-foreground italic pr-1">RÉPARTITION CATÉGORIES</h3>
                 <Target className="h-4 w-4 md:h-6 text-primary" />
               </div>
               {chartData.length > 0 ? (
@@ -203,7 +203,7 @@ export default function Dashboard() {
 
           <div className="bg-card p-4 md:p-10 rounded-[32px] md:rounded-[48px] shadow-2xl border border-border space-y-6">
               <div className="flex items-center justify-between">
-                <h3 className="text-[9px] md:text-sm font-black uppercase tracking-widest text-foreground italic">CALENDRIER TECHNIQUE</h3>
+                <h3 className="text-[9px] md:text-sm font-black uppercase tracking-widest text-foreground italic pr-1">CALENDRIER TECHNIQUE</h3>
                 <div className="h-2 w-2 rounded-full bg-primary shadow-[0_0_10px_rgba(184,243,75,0.5)]" />
               </div>
               <div className="h-[250px] flex items-center justify-center border-2 border-border rounded-3xl border-dashed">

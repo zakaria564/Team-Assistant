@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
@@ -143,7 +142,7 @@ export default function AttendancePage() {
         <div className="space-y-6 md:space-y-10 animate-in fade-in duration-700">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8">
                 <div className="space-y-2">
-                    <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tighter italic text-foreground leading-none">Gestion Présences</h1>
+                    <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tight italic text-foreground leading-none pr-2">Gestion Présences</h1>
                     <div className="text-muted-foreground font-bold text-[10px] md:text-sm flex items-center gap-2 md:gap-3">
                         <div className="h-2 w-2 rounded-full bg-primary" />
                         <span>Contrôle définitif et certifié.</span>
@@ -179,7 +178,7 @@ export default function AttendancePage() {
 
             <div className="bg-card rounded-3xl md:rounded-[40px] border border-border shadow-2xl overflow-hidden">
                 <div className="p-6 md:p-8 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-                    <h3 className="text-lg md:text-xl font-black uppercase italic tracking-tighter text-foreground">Historique Certifié</h3>
+                    <h3 className="text-lg md:text-xl font-black uppercase italic tracking-tight text-foreground pr-2">Historique Certifié</h3>
                     <div className="relative w-full sm:w-80">
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input 
@@ -211,7 +210,7 @@ export default function AttendancePage() {
                                                 <CalendarIcon className="h-4 md:h-5 w-4 md:w-5" />
                                             </div>
                                             <div>
-                                                <p className="text-xs md:sm font-black text-foreground uppercase italic">{format(s.date, "EEEE dd MMM", { locale: fr })}</p>
+                                                <p className="text-xs md:sm font-black text-foreground uppercase italic pr-1">{format(s.date, "EEEE dd MMM", { locale: fr })}</p>
                                                 <p className="text-[8px] md:text-[9px] font-bold text-muted-foreground uppercase">{format(s.date, "HH:mm")}</p>
                                             </div>
                                         </div>
@@ -268,7 +267,7 @@ export default function AttendancePage() {
                     <AlertDialogHeader>
                         <div className="flex items-center gap-4 text-red-600 mb-4">
                             <AlertTriangle className="h-10 w-10" />
-                            <AlertDialogTitle className="text-3xl font-black uppercase tracking-tighter italic leading-none">Action Critique</AlertDialogTitle>
+                            <AlertDialogTitle className="text-3xl font-black uppercase tracking-tight italic leading-none pr-2">Action Critique</AlertDialogTitle>
                         </div>
                         <AlertDialogDescription className="text-muted-foreground font-bold text-base leading-relaxed">
                             Vous allez archiver définitivement le registre du **{sheetToDelete ? format(sheetToDelete.date, "dd MMMM yyyy", { locale: fr }) : ""}**. <br/><br/>

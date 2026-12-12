@@ -33,7 +33,7 @@ export function KpiCard({ title, value, icon: Icon, description, extra, loading 
         ) : (
           <>
             <div className="flex items-end justify-between gap-1 min-w-0">
-                <div className="text-lg md:text-4xl font-black text-foreground italic tracking-tighter truncate leading-none">
+                <div className="text-lg md:text-4xl font-black text-foreground italic tracking-tight truncate leading-none pr-2">
                     {value}
                 </div>
                 {extra && (

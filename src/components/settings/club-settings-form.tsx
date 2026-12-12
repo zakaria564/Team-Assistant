@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -134,14 +133,14 @@ export function ClubSettingsForm() {
   };
 
   return (
-    <Card className="border-none shadow-xl bg-[#111C2E] rounded-[32px] overflow-hidden">
-      <CardHeader className="p-8 border-b border-white/5">
-        <CardTitle className="text-white uppercase italic tracking-tighter">Identité & Tarification</CardTitle>
-        <CardDescription className="text-slate-500 font-bold uppercase text-[10px] tracking-widest mt-2">Gérez l'image de marque et les tarifs par défaut.</CardDescription>
+    <Card className="border-none shadow-xl bg-card rounded-[32px] overflow-hidden">
+      <CardHeader className="p-8 border-b border-border">
+        <CardTitle className="text-foreground uppercase italic tracking-tighter">Identité & Tarification</CardTitle>
+        <CardDescription className="text-muted-foreground font-bold uppercase text-[10px] tracking-widest mt-2">Gérez l'image de marque et les tarifs par défaut.</CardDescription>
       </CardHeader>
       <CardContent className="p-8">
         {loadingData || loadingUser ? (
-             <div className="space-y-4"><Skeleton className="h-9 w-1/2 bg-white/5" /><Skeleton className="h-20 w-full bg-white/5" /></div>
+             <div className="space-y-4"><Skeleton className="h-9 w-1/2 bg-muted" /><Skeleton className="h-20 w-full bg-muted" /></div>
         ) : (
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
@@ -151,14 +150,14 @@ export function ClubSettingsForm() {
                     
                     <div className="grid sm:grid-cols-2 gap-6">
                         <FormField control={form.control} name="clubName" render={({ field }) => (
-                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Nom officiel du club</FormLabel><FormControl><Input {...field} className="bg-[#0B1220] border-white/5" /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Nom officiel du club</FormLabel><FormControl><Input {...field} className="bg-background border-border" /></FormControl><FormMessage /></FormItem>
                         )} />
                         <FormField control={form.control} name="displayTitle" render={({ field }) => (
-                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Titre de l'application</FormLabel><FormControl><Input {...field} className="bg-[#0B1220] border-white/5" /></FormControl><FormMessage /></FormItem>
+                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Titre de l'application</FormLabel><FormControl><Input {...field} className="bg-background border-border" /></FormControl><FormMessage /></FormItem>
                         )} />
                     </div>
 
-                    <Separator className="bg-white/5" />
+                    <Separator className="bg-border" />
 
                     <div className="space-y-4">
                         <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
@@ -168,21 +167,21 @@ export function ClubSettingsForm() {
                             <FormField control={form.control} name="defaultRegistrationFee" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel className="text-[10px] font-black uppercase text-slate-500">Frais d'inscription (DH)</FormLabel>
-                                    <FormControl><Input type="number" {...field} className="bg-[#0B1220] border-white/5 font-black h-12 text-lg" /></FormControl>
+                                    <FormControl><Input type="number" {...field} className="bg-background border-border font-black h-12 text-lg" /></FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )} />
                             <FormField control={form.control} name="defaultMonthlyFee" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel className="text-[10px] font-black uppercase text-slate-500">Cotisation mensuelle (DH)</FormLabel>
-                                    <FormControl><Input type="number" {...field} className="bg-[#0B1220] border-white/5 font-black h-12 text-lg" /></FormControl>
+                                    <FormControl><Input type="number" {...field} className="bg-background border-border font-black h-12 text-lg" /></FormControl>
                                     <FormMessage />
                                 </FormItem>
                             )} />
                         </div>
                     </div>
                     
-                    <Separator className="bg-white/5" />
+                    <Separator className="bg-border" />
 
                     <div className="grid sm:grid-cols-2 gap-10">
                         <div className="space-y-4">
@@ -190,12 +189,12 @@ export function ClubSettingsForm() {
                                 <ImageIcon className="h-4 w-4 text-primary" /> Logo du Club
                             </FormLabel>
                             <div className="flex flex-col gap-4">
-                                <div className="h-32 w-32 border-2 border-white/5 rounded-xl bg-[#0B1220] flex items-center justify-center overflow-hidden shadow-inner relative mx-auto sm:mx-0">
+                                <div className="h-32 w-32 border-2 border-border rounded-xl bg-background flex items-center justify-center overflow-hidden shadow-inner relative mx-auto sm:mx-0">
                                     {form.watch('logoUrl') ? (
                                         <img src={form.watch('logoUrl')} className="h-full w-full object-contain p-2" alt="Logo" />
                                     ) : <div className="text-[10px] text-muted-foreground font-black uppercase">Aucun Logo</div>}
                                 </div>
-                                <Button type="button" variant="outline" className="w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest bg-white/5 border-white/5" onClick={() => logoInputRef.current?.click()}>
+                                <Button type="button" variant="outline" className="w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest bg-secondary border-border" onClick={() => logoInputRef.current?.click()}>
                                     <Upload className="mr-2 h-4 w-4" /> Remplacer Logo
                                 </Button>
                                 <input type="file" ref={logoInputRef} className="hidden" accept="image/*" onChange={(e) => handleImageUpload(e, 'logoUrl')} />
@@ -207,12 +206,12 @@ export function ClubSettingsForm() {
                                 <ImageIcon className="h-4 w-4 text-primary" /> Photo Admin
                             </FormLabel>
                             <div className="flex flex-col gap-4">
-                                <div className="h-32 w-32 rounded-full border-2 border-white/5 bg-[#0B1220] flex items-center justify-center overflow-hidden shadow-inner relative mx-auto sm:mx-0">
+                                <div className="h-32 w-32 rounded-full border-2 border-border bg-background flex items-center justify-center overflow-hidden shadow-inner relative mx-auto sm:mx-0">
                                     {form.watch('adminPhotoUrl') ? (
                                         <img src={form.watch('adminPhotoUrl')} className="h-full w-full object-cover" alt="Admin" />
                                     ) : <div className="text-[10px] text-muted-foreground font-black uppercase">Pas de Photo</div>}
                                 </div>
-                                <Button type="button" variant="outline" className="w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest bg-white/5 border-white/5" onClick={() => adminInputRef.current?.click()}>
+                                <Button type="button" variant="outline" className="w-full h-12 rounded-xl text-[10px] font-black uppercase tracking-widest bg-secondary border-border" onClick={() => adminInputRef.current?.click()}>
                                     <Upload className="mr-2 h-4 w-4" /> Remplacer Photo
                                 </Button>
                                 <input type="file" ref={adminInputRef} className="hidden" accept="image/*" onChange={(e) => handleImageUpload(e, 'adminPhotoUrl')} />
@@ -220,21 +219,21 @@ export function ClubSettingsForm() {
                         </div>
                     </div>
                     
-                    <Separator className="bg-white/5" />
+                    <Separator className="bg-border" />
 
                     <div className="grid sm:grid-cols-2 gap-4">
                         <FormField control={form.control} name="contactEmail" render={({ field }) => (
-                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Email officiel</FormLabel><FormControl><Input type="email" {...field} className="bg-[#0B1220] border-white/5" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Email officiel</FormLabel><FormControl><Input type="email" {...field} className="bg-background border-border" /></FormControl></FormItem>
                         )} />
                         <FormField control={form.control} name="clubPhone" render={({ field }) => (
-                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Téléphone</FormLabel><FormControl><Input type="tel" {...field} className="bg-[#0B1220] border-white/5" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Téléphone</FormLabel><FormControl><Input type="tel" {...field} className="bg-background border-border" /></FormControl></FormItem>
                         )} />
                     </div>
                     <FormField control={form.control} name="address" render={({ field }) => (
-                        <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Adresse complète</FormLabel><FormControl><Textarea {...field} className="bg-[#0B1220] border-white/5" /></FormControl></FormItem>
+                        <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Adresse complète</FormLabel><FormControl><Textarea {...field} className="bg-background border-border" /></FormControl></FormItem>
                     )} />
 
-                    <Button type="submit" disabled={loading} className="w-full font-black uppercase tracking-[0.2em] h-16 shadow-2xl text-sm bg-primary hover:bg-[#A7E635] text-[#101B2B] rounded-2xl">
+                    <Button type="submit" disabled={loading} className="w-full font-black uppercase tracking-[0.2em] h-16 shadow-2xl text-sm bg-primary hover:bg-[#A7E635] text-primary-foreground rounded-2xl">
                         {loading ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : <CheckCircle2 className="mr-2 h-6 w-6" />}
                         Enregistrer les Paramètres
                     </Button>

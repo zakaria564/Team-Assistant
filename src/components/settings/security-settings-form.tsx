@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -70,10 +69,10 @@ export function SecuritySettingsForm() {
   };
 
   return (
-    <Card className="border-none shadow-xl bg-[#111C2E] rounded-[32px] overflow-hidden">
-      <CardHeader className="p-8 border-b border-white/5">
-        <CardTitle className="text-white uppercase italic tracking-tighter text-xl leading-none">Sécurité</CardTitle>
-        <CardDescription className="text-slate-500 font-bold uppercase text-[10px] tracking-widest mt-2">Modifiez votre mot de passe d'accès.</CardDescription>
+    <Card className="border-none shadow-xl bg-card rounded-[32px] overflow-hidden">
+      <CardHeader className="p-8 border-b border-border">
+        <CardTitle className="text-foreground uppercase italic tracking-tighter text-xl leading-none">Sécurité</CardTitle>
+        <CardDescription className="text-muted-foreground font-bold uppercase text-[10px] tracking-widest mt-2">Modifiez votre mot de passe d'accès.</CardDescription>
       </CardHeader>
       <CardContent className="p-8">
         <Form {...form}>
@@ -85,7 +84,7 @@ export function SecuritySettingsForm() {
                         <FormItem>
                         <FormLabel className="text-[10px] font-black uppercase text-slate-500">Mot de passe actuel</FormLabel>
                         <FormControl>
-                            <Input type="password" placeholder="" {...field} className="bg-[#0B1220] border-white/5" />
+                            <Input type="password" placeholder="" {...field} className="bg-background border-border" />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
@@ -98,7 +97,7 @@ export function SecuritySettingsForm() {
                         <FormItem>
                         <FormLabel className="text-[10px] font-black uppercase text-slate-500">Nouveau mot de passe</FormLabel>
                         <FormControl>
-                            <Input type="password" placeholder="" {...field} className="bg-[#0B1220] border-white/5" />
+                            <Input type="password" placeholder="" {...field} className="bg-background border-border" />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
@@ -111,13 +110,13 @@ export function SecuritySettingsForm() {
                         <FormItem>
                         <FormLabel className="text-[10px] font-black uppercase text-slate-500">Confirmer nouveau mot de passe</FormLabel>
                         <FormControl>
-                            <Input type="password" placeholder="" {...field} className="bg-[#0B1220] border-white/5" />
+                            <Input type="password" placeholder="" {...field} className="bg-background border-border" />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
                     )}
                 />
-                <Button type="submit" disabled={loading} className="w-full h-12 rounded-xl font-black uppercase tracking-widest text-[10px] bg-white/5 hover:bg-white/10 text-white">
+                <Button type="submit" disabled={loading} className="w-full h-12 rounded-xl font-black uppercase tracking-widest text-[10px] bg-secondary hover:bg-muted text-foreground border-border">
                     {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}
                     Changer le mot de passe
                 </Button>
