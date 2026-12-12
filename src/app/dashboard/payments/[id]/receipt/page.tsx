@@ -44,7 +44,8 @@ export default function PaymentReceiptPage(props: PageProps) {
             const pData = pSnap.data();
             setPayment({ 
               id: paymentSnap.id, ...data, 
-              playerName: pData.name, playerCategory: pData.category, 
+              playerName: `${pData.firstName} ${pData.name}`.trim(), 
+              playerCategory: pData.category, 
               playerProfessionalId: pData.professionalId || "JOU-PENDING",
               playerRegistrationRef: data.registrationRef || pData.lastRegistrationRef || "INS-PENDING"
             });

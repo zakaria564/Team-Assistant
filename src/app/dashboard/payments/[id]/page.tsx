@@ -34,9 +34,18 @@ export default function PaymentDetailPage(props: PageProps) {
         if (snap.exists()) {
           const data = snap.data();
           const pSnap = await getDoc(doc(db, "players", data.playerId));
-          setPayment({ id: snap.id, ...data, playerName: pSnap.exists() ? pSnap.data().name : "Inconnu" });
+          const pData = pSnap.exists() ? pSnap.data() : null;
+          setPayment({ 
+            id: snap.id, 
+            ...data, 
+            playerName: pData ? `${pData.firstName} ${pData.name}`.trim() : "Inconnu" 
+          });
         } else router.push('/dashboard/payments');
-      } catch (e) { console.error(e); } finally { setLoading(false); }
+      } catch (e) { 
+        console.error(e); 
+      } finally { 
+        setLoading(false); 
+      }
     };
     fetchPayment();
   }, [paymentId, router, loadingUser]);
