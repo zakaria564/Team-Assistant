@@ -20,7 +20,7 @@ type PageProps = {
 
 export default function PaymentDetailPage(props: PageProps) {
   const { id: paymentId } = use(props.params);
-  router = useRouter();
+  const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
   const [payment, setPayment] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -50,7 +50,7 @@ export default function PaymentDetailPage(props: PageProps) {
   return (
     <div className="space-y-6 md:space-y-10 animate-in fade-in duration-500 max-w-6xl mx-auto pb-10">
       <div className="flex items-center gap-3 md:gap-6">
-        <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl md:rounded-2xl bg-card border border-border h-10 w-10 md:h-12 md:w-12 hover:bg-muted text-foreground shrink-0">
+        <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl md:rounded-2xl bg-card border border-border h-10 w-10 md:h-12 md:w-12 hover:bg-muted text-foreground shrink-0 shadow-sm">
           <ArrowLeft className="h-5 w-5 md:h-6 md:w-6" />
         </Button>
         <div className="min-w-0">
