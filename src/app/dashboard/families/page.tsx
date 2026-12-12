@@ -230,16 +230,6 @@ export default function FamiliesPage() {
                                 </div>
                             </div>
                         </Link>
-                        
-                        <div className="absolute top-4 md:top-6 right-4 md:right-6 z-30 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
-                            <Button 
-                                variant="destructive" size="icon" 
-                                className="h-8 md:h-10 w-8 md:w-10 rounded-xl shadow-lg"
-                                onClick={(e) => { e.preventDefault(); e.stopPropagation(); setGuardianToDelete(g); }}
-                            >
-                                <Trash2 className="h-4 md:h-5 w-4 md:w-5" />
-                            </Button>
-                        </div>
                     </div>
                 )) : (
                     <div className="col-span-full py-24 text-center opacity-20">
