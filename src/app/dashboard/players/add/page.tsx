@@ -15,13 +15,13 @@ export default function AddPlayerPage() {
           variant="ghost" 
           size="icon" 
           onClick={() => router.back()} 
-          className="rounded-2xl bg-white/5 border border-white/5 h-12 w-12 hover:bg-white/10"
+          className="rounded-2xl bg-secondary border border-border h-12 w-12 hover:bg-muted"
         >
-          <ArrowLeft className="h-6 w-6 text-white" />
+          <ArrowLeft className="h-6 w-6 text-foreground" />
         </Button>
         <div>
-            <h1 className="text-4xl font-black uppercase tracking-tighter italic text-white leading-none">Nouvelle Inscription</h1>
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 mt-2">
+            <h1 className="text-2xl md:text-4xl font-black uppercase tracking-tighter italic text-foreground leading-none">Nouvelle Inscription</h1>
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground mt-2">
                 Parcours sécurisé : Administratif → Financier → Validation
             </p>
         </div>
