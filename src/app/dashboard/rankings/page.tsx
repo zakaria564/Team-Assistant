@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -86,7 +87,7 @@ const RankingTable = ({ rankings, clubName }: { rankings: TeamStats[], clubName:
                                             <AvatarImage src={team.logoUrl} alt={team.name} />
                                             <AvatarFallback className="text-[8px] sm:text-[10px]">{team.name.charAt(0)}</AvatarFallback>
                                         </Avatar>
-                                        <span className="truncate max-w-[80px] sm:max-w-none uppercase tracking-tighter text-xs sm:text-sm text-foreground">{team.name}</span>
+                                        <span className="truncate max-w-[80px] sm:max-w-none uppercase tracking-tight text-xs sm:text-sm text-foreground font-black italic pr-2">{team.name}</span>
                                     </div>
                                 </TableCell>
                                 <TableCell className="text-center text-xs sm:text-sm px-2">{team.played}</TableCell>
@@ -128,7 +129,7 @@ const PlayerStatsTable = ({ stats, label }: { stats: PlayerStat[], label: string
                                         <AvatarFallback className="text-xs">{item.playerName.charAt(0)}</AvatarFallback>
                                     </Avatar>
                                     <div className="flex flex-col min-w-0">
-                                        <span className="font-black uppercase tracking-tighter text-xs sm:text-sm leading-none mb-1 truncate text-foreground">{item.playerName}</span>
+                                        <span className="font-black uppercase tracking-tight text-xs sm:text-sm leading-none mb-1 truncate text-foreground italic pr-2">{item.playerName}</span>
                                         <span className="text-[8px] sm:text-[10px] text-muted-foreground font-bold uppercase truncate md:hidden">{item.teamName}</span>
                                     </div>
                                 </div>
