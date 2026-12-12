@@ -209,7 +209,7 @@ export default function PlayerDetailPage(props: PageProps) {
     <div className="space-y-4 md:space-y-10 animate-in fade-in duration-500 pb-10">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3 md:gap-6 min-w-0">
-          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl bg-card h-9 w-9 md:h-12 md:w-12 text-foreground shrink-0 border border-border">
+          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl md:rounded-2xl bg-card border border-border h-9 w-9 md:h-12 md:w-12 text-foreground shrink-0 shadow-sm">
             <ArrowLeft className="h-4 w-4 md:h-6 md:w-6" />
           </Button>
           <div className="min-w-0">
@@ -258,13 +258,13 @@ export default function PlayerDetailPage(props: PageProps) {
             <Tabs defaultValue="sportif" className="w-full">
                 <div className="overflow-x-auto scrollbar-none mb-4 md:mb-10">
                     <TabsList className="bg-card border border-border h-11 md:h-16 p-1 rounded-xl md:rounded-[32px] w-max min-w-full">
-                        <TabsTrigger value="sportif" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full">Sportif</TabsTrigger>
-                        <TabsTrigger value="attendance" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full">Présences</TabsTrigger>
-                        <TabsTrigger value="finances" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full">Finances</TabsTrigger>
-                        <TabsTrigger value="dossier" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full">Documents</TabsTrigger>
-                        <TabsTrigger value="medical" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full data-[state=active]:bg-red-500 data-[state=active]:text-white">Médical</TabsTrigger>
-                        <TabsTrigger value="civil" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full">Identité</TabsTrigger>
-                        <TabsTrigger value="legal" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full">Tuteur</TabsTrigger>
+                        <TabsTrigger value="sportif" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Sportif</TabsTrigger>
+                        <TabsTrigger value="attendance" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Présences</TabsTrigger>
+                        <TabsTrigger value="finances" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Finances</TabsTrigger>
+                        <TabsTrigger value="dossier" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Documents</TabsTrigger>
+                        <TabsTrigger value="medical" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Médical</TabsTrigger>
+                        <TabsTrigger value="civil" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Identité</TabsTrigger>
+                        <TabsTrigger value="legal" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Tuteur</TabsTrigger>
                     </TabsList>
                 </div>
 
@@ -313,7 +313,7 @@ export default function PlayerDetailPage(props: PageProps) {
                     <div className="bg-card p-5 md:p-8 rounded-3xl border border-border space-y-4 shadow-xl">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="space-y-2"><label className="text-[9px] font-black uppercase text-slate-500">Catégorie</label><Select value={selectedDocCategory} onValueChange={setSelectedDocCategory}><SelectTrigger className="bg-background h-10 text-foreground text-xs border-border"><SelectValue /></SelectTrigger><SelectContent>{DOCUMENT_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}</SelectContent></Select></div>
-                            <div className="flex items-end"><input type="file" ref={fileInputRef} className="hidden" accept="image/*,application/pdf" onChange={handleFileUpload} /><Button onClick={() => fileInputRef.current?.click()} disabled={uploading} className="w-full h-10 bg-primary text-primary-foreground rounded-xl font-black text-[9px] uppercase">{uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <><PlusCircle className="mr-2 h-4 w-4" /> IMPORTER</>}</Button></div>
+                            <div className="flex items-end"><input type="file" ref={fileInputRef} className="hidden" accept="image/*,application/pdf" onChange={handleFileUpload} /><Button onClick={() => fileInputRef.current?.click()} disabled={uploading} className="w-full h-10 bg-primary text-primary-foreground rounded-xl font-black text-[9px] uppercase shadow-lg">{uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <><PlusCircle className="mr-2 h-4 w-4" /> IMPORTER</>}</Button></div>
                         </div>
                     </div>
                     <div className="space-y-2">{playerDocs.map((docItem) => (
