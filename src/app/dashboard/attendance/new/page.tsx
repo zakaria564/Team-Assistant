@@ -336,7 +336,7 @@ export default function NewAttendancePage() {
                                 <Button 
                                     onClick={handleSave}
                                     disabled={saving}
-                                    className="w-full h-20 bg-primary hover:bg-[#A7E635] text-primary-foreground rounded-[32px] font-black uppercase text-xl italic tracking-tighter shadow-2xl transition-all flex items-center justify-center gap-4"
+                                    className="w-full h-20 bg-primary hover:bg-[#A7E635] text-primary-foreground rounded-[32px] font-black uppercase text-xs sm:text-base md:text-xl italic tracking-tight shadow-2xl transition-all flex items-center justify-center gap-4"
                                 >
                                     {saving ? <Loader2 className="h-8 w-8 animate-spin" /> : <><ShieldCheck className="h-8 w-8" /> CLÔTURER L'APPEL</>}
                                 </Button>
