@@ -233,7 +233,7 @@ export function ClubSettingsForm() {
                         <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Adresse complète</FormLabel><FormControl><Textarea {...field} className="bg-background border-border" /></FormControl></FormItem>
                     )} />
 
-                    <Button type="submit" disabled={loading} className="w-full font-black uppercase tracking-[0.2em] h-16 shadow-2xl text-sm bg-primary hover:bg-[#A7E635] text-primary-foreground rounded-2xl">
+                    <Button type="submit" disabled={loading} className="w-full font-black uppercase tracking-tighter md:tracking-[0.2em] h-14 md:h-16 shadow-2xl text-[8px] md:text-sm bg-primary hover:bg-[#A7E635] text-primary-foreground rounded-2xl">
                         {loading ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : <CheckCircle2 className="mr-2 h-6 w-6" />}
                         Enregistrer les Paramètres
                     </Button>
