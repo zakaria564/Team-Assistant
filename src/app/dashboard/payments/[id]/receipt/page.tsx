@@ -61,7 +61,14 @@ export default function PaymentReceiptPage(props: PageProps) {
     const element = document.getElementById("printable-receipt");
     if (element) {
         try {
-            const canvas = await html2canvas(element, { scale: 3, useCORS: true, backgroundColor: "#ffffff", logging: false });
+            const canvas = await html2canvas(element, { 
+                scale: 3, 
+                useCORS: true, 
+                backgroundColor: "#ffffff", 
+                logging: false,
+                windowWidth: 595,
+                windowHeight: element.scrollHeight
+            });
             const pdf = new jspdf('p', 'pt', 'a4');
             const imgData = canvas.toDataURL('image/png', 1.0);
             const imgWidth = pdf.internal.pageSize.getWidth(); 
@@ -88,8 +95,8 @@ export default function PaymentReceiptPage(props: PageProps) {
           <Button size="icon" onClick={handleDownloadPdf} disabled={loadingPdf} className="h-9 w-9 bg-primary hover:bg-primary/90 text-white shadow-lg" title="Exporter en PDF">{loadingPdf ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}</Button>
         </div>
 
-        <div className="w-full overflow-x-auto pb-8 bg-muted/20 rounded-xl p-2 flex justify-start sm:justify-center">
-            <div id="printable-receipt" className="bg-white text-slate-950 border shadow-2xl flex flex-col shrink-0" style={{ width: '595px', minWidth: '595px' }}>
+        <div className="w-full overflow-x-auto pb-8 bg-muted/20 rounded-xl p-2 flex justify-start sm:justify-center scrollbar-thin">
+            <div id="printable-receipt" className="bg-white text-slate-950 border shadow-2xl flex flex-col shrink-0" style={{ width: '595px', minWidth: '595px', minHeight: '800px' }}>
                 <header className="p-4 bg-slate-950 text-white flex flex-row justify-between items-center gap-4 border-b-4 border-primary shrink-0">
                     <div className="flex flex-row items-center gap-3 text-left">
                         <div className="h-14 w-[100px] border border-slate-700 shadow-xl rounded-lg overflow-hidden bg-white flex items-center justify-center shrink-0">{clubInfo?.logoUrl ? <img src={clubInfo.logoUrl} alt="Logo" className="h-full w-full object-contain p-1" /> : <div className="h-full w-full bg-primary text-white flex items-center justify-center text-lg font-black">{clubInitial}</div>}</div>

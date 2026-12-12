@@ -52,7 +52,15 @@ export default function SalaryReceiptPage(props: PageProps) {
     const element = document.getElementById("printable-receipt");
     if (element) {
         try {
-            const canvas = await html2canvas(element, { scale: 3, useCORS: true, allowTaint: true, backgroundColor: "#ffffff", logging: false });
+            const canvas = await html2canvas(element, { 
+                scale: 3, 
+                useCORS: true, 
+                allowTaint: true, 
+                backgroundColor: "#ffffff", 
+                logging: false,
+                windowWidth: 595,
+                windowHeight: element.scrollHeight
+            });
             const pdf = new jspdf('p', 'pt', 'a4');
             const imgData = canvas.toDataURL('image/png', 1.0);
             const imgWidth = pdf.internal.pageSize.getWidth();
@@ -82,8 +90,8 @@ export default function SalaryReceiptPage(props: PageProps) {
                 </Button>
             </div>
             
-            <div className="w-full overflow-x-auto pb-8 bg-muted/20 rounded-xl p-2 flex justify-start sm:justify-center">
-                <div id="printable-receipt" className="bg-white text-slate-950 border shadow-2xl flex flex-col shrink-0 mx-auto" style={{ width: '595px', minWidth: '595px' }}>
+            <div className="w-full overflow-x-auto pb-8 bg-muted/20 rounded-xl p-2 flex justify-start sm:justify-center scrollbar-thin">
+                <div id="printable-receipt" className="bg-white text-slate-950 border shadow-2xl flex flex-col shrink-0 mx-auto" style={{ width: '595px', minWidth: '595px', minHeight: '800px' }}>
                     <header className="p-4 bg-slate-950 text-white flex flex-row justify-between items-center gap-4 border-b-4 border-primary shrink-0">
                         <div className="flex flex-row items-center gap-3 text-left">
                             <div className="h-14 w-[100px] border border-slate-700 shadow-xl rounded-lg overflow-hidden bg-white flex items-center justify-center shrink-0">
@@ -164,7 +172,7 @@ export default function SalaryReceiptPage(props: PageProps) {
                         </div>
                     </div>
 
-                    <footer className="p-4 bg-slate-950 text-white flex flex-row justify-between items-center gap-4 mt-0 shrink-0 border-t border-primary">
+                    <footer className="p-4 bg-slate-950 text-white flex justify-between items-center mt-0 shrink-0 border-t border-primary">
                         <div className="flex items-center gap-4"><div className="bg-green-600 text-white px-2 py-1 rounded font-black text-[8px] tracking-widest uppercase shadow-sm">STATUT: {salary.status.toUpperCase()}</div></div>
                         <div className="text-[8px] font-black uppercase tracking-[0.1em] text-primary italic border-b border-primary mb-1 w-fit ml-auto pb-0.5">Document Officiel</div>
                     </footer>
