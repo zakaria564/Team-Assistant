@@ -114,12 +114,12 @@ const DateField = ({ label, field }: { label: string, field: any }) => (
                     {...field} 
                     value={field.value || ""} 
                     onChange={(e) => field.onChange(formatDateInput(e.target.value))}
-                    className="flex-1 rounded-lg" 
+                    className="flex-1 rounded-lg bg-background border-border" 
                 />
             </FormControl>
             <Popover>
                 <PopoverTrigger asChild>
-                    <Button variant="outline" size="icon" className="shrink-0 h-10 w-10 shadow-sm"><CalendarIcon className="h-4 w-4 text-primary" /></Button>
+                    <Button variant="outline" size="icon" className="shrink-0 h-10 w-10 shadow-sm bg-background border-border"><CalendarIcon className="h-4 w-4 text-primary" /></Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="end">
                     <Calendar
@@ -155,7 +155,11 @@ export function AddCoachForm({ coach }: { coach?: any }) {
     return { ...coach, documents: coach.documents || [] };
   }, [coach]);
 
-  const form = useForm<z.infer<typeof formSchema>>({ resolver: zodResolver(formSchema), defaultValues });
+  const form = useForm<z.infer<typeof formSchema>>({ 
+    resolver: zodResolver(formSchema), 
+    defaultValues 
+  });
+  
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "documents" });
 
   useEffect(() => { if (coach) form.reset(defaultValues); }, [coach, defaultValues, form]);
@@ -188,7 +192,11 @@ export function AddCoachForm({ coach }: { coach?: any }) {
     if (!user) return;
     setLoading(true);
     try {
-        const data = { ...values, userId: user.uid, professionalId: values.professionalId || `CH-${format(new Date(), "yyyyMM")}-${Math.random().toString(36).substring(2, 6).toUpperCase()}` };
+        const data = { 
+            ...values, 
+            userId: user.uid, 
+            professionalId: values.professionalId || `CH-${format(new Date(), "yyyyMM")}-${Math.random().toString(36).substring(2, 6).toUpperCase()}` 
+        };
         if (isEditMode) await updateDoc(doc(db, "coaches", coach.id), data);
         else await addDoc(collection(db, "coaches"), { ...data, createdAt: new Date() });
         toast({ title: "Enregistré avec succès !" }); router.push("/dashboard/coaches");
@@ -220,7 +228,7 @@ export function AddCoachForm({ coach }: { coach?: any }) {
                   
                   <div className="grid grid-cols-2 gap-3">
                       {!isCameraActive ? (
-                          <Button type="button" variant="outline" onClick={getCamera} className="h-12 font-black uppercase tracking-widest text-[10px]" size="sm"><Camera className="mr-2 h-4 w-4 text-primary"/>Démarrer Caméra</Button>
+                          <Button type="button" variant="outline" onClick={getCamera} className="h-12 font-black uppercase tracking-widest text-[10px] bg-background border-border" size="sm"><Camera className="mr-2 h-4 w-4 text-primary"/>Démarrer Caméra</Button>
                       ) : (
                           <Button type="button" variant="outline" onClick={async () => {
                                if (videoRef.current && canvasRef.current) {
@@ -233,27 +241,27 @@ export function AddCoachForm({ coach }: { coach?: any }) {
                                         stopCamera();
                                     }
                                 }
-                          }} className="h-12 font-black uppercase tracking-widest text-[10px] bg-primary text-white border-none" size="sm"><Camera className="mr-2 h-4 w-4"/>Prendre Photo</Button>
+                          }} className="h-12 font-black uppercase tracking-widest text-[10px] bg-primary text-primary-foreground border-none" size="sm"><Camera className="mr-2 h-4 w-4"/>Prendre Photo</Button>
                       )}
-                      <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-12 font-black uppercase tracking-widest text-[10px]" size="sm"><Upload className="mr-2 h-4 w-4 text-primary"/>Importer</Button>
+                      <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-12 font-black uppercase tracking-widest text-[10px] bg-background border-border" size="sm"><Upload className="mr-2 h-4 w-4 text-primary"/>Importer</Button>
                       <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={async (e) => {
                           const f = e.target.files?.[0]; if (f) {
                               const reader = new FileReader(); reader.onload = async (ev) => { form.setValue('photoUrl', await compressImage(ev.target?.result as string)); stopCamera(); };
                               reader.readAsDataURL(f);
                           }
                       }} />
-                      {form.watch('photoUrl') && <Button type="button" variant="secondary" onClick={() => { form.setValue('photoUrl', ''); getCamera(); }} className="h-12 col-span-2 font-black uppercase tracking-widest text-[10px]" size="sm"><RefreshCcw className="mr-2 h-4 w-4" />Nouvelle Capture</Button>}
+                      {form.watch('photoUrl') && <Button type="button" variant="secondary" onClick={() => { form.setValue('photoUrl', ''); getCamera(); }} className="h-12 col-span-2 font-black uppercase tracking-widest text-[10px] bg-background border-border" size="sm"><RefreshCcw className="mr-2 h-4 w-4" />Nouvelle Capture</Button>}
                   </div>
               </div>
 
               <div className="space-y-6">
-                  <h3 className="text-lg font-black flex items-center gap-3 uppercase tracking-tighter text-primary"><Fingerprint className="h-6 w-6" />Infos Club</h3>
+                  <h3 className="text-lg font-black flex items-center gap-3 uppercase tracking-tighter text-primary"><Fingerprint className="h-6 w-6" />Infos Professionnelles</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                       <FormField control={form.control} name="category" render={({ field }) => (
                         <FormItem>
                             <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Catégorie</FormLabel>
                             <Select onValueChange={field.onChange} value={field.value || ''}>
-                                <FormControl><SelectTrigger className="rounded-lg"><SelectValue placeholder="Sélectionner..." /></SelectTrigger></FormControl>
+                                <FormControl><SelectTrigger className="rounded-lg bg-background border-border"><SelectValue placeholder="Sélectionner..." /></SelectTrigger></FormControl>
                                 <SelectContent>{playerCategories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}</SelectContent>
                             </Select>
                         </FormItem>
@@ -262,7 +270,7 @@ export function AddCoachForm({ coach }: { coach?: any }) {
                         <FormItem>
                             <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Statut</FormLabel>
                             <Select onValueChange={field.onChange} value={field.value || ''}>
-                                <FormControl><SelectTrigger className="rounded-lg"><SelectValue /></SelectTrigger></FormControl>
+                                <FormControl><SelectTrigger className="rounded-lg bg-background border-border"><SelectValue /></SelectTrigger></FormControl>
                                 <SelectContent>{coachStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                             </Select>
                         </FormItem>
@@ -273,7 +281,7 @@ export function AddCoachForm({ coach }: { coach?: any }) {
                         <FormItem>
                             <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Spécialité</FormLabel>
                             <Select onValueChange={field.onChange} value={field.value || ''}>
-                                <FormControl><SelectTrigger className="rounded-lg"><SelectValue placeholder="Choisir..." /></SelectTrigger></FormControl>
+                                <FormControl><SelectTrigger className="rounded-lg bg-background border-border"><SelectValue placeholder="Choisir..." /></SelectTrigger></FormControl>
                                 <SelectContent>{coachSpecialties.map(spec => <SelectItem key={spec} value={spec}>{spec}</SelectItem>)}</SelectContent>
                             </Select>
                         </FormItem>
@@ -281,13 +289,13 @@ export function AddCoachForm({ coach }: { coach?: any }) {
                       <FormField control={form.control} name="professionalId" render={({ field }) => (
                         <FormItem>
                             <FormLabel className="font-bold text-xs uppercase text-muted-foreground">ID Unique</FormLabel>
-                            <FormControl><Input {...field} readOnly disabled className="cursor-not-allowed opacity-70 font-mono text-xs" /></FormControl>
+                            <FormControl><Input {...field} readOnly disabled className="cursor-not-allowed opacity-70 font-mono text-xs bg-background border-border" /></FormControl>
                         </FormItem>
                       )} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                      <FormField control={form.control} name="entryDate" render={({ field }) => <DateField label="Entrée" field={field} />} />
-                      <FormField control={form.control} name="exitDate" render={({ field }) => <DateField label="Sortie" field={field} />} />
+                      <FormField control={form.control} name="entryDate" render={({ field }) => <DateField label="Entrée au club" field={field} />} />
+                      <FormField control={form.control} name="exitDate" render={({ field }) => <DateField label="Fin de mission" field={field} />} />
                   </div>
               </div>
           </div>
@@ -296,39 +304,39 @@ export function AddCoachForm({ coach }: { coach?: any }) {
               <div className="space-y-6">
                   <h3 className="text-lg font-black uppercase tracking-tighter flex items-center gap-3 text-primary"><User className="h-6 w-6" />État Civil & Contact</h3>
                   <FormField control={form.control} name="name" render={({ field }) => (
-                    <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Nom complet</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Nom complet</FormLabel><FormControl><Input {...field} className="bg-background border-border" /></FormControl><FormMessage /></FormItem>
                   )} />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                       <FormField control={form.control} name="nationality" render={({ field }) => (
                           <FormItem>
                               <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Nationalité</FormLabel>
                               <Select onValueChange={field.onChange} value={field.value || ''}>
-                                  <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                                  <FormControl><SelectTrigger className="bg-background border-border"><SelectValue /></SelectTrigger></FormControl>
                                   <SelectContent><ScrollArea className="h-80">{nationalities.map(nat => <SelectItem key={nat} value={nat}>{nat}</SelectItem>)}</ScrollArea></SelectContent>
                               </Select>
                           </FormItem>
                       )} />
                       <FormField control={form.control} name="cin" render={({ field }) => (
-                          <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">CIN / ID</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>
+                          <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">CIN / ID Personnel</FormLabel><FormControl><Input {...field} className="bg-background border-border" /></FormControl></FormItem>
                       )} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                       <FormField control={form.control} name="email" render={({ field }) => (
-                        <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Email</FormLabel><FormControl><Input type="email" {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Email</FormLabel><FormControl><Input type="email" {...field} className="bg-background border-border" /></FormControl><FormMessage /></FormItem>
                       )} />
                       <FormField control={form.control} name="phone" render={({ field }) => (
-                        <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Téléphone</FormLabel><FormControl><Input type="tel" {...field} /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Téléphone</FormLabel><FormControl><Input type="tel" {...field} className="bg-background border-border" /></FormControl><FormMessage /></FormItem>
                       )} />
                   </div>
                   <FormField control={form.control} name="address" render={({ field }) => (
-                    <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Adresse</FormLabel><FormControl><Textarea {...field} className="min-h-[80px]" /></FormControl></FormItem>
+                    <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Adresse Résidentielle</FormLabel><FormControl><Textarea {...field} className="min-h-[80px] bg-background border-border" /></FormControl></FormItem>
                   )} />
               </div>
 
               <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                      <h3 className="text-lg font-black uppercase tracking-tighter flex items-center gap-3 text-foreground"><FileText className="h-6 w-6 text-primary" />Documents</h3>
-                      <Button type="button" variant="outline" size="sm" onClick={() => append({ name: "", url: "", validityDate: "" })} className="h-9 font-black uppercase tracking-widest text-[9px]"><PlusCircle className="h-4 w-4 mr-2 text-primary" />Ajouter</Button>
+                      <h3 className="text-lg font-black uppercase tracking-tighter flex items-center gap-3 text-foreground"><FileText className="h-6 w-6 text-primary" />Portefeuille Documents</h3>
+                      <Button type="button" variant="outline" size="sm" onClick={() => append({ name: "", url: "", validityDate: "" })} className="h-9 font-black uppercase tracking-widest text-[9px] bg-background border-border"><PlusCircle className="h-4 w-4 mr-2 text-primary" />Ajouter</Button>
                   </div>
                   <div className="space-y-3">
                     {fields.map((field, index) => (
@@ -338,7 +346,7 @@ export function AddCoachForm({ coach }: { coach?: any }) {
               </div>
 
               <Button type="submit" disabled={loading} className="w-full !mt-12 font-black uppercase h-16 shadow-2xl transition-all text-lg tracking-[0.2em] bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl">
-              {loading ? <Loader2 className="mr-3 h-6 w-6 animate-spin" /> : isEditMode ? "Enregistrer" : "Ajouter Membre"}
+              {loading ? <Loader2 className="mr-3 h-6 w-6 animate-spin" /> : isEditMode ? "Enregistrer les modifications" : "Ajouter Membre au Staff"}
               </Button>
           </div>
         </form>
@@ -354,13 +362,13 @@ function DocumentPickerItem({ index, remove, form }: { index: number, remove: an
 
     return (
         <div className="p-3 border-2 rounded-2xl bg-muted/5 border-border/50 space-y-3 relative group shadow-sm">
-            <Button type="button" variant="ghost" size="icon" className="absolute -top-2 -right-2 h-7 w-7 rounded-full bg-card shadow-md border text-destructive z-10" onClick={() => remove(index)}><Trash2 className="h-3.5 w-3.5" /></Button>
+            <Button type="button" variant="ghost" size="icon" className="absolute -top-2 -right-2 h-7 w-7 rounded-full bg-card shadow-md border border-border text-destructive z-10" onClick={() => remove(index)}><Trash2 className="h-3.5 w-3.5" /></Button>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <FormField control={form.control} name={`documents.${index}.name`} render={({ field }) => (
                     <FormItem>
                         <FormLabel className="font-bold text-[10px] uppercase text-muted-foreground">Désignation</FormLabel>
                         <Select onValueChange={field.onChange} value={field.value || ''}>
-                            <FormControl><SelectTrigger className="h-9 text-[10px] font-bold"><SelectValue placeholder="Choisir..." /></SelectTrigger></FormControl>
+                            <FormControl><SelectTrigger className="h-9 text-[10px] font-bold bg-background border-border"><SelectValue placeholder="Choisir..." /></SelectTrigger></FormControl>
                             <SelectContent>{coachDocumentTypes.map(type => <SelectItem key={type} value={type}>{type}</SelectItem>)}</SelectContent>
                         </Select>
                     </FormItem>
@@ -368,12 +376,12 @@ function DocumentPickerItem({ index, remove, form }: { index: number, remove: an
                 <FormField control={form.control} name={`documents.${index}.validityDate`} render={({ field }) => <DateField label="Expiration" field={field} />} />
             </div>
             <div className="flex gap-2">
-                <Button type="button" variant="outline" className={cn("flex-1 h-9 font-black uppercase tracking-widest text-[10px]", url ? "border-green-500 text-green-600 bg-green-50" : "border-dashed")} onClick={() => fileRef.current?.click()} disabled={loading}>
+                <Button type="button" variant="outline" className={cn("flex-1 h-9 font-black uppercase tracking-widest text-[10px]", url ? "border-green-500 text-green-600 bg-green-50" : "bg-background border-border border-dashed")} onClick={() => fileRef.current?.click()} disabled={loading}>
                     {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : url ? <><ShieldCheck className="mr-2 h-3.5 w-3.5" />Chargé</> : <><Upload className="mr-2 h-3.5 w-3.5 text-primary" />Choisir fichier</>}
                 </Button>
                 {url && (
-                    <Dialog><DialogTrigger asChild><Button type="button" variant="secondary" size="icon" className="h-9 w-9" title="Voir"><Eye className="h-4 w-4" /></Button></DialogTrigger>
-                    <DialogContent className="max-w-3xl"><DialogHeader><DialogTitle>Aperçu</DialogTitle></DialogHeader><div className="mt-4 flex justify-center bg-muted/10 rounded-xl overflow-hidden border"><img src={url} alt="Document" className="max-w-full h-auto max-h-[70vh] object-contain" /></div></DialogContent></Dialog>
+                    <Dialog><DialogTrigger asChild><Button type="button" variant="secondary" size="icon" className="h-9 w-9 bg-background border-border" title="Voir"><Eye className="h-4 w-4" /></Button></DialogTrigger>
+                    <DialogContent className="max-w-3xl"><DialogHeader><DialogTitle>Aperçu Document</DialogTitle></DialogHeader><div className="mt-4 flex justify-center bg-muted/10 rounded-xl overflow-hidden border border-border"><img src={url} alt="Document" className="max-w-full h-auto max-h-[70vh] object-contain" /></div></DialogContent></Dialog>
                 )}
                 <input type="file" ref={fileRef} className="hidden" accept="image/*" onChange={async (e) => {
                     const f = e.target.files?.[0]; if (f) {
