@@ -32,7 +32,8 @@ import {
     Activity,
     History,
     CheckCircle2,
-    MessageSquare
+    MessageSquare,
+    LogOut
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { db, auth } from "@/lib/firebase";
@@ -91,6 +92,7 @@ const formSchema = z.object({
   number: z.coerce.string().optional(),
   licenseNumber: z.string().optional().or(z.literal('')),
   registrationDate: z.string().optional().or(z.literal('')),
+  exitDate: z.string().optional().or(z.literal('')),
   status: z.enum(playerStatuses).default("Actif"),
   previousClubs: z.string().optional().or(z.literal('')),
   
@@ -238,7 +240,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
         name: "", firstName: "", photoUrl: "", gender: "Masculin" as const, birthDate: "",
         birthPlace: "", nationality: "Marocaine", cin: "", address: "", city: "", email: "", phone: "",
         category: "", positionMain: "", positionSecondary: "", preferredFoot: "Droit" as const,
-        number: "", licenseNumber: "", registrationDate: format(new Date(), "yyyy-MM-dd"),
+        number: "", licenseNumber: "", registrationDate: format(new Date(), "yyyy-MM-dd"), exitDate: "",
         status: "Actif" as const, previousClubs: "", bloodGroup: "Inconnu" as const, heightCm: "", weightKg: "", allergies: "", medicalNotes: "",
         emergencyContact: "", emergencyPhone: "", professionalId: "", lastRegistrationRef: ""
     };
@@ -481,6 +483,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                           <FormField control={form.control} name="licenseNumber" render={({ field }) => (<FormItem><FormLabel className="text-[9px] md:text-[10px] font-black uppercase text-muted-foreground">N° Licence</FormLabel><FormControl><Input {...field} className="h-10 text-xs bg-background border-border" /></FormControl></FormItem>)} />
                           <FormField control={form.control} name="registrationDate" render={({ field }) => <DateField label="Date inscription" field={field} />} />
+                          <FormField control={form.control} name="exitDate" render={({ field }) => <DateField label="Date de sortie" field={field} />} />
                           <div className="sm:col-span-3">
                               <FormField control={form.control} name="previousClubs" render={({ field }) => (<FormItem><FormLabel className="text-[9px] md:text-[10px] font-black uppercase text-muted-foreground">Clubs Précédents</FormLabel><FormControl><Textarea {...field} className="min-h-[60px] bg-background border-border" /></FormControl></FormItem>)} />
                           </div>

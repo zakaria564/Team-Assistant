@@ -41,7 +41,9 @@ import {
     History,
     Edit,
     CreditCard,
-    Wallet
+    Wallet,
+    LogIn,
+    LogOut
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -274,7 +276,8 @@ export default function PlayerDetailPage(props: PageProps) {
                         <DetailItem icon={Star} label="Poste Principal" value={player.positionMain} />
                         <DetailItem icon={Shirt} label="Poste Secondaire" value={player.positionSecondary || '--'} />
                         <DetailItem icon={FileText} label="N° Licence" value={player.licenseNumber} />
-                        <DetailItem icon={CalendarIcon} label="Inscription" value={formatAppDate(player.registrationDate)} />
+                        <DetailItem icon={LogIn} label="Date d'entrée" value={formatAppDate(player.registrationDate)} />
+                        <DetailItem icon={LogOut} label="Date de sortie" value={player.exitDate ? formatAppDate(player.exitDate) : 'En poste'} variant={player.exitDate ? 'default' : 'info'} />
                         <DetailItem icon={Activity} label="Pied Préféré" value={player.preferredFoot} />
                         <DetailItem icon={ShieldCheck} label="Réf. Dossier" value={player.lastRegistrationRef} variant="info" />
                         <DetailItem icon={Fingerprint} label="ID Unique" value={player.professionalId} variant="info" />
