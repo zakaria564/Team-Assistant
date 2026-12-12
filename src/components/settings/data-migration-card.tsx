@@ -20,191 +20,76 @@ export function DataMigrationCard() {
         if (!user) return;
         setStatus('scanning');
         try {
-            // 1. Audit des Joueurs (Numérotation)
             const qPlayers = query(collection(db, "players"), where("userId", "==", user.uid));
             const snapPlayers = await getDocs(qPlayers);
             const players = snapPlayers.docs.map(d => d.data());
             const toFix = players.filter(p => !p.professionalId || p.professionalId.startsWith('ID-') || !p.lastRegistrationRef).length;
-            
-            // 2. Audit des Tuteurs (Visibilité)
             const guardianIds = Array.from(new Set(snapPlayers.docs.map(d => d.data().guardianId).filter(Boolean)));
             let orphanedGuardians = 0;
-            
             for (const gid of guardianIds as string[]) {
                 try {
                     const gSnap = await getDocs(query(collection(db, "guardians"), where("__name__", "==", gid)));
                     if (gSnap.empty) orphanedGuardians++;
-                } catch (e) {
-                    // Si erreur de permission, c'est qu'il manque le userId sur le document
-                    orphanedGuardians++;
-                }
+                } catch (e) { orphanedGuardians++; }
             }
-
-            setReport({
-                total: players.length,
-                toFix: toFix,
-                fixed: 0,
-                errors: 0,
-                orphanedGuardians: orphanedGuardians
-            });
+            setReport({ total: players.length, toFix: toFix, fixed: 0, errors: 0, orphanedGuardians: orphanedGuardians });
             setStatus('idle');
-        } catch (e) {
-            console.error(e);
-            toast({ variant: "destructive", title: "Audit de base échoué" });
-            setStatus('idle');
-        }
+        } catch (e) { setStatus('idle'); }
     };
 
-    useEffect(() => {
-        checkStatus();
-    }, [user]);
+    useEffect(() => { checkStatus(); }, [user]);
 
     const runMigration = async () => {
         if (!user) return;
         setStatus('migrating');
         const currentYear = new Date().getFullYear().toString();
-        let fixedCount = 0;
-
         try {
             const q = query(collection(db, "players"), where("userId", "==", user.uid));
             const snap = await getDocs(q);
-            
-            // Étape 1 : Récupérer et corriger les tuteurs (Priorité visibilité)
             const guardianIds = Array.from(new Set(snap.docs.map(d => d.data().guardianId).filter(Boolean)));
             for (const gid of guardianIds as string[]) {
-                try {
-                    // On force la ré-écriture du userId sur le document tuteur s'il est lié à un joueur actif
-                    // Même si on ne peut pas le lire, on tente un set avec merge pour injecter le userId
-                    const gRef = doc(db, "guardians", gid);
-                    await setDoc(gRef, { userId: user.uid, updatedAt: serverTimestamp() }, { merge: true });
-                } catch (e) {
-                    console.error("Guardian recovery failed for", gid, e);
-                }
+                try { await setDoc(doc(db, "guardians", gid), { userId: user.uid, updatedAt: serverTimestamp() }, { merge: true }); } catch (e) {}
             }
-
-            // Étape 2 : Numérotation séquentielle des joueurs
-            const playersToFix = snap.docs.filter(d => 
-                !d.data().professionalId || d.data().professionalId.startsWith('ID-') || !d.data().lastRegistrationRef
-            );
-
+            const playersToFix = snap.docs.filter(d => !d.data().professionalId || d.data().professionalId.startsWith('ID-') || !d.data().lastRegistrationRef);
             for (const playerDoc of playersToFix) {
                 try {
                     await runTransaction(db, async (transaction) => {
                         const countersRef = doc(db, "clubs", user.uid, "internal", "counters");
                         const countersSnap = await transaction.get(countersRef);
-                        
-                        let playerSeq = 1;
-                        let regSeq = 1;
-                        
-                        if (countersSnap.exists()) {
-                            const data = countersSnap.data();
-                            playerSeq = (data.playerCount || 0) + 1;
-                            regSeq = (data.regCount || 0) + 1;
-                        }
-                        
-                        transaction.set(countersRef, { 
-                            playerCount: playerSeq, 
-                            regCount: regSeq,
-                            lastUpdated: serverTimestamp() 
-                        }, { merge: true });
-
-                        const profId = `JOU-${playerSeq.toString().padStart(4, '0')}`;
-                        const regRef = `INS-${currentYear}-${regSeq.toString().padStart(4, '0')}`;
-
-                        transaction.update(playerDoc.ref, {
-                            professionalId: profId,
-                            lastRegistrationRef: regRef,
-                            updatedAt: serverTimestamp()
-                        });
+                        let playerSeq = 1; let regSeq = 1;
+                        if (countersSnap.exists()) { const d = countersSnap.data(); playerSeq = (d.playerCount || 0) + 1; regSeq = (d.regCount || 0) + 1; }
+                        transaction.set(countersRef, { playerCount: playerSeq, regCount: regSeq, lastUpdated: serverTimestamp() }, { merge: true });
+                        transaction.update(playerDoc.ref, { professionalId: `JOU-${playerSeq.toString().padStart(4, '0')}`, lastRegistrationRef: `INS-${currentYear}-${regSeq.toString().padStart(4, '0')}`, updatedAt: serverTimestamp() });
                     });
-                    fixedCount++;
-                } catch (e) {
-                    console.error(e);
-                }
+                } catch (e) {}
             }
-
-            toast({ title: "Base de données synchronisée", description: "La visibilité et la numérotation ont été rétablies." });
-            await checkStatus();
-        } catch (e) {
-            console.error("Global migration error:", e);
-            setStatus('idle');
-        }
+            toast({ title: "Base synchronisée" }); await checkStatus();
+        } catch (e) { setStatus('idle'); }
     };
 
     return (
-        <Card className="border-none shadow-xl bg-[#111C2E] rounded-[40px] overflow-hidden">
-            <CardHeader className="p-8 border-b border-white/5">
+        <Card className="border-none shadow-2xl bg-card rounded-3xl md:rounded-[40px] overflow-hidden">
+            <CardHeader className="p-6 md:p-8 border-b border-border">
                 <div className="flex items-center gap-4">
-                    <div className="h-12 w-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500">
-                        <Database className="h-6 w-6" />
-                    </div>
-                    <div>
-                        <CardTitle className="text-white uppercase italic tracking-tighter">Maintenance & Visibilité</CardTitle>
-                        <CardDescription className="text-slate-500 font-bold uppercase text-[10px] tracking-widest mt-2">
-                            Restauration de l'accès aux familles et numérotation JOU-XXXX.
-                        </CardDescription>
-                    </div>
+                    <div className="h-10 w-10 md:h-12 md:w-12 rounded-xl md:rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500"><Database className="h-5 w-5 md:h-6 md:w-6" /></div>
+                    <div><CardTitle className="text-base md:text-lg font-black uppercase italic tracking-tighter leading-none">Maintenance Base</CardTitle><CardDescription className="text-[8px] md:text-[10px] font-bold uppercase tracking-widest text-slate-500 mt-1 md:mt-2">Restauration des accès et numérotation séquentielle.</CardDescription></div>
                 </div>
             </CardHeader>
-            <CardContent className="p-8 space-y-8">
+            <CardContent className="p-6 md:p-8 space-y-6 md:space-y-8">
                 {status === 'scanning' ? (
-                    <div className="py-10 flex flex-col items-center gap-4">
-                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                        <p className="text-[10px] font-black uppercase text-slate-500">Audit de l'intégrité séquentielle...</p>
-                    </div>
+                    <div className="py-10 flex flex-col items-center gap-4"><Loader2 className="h-8 w-8 animate-spin text-primary" /><p className="text-[10px] font-black uppercase text-slate-500">Audit d'intégrité...</p></div>
                 ) : (
-                    <div className="space-y-8">
+                    <div className="space-y-6 md:space-y-8">
                         {report && (
-                            <div className="grid grid-cols-3 gap-4">
-                                <div className="p-4 bg-[#0B1220] rounded-2xl border border-white/5">
-                                    <p className="text-[8px] font-black text-slate-500 uppercase mb-1">Effectif Total</p>
-                                    <p className="text-xl font-black text-white italic">{report.total}</p>
-                                </div>
-                                <div className="p-4 bg-[#0B1220] rounded-2xl border border-white/5">
-                                    <p className="text-[8px] font-black text-slate-500 uppercase mb-1">Non-Conformes</p>
-                                    <p className={cn("text-xl font-black italic", report.toFix > 0 ? "text-amber-500" : "text-emerald-500")}>
-                                        {report.toFix}
-                                    </p>
-                                </div>
-                                <div className="p-4 bg-[#0B1220] rounded-2xl border border-white/5">
-                                    <p className="text-[8px] font-black text-slate-500 uppercase mb-1">Invisibles (Audit)</p>
-                                    <p className={cn("text-xl font-black italic", report.orphanedGuardians > 0 ? "text-red-500" : "text-emerald-500")}>
-                                        {report.orphanedGuardians}
-                                    </p>
-                                </div>
+                            <div className="grid grid-cols-3 gap-3 md:gap-4">
+                                <div className="p-3 md:p-4 bg-muted/30 rounded-xl md:rounded-2xl border border-border"><p className="text-[7px] md:text-[8px] font-black text-slate-500 uppercase mb-1">Effectif</p><p className="text-sm md:text-xl font-black text-foreground italic">{report.total}</p></div>
+                                <div className="p-3 md:p-4 bg-muted/30 rounded-xl md:rounded-2xl border border-border"><p className="text-[7px] md:text-[8px] font-black text-slate-500 uppercase mb-1">Anomalies</p><p className={cn("text-sm md:text-xl font-black italic", report.toFix > 0 ? "text-amber-500" : "text-emerald-500")}>{report.toFix}</p></div>
+                                <div className="p-3 md:p-4 bg-muted/30 rounded-xl md:rounded-2xl border border-border"><p className="text-[7px] md:text-[8px] font-black text-slate-500 uppercase mb-1">Invisibles</p><p className={cn("text-sm md:text-xl font-black italic", report.orphanedGuardians > 0 ? "text-red-500" : "text-emerald-500")}>{report.orphanedGuardians}</p></div>
                             </div>
                         )}
-
-                        <div className="p-6 bg-amber-500/5 border-2 border-dashed border-amber-500/20 rounded-[32px] space-y-6">
-                            <div className="flex items-start gap-4">
-                                <AlertTriangle className="h-6 w-6 text-amber-500 shrink-0" />
-                                <div className="space-y-1">
-                                    <h4 className="text-sm font-black text-white uppercase italic">Outil de synchronisation forcée</h4>
-                                    <p className="text-[10px] font-medium text-slate-400 leading-relaxed">
-                                        Si vous ne trouvez pas Monsieur **Zakaria Boukhari** ou une autre famille dans vos listes, cliquez sur le bouton ci-dessous. 
-                                        Le système va forcer la ré-attribution des dossiers à votre club.
-                                    </p>
-                                </div>
-                            </div>
-                            
-                            <Button 
-                                onClick={runMigration} 
-                                disabled={status === 'migrating'}
-                                className="w-full h-16 bg-primary hover:bg-[#A7E635] text-[#0B1220] font-black uppercase text-[12px] tracking-widest rounded-2xl shadow-2xl shadow-primary/20"
-                            >
-                                {status === 'migrating' ? (
-                                    <><Loader2 className="h-6 w-6 animate-spin mr-3" /> RÉPARATION EN COURS...</>
-                                ) : (
-                                    <><RefreshCcw className="h-6 w-6 mr-3" /> RÉPARER LA VISIBILITÉ & NUMÉROTATION</>
-                                )}
-                            </Button>
-                        </div>
-
-                        <div className="p-4 bg-white/5 rounded-2xl flex items-center gap-3">
-                            <Info className="h-4 w-4 text-primary" />
-                            <p className="text-[8px] font-bold text-slate-500 uppercase leading-none">
-                                Note : Cette opération est sûre et ne crée aucun doublon. Elle restaure simplement vos droits d'accès.
-                            </p>
+                        <div className="p-5 md:p-8 bg-amber-500/5 border-2 border-dashed border-amber-500/20 rounded-2xl md:rounded-[32px] space-y-6">
+                            <div className="flex items-start gap-3 md:gap-4"><AlertTriangle className="h-5 w-5 md:h-6 md:w-6 text-amber-500 shrink-0" /><div className="space-y-1"><h4 className="text-xs md:text-sm font-black text-foreground uppercase italic leading-none">Outil de Synchronisation</h4><p className="text-[8px] md:text-[10px] font-medium text-slate-500 leading-relaxed">Restauration forcée de la visibilité des dossiers familiaux.</p></div></div>
+                            <Button onClick={runMigration} disabled={status === 'migrating'} className="w-full h-12 md:h-16 bg-primary hover:bg-[#A7E635] text-primary-foreground font-black uppercase text-[10px] md:text-xs tracking-widest rounded-xl md:rounded-2xl shadow-xl">{status === 'migrating' ? (<><Loader2 className="h-5 w-5 animate-spin mr-3" /> RÉPARATION...</>) : (<><RefreshCcw className="h-5 w-5 md:h-6 md:w-6 mr-2 md:mr-3" /> RESTAURER LA VISIBILITÉ</>)}</Button>
                         </div>
                     </div>
                 )}

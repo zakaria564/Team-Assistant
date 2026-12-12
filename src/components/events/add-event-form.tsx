@@ -103,11 +103,11 @@ const DateField = ({ label, field, disabled = false }: { label: string, field: a
                             value={inputValue} 
                             onChange={handleInputChange}
                             disabled={disabled}
-                            className="flex-1 h-11 bg-[#0B1220] border-white/5 text-white font-bold tracking-widest text-sm" 
+                            className="flex-1 h-11 bg-background border-border text-foreground font-bold tracking-widest text-sm" 
                         />
                     </FormControl>
                     <PopoverTrigger asChild>
-                        <Button type="button" variant="outline" size="icon" disabled={disabled} className="shrink-0 h-11 w-11 bg-[#0B1220] border-white/5 group hover:border-primary/50 transition-all">
+                        <Button type="button" variant="outline" size="icon" disabled={disabled} className="shrink-0 h-11 w-11 bg-background border-border group hover:border-primary transition-all">
                             <CalendarIcon className="h-4 w-4 text-slate-500 group-hover:text-primary transition-colors" />
                         </Button>
                     </PopoverTrigger>
@@ -141,7 +141,6 @@ export function AddEventForm({ event }: { event?: any }) {
     const [opponents, setOpponents] = useState<string[]>([]);
     const [clubName, setClubName] = useState("Votre Club");
     
-    // Attendance State
     const [players, setPlayers] = useState<any[]>([]);
     const [attendance, setAttendance] = useState<Record<string, string>>({});
     const [existingAttendanceIds, setExistingAttendanceIds] = useState<Record<string, string>>({});
@@ -212,51 +211,31 @@ export function AddEventForm({ event }: { event?: any }) {
             });
             setAttendance(prev => ({ ...prev, ...map }));
             setExistingAttendanceIds(idMap);
-        } catch (e) {
-            console.error(e);
-        }
+        } catch (e) { console.error(e); }
     };
 
     useEffect(() => {
-        if (!watchCategory || !user) {
-            setPlayers([]);
-            return;
-        }
-        
+        if (!watchCategory || !user) { setPlayers([]); return; }
         const fetchPlayers = async () => {
             setLoadingPlayers(true);
             try {
-                const q = query(
-                    collection(db, "players"),
-                    where("userId", "==", user.uid),
-                    where("category", "==", watchCategory),
-                    where("status", "==", "Actif")
-                );
+                const q = query(collection(db, "players"), where("userId", "==", user.uid), where("category", "==", watchCategory), where("status", "==", "Actif"));
                 const snap = await getDocs(q);
                 const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 setPlayers(data.sort((a,b) => a.name.localeCompare(b.name)));
-                
                 if (!isEditMode) {
                     const newMap: Record<string, string> = {};
                     data.forEach(p => newMap[p.id] = "NR");
                     setAttendance(newMap);
                 }
-            } catch (e) {
-                console.error(e);
-            } finally {
-                setLoadingPlayers(false);
-            }
+            } catch (e) { console.error(e); } finally { setLoadingPlayers(false); }
         };
         fetchPlayers();
     }, [watchCategory, user, isEditMode]);
 
     const handleStatusChange = (playerId: string, status: string) => {
         if (existingAttendanceIds[playerId]) {
-            toast({ 
-                variant: "destructive", 
-                title: "Enregistrement Scellé", 
-                description: "Une présence enregistrée ne peut plus être modifiée." 
-            });
+            toast({ variant: "destructive", title: "Enregistrement Scellé", description: "Ce record est déjà archivé." });
             return;
         }
         setAttendance(prev => ({ ...prev, [playerId]: status }));
@@ -265,23 +244,13 @@ export function AddEventForm({ event }: { event?: any }) {
     const handleBulkStatusChange = (status: string) => {
         const newMap = { ...attendance };
         let count = 0;
-        players.forEach(p => {
-            if (!existingAttendanceIds[p.id]) {
-                newMap[p.id] = status;
-                count++;
-            }
-        });
-        if (count === 0) {
-            toast({ variant: "destructive", title: "Action impossible", description: "Tous les records de cet effectif sont déjà définitifs." });
-            return;
-        }
+        players.forEach(p => { if (!existingAttendanceIds[p.id]) { newMap[p.id] = status; count++; } });
+        if (count === 0) return;
         setAttendance(newMap);
-        toast({ title: `Action groupée appliquée à ${count} nouveaux records.` });
+        toast({ title: `Action appliquée à ${count} records.` });
     };
 
-    const filteredPlayers = players.filter(p => 
-        `${p.firstName} ${p.name}`.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    const filteredPlayers = players.filter(p => `${p.firstName} ${p.name}`.toLowerCase().includes(searchQuery.toLowerCase()));
 
     const onSubmit = async (values: z.infer<typeof formSchema>) => {
         if (!user) return;
@@ -295,20 +264,10 @@ export function AddEventForm({ event }: { event?: any }) {
             const eventRef = isEditMode ? doc(db, "events", event.id) : doc(collection(db, "events"));
             
             const eventData: any = { 
-                userId: user.uid, 
-                type: values.type, 
-                date: combinedDate, 
-                category: values.category, 
-                status: values.status, 
-                location: values.location || null,
-                updatedAt: serverTimestamp()
+                userId: user.uid, type: values.type, date: combinedDate, category: values.category, status: values.status, location: values.location || null, updatedAt: serverTimestamp()
             };
-
             if (!isEditMode) eventData.createdAt = serverTimestamp();
-            if (isMatch) { 
-                eventData.teamHome = values.teamHome || null; 
-                eventData.teamAway = values.teamAway || null; 
-            }
+            if (isMatch) { eventData.teamHome = values.teamHome || null; eventData.teamAway = values.teamAway || null; }
 
             batch.set(eventRef, eventData, { merge: true });
 
@@ -317,27 +276,14 @@ export function AddEventForm({ event }: { event?: any }) {
                 if (!existingAttendanceIds[p.id]) {
                     const recRef = doc(collection(db, "attendanceRecords"));
                     batch.set(recRef, {
-                        eventId: eventRef.id,
-                        playerId: p.id,
-                        userId: user.uid,
-                        status,
-                        date: combinedDate,
-                        category: values.category,
-                        type: values.type,
-                        gender: p.gender || (values.category.includes('F') ? 'Féminin' : 'Masculin'),
-                        createdAt: serverTimestamp()
+                        eventId: eventRef.id, playerId: p.id, userId: user.uid, status, date: combinedDate, category: values.category, type: values.type, gender: p.gender || (values.category.includes('F') ? 'Féminin' : 'Masculin'), createdAt: serverTimestamp()
                     });
                 }
             });
-
             await batch.commit();
-            
-            toast({ title: isEditMode ? "Événement mis à jour" : "Événement créé", description: "Les nouvelles présences ont été verrouillées." }); 
+            toast({ title: isEditMode ? "Mise à jour effectuée" : "Événement créé", description: "Registre d'assiduité synchronisé." }); 
             router.push("/dashboard/events"); 
-        } catch (error) { 
-            console.error(error);
-            toast({ variant: "destructive", title: "Erreur technique" }); 
-        } finally { setLoading(false); }
+        } catch (error) { console.error(error); toast({ variant: "destructive", title: "Erreur technique" }); } finally { setLoading(false); }
     }
     
     return (
@@ -345,9 +291,9 @@ export function AddEventForm({ event }: { event?: any }) {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-10 max-w-5xl mx-auto">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
                     <div className="space-y-6">
-                        <div className="bg-[#111C2E] p-8 rounded-[32px] border border-white/5 space-y-6 shadow-xl">
+                        <div className="bg-card p-6 md:p-8 rounded-3xl md:rounded-[40px] border border-border space-y-6 shadow-xl">
                             <h3 className="font-black text-primary uppercase text-[10px] tracking-widest flex items-center gap-3 italic">
-                                <CalendarIcon className="h-4 w-4" /> Informations Générales
+                                <CalendarIcon className="h-4 w-4" /> Détails Séance
                             </h3>
                             
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -355,14 +301,8 @@ export function AddEventForm({ event }: { event?: any }) {
                                     <FormItem>
                                         <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Nature</FormLabel>
                                         <Select onValueChange={field.onChange} value={field.value}>
-                                            <FormControl>
-                                                <SelectTrigger className="bg-[#0B1220] border-white/5 h-11 text-white font-bold">
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                            </FormControl>
-                                            <SelectContent className="bg-[#111C2E] border-white/10 text-white">
-                                                {eventTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                                            </SelectContent>
+                                            <FormControl><SelectTrigger className="bg-background border-border h-11"><SelectValue /></SelectTrigger></FormControl>
+                                            <SelectContent>{eventTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
                                         </Select>
                                     </FormItem>
                                 )} />
@@ -370,14 +310,8 @@ export function AddEventForm({ event }: { event?: any }) {
                                     <FormItem>
                                         <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Statut</FormLabel>
                                         <Select onValueChange={field.onChange} value={field.value}>
-                                            <FormControl>
-                                                <SelectTrigger className="bg-[#0B1220] border-white/5 h-11 text-white font-bold">
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                            </FormControl>
-                                            <SelectContent className="bg-[#111C2E] border-white/10 text-white">
-                                                {eventStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                                            </SelectContent>
+                                            <FormControl><SelectTrigger className="bg-background border-border h-11"><SelectValue /></SelectTrigger></FormControl>
+                                            <SelectContent>{eventStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                                         </Select>
                                     </FormItem>
                                 )} />
@@ -385,16 +319,10 @@ export function AddEventForm({ event }: { event?: any }) {
 
                             <FormField control={form.control} name="category" render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Catégorie Concernée</FormLabel>
+                                    <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Catégorie</FormLabel>
                                     <Select onValueChange={field.onChange} value={field.value} disabled={isEditMode}>
-                                        <FormControl>
-                                            <SelectTrigger className={cn("bg-[#0B1220] border-white/5 h-11 text-white font-bold", isEditMode && "opacity-50")}>
-                                                <SelectValue placeholder="Sélectionner..." />
-                                            </SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent className="bg-[#111C2E] border-white/10 text-white">
-                                            {PLAYER_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
-                                        </SelectContent>
+                                        <FormControl><SelectTrigger className="bg-background border-border h-11"><SelectValue placeholder="Sélectionner..." /></SelectTrigger></FormControl>
+                                        <SelectContent>{PLAYER_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}</SelectContent>
                                     </Select>
                                     <FormMessage />
                                 </FormItem>
@@ -404,19 +332,19 @@ export function AddEventForm({ event }: { event?: any }) {
                                 <FormField control={form.control} name="date" render={({ field }) => <DateField label="Date" field={field} />} />
                                 <FormField control={form.control} name="time" render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Coup d'envoi</FormLabel>
-                                        <Input type="time" {...field} className="bg-[#0B1220] border-white/5 h-11 text-white font-bold" />
+                                        <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Heure</FormLabel>
+                                        <Input type="time" {...field} className="bg-background border-border h-11 font-bold" />
                                     </FormItem>
                                 )} />
                             </div>
 
                             <FormField control={form.control} name="location" render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Lieu / Stade</FormLabel>
+                                    <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Lieu</FormLabel>
                                     <FormControl>
                                         <div className="relative">
                                             <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
-                                            <Input {...field} placeholder="Ex: Stade Municipal" className="pl-10 bg-[#0B1220] border-white/5 h-11 text-white font-bold" />
+                                            <Input {...field} placeholder="Ex: Stade Municipal" className="pl-10 bg-background border-border h-11" />
                                         </div>
                                     </FormControl>
                                 </FormItem>
@@ -424,24 +352,15 @@ export function AddEventForm({ event }: { event?: any }) {
                         </div>
 
                         {isMatch && (
-                            <div className="p-8 border border-primary/10 rounded-[32px] bg-primary/5 space-y-6 shadow-inner">
-                                <h3 className="font-black text-primary uppercase text-[10px] tracking-widest flex items-center gap-3 italic">
-                                    <Trophy className="h-4 w-4" /> Détails Rencontre
-                                </h3>
+                            <div className="p-6 md:p-8 border border-primary/20 rounded-3xl md:rounded-[40px] bg-primary/5 space-y-6 shadow-inner">
+                                <h3 className="font-black text-primary uppercase text-[10px] tracking-widest flex items-center gap-3 italic"><Trophy className="h-4 w-4" /> Match</h3>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                     <FormField control={form.control} name="teamHome" render={({ field }) => (
                                         <FormItem>
                                             <FormLabel className="font-black text-[10px] uppercase text-slate-500">Domicile</FormLabel>
                                             <Select onValueChange={field.onChange} value={field.value || ''}>
-                                                <FormControl>
-                                                    <SelectTrigger className="bg-[#0B1220] border-white/5 h-11 text-white font-bold">
-                                                        <SelectValue placeholder="Choisir..." />
-                                                    </SelectTrigger>
-                                                </FormControl>
-                                                <SelectContent className="bg-[#111C2E] border-white/10 text-white">
-                                                    <SelectItem value={clubName}>{clubName}</SelectItem>
-                                                    {opponents.filter(opp => opp !== watchAway).map(opp => <SelectItem key={opp} value={opp}>{opp}</SelectItem>)}
-                                                </SelectContent>
+                                                <FormControl><SelectTrigger className="bg-background border-border h-11"><SelectValue placeholder="Choisir..." /></SelectTrigger></FormControl>
+                                                <SelectContent><SelectItem value={clubName}>{clubName}</SelectItem>{opponents.filter(opp => opp !== watchAway).map(opp => <SelectItem key={opp} value={opp}>{opp}</SelectItem>)}</SelectContent>
                                             </Select>
                                         </FormItem>
                                     )} />
@@ -449,15 +368,8 @@ export function AddEventForm({ event }: { event?: any }) {
                                         <FormItem>
                                             <FormLabel className="font-black text-[10px] uppercase text-slate-500">Extérieur</FormLabel>
                                             <Select onValueChange={field.onChange} value={field.value || ''}>
-                                                <FormControl>
-                                                    <SelectTrigger className="bg-[#0B1220] border-white/5 h-11 text-white font-bold">
-                                                        <SelectValue placeholder="Choisir..." />
-                                                    </SelectTrigger>
-                                                </FormControl>
-                                                <SelectContent className="bg-[#111C2E] border-white/10 text-white">
-                                                    <SelectItem value={clubName}>{clubName}</SelectItem>
-                                                    {opponents.filter(opp => opp !== watchHome).map(opp => <SelectItem key={opp} value={opp}>{opp}</SelectItem>)}
-                                                </SelectContent>
+                                                <FormControl><SelectTrigger className="bg-background border-border h-11"><SelectValue placeholder="Choisir..." /></SelectTrigger></FormControl>
+                                                <SelectContent><SelectItem value={clubName}>{clubName}</SelectItem>{opponents.filter(opp => opp !== watchHome).map(opp => <SelectItem key={opp} value={opp}>{opp}</SelectItem>)}</SelectContent>
                                             </Select>
                                         </FormItem>
                                     )} />
@@ -468,103 +380,55 @@ export function AddEventForm({ event }: { event?: any }) {
 
                     <div className="space-y-6">
                         {!watchCategory ? (
-                            <div className="h-full min-h-[400px] flex flex-col items-center justify-center bg-[#111C2E] rounded-[32px] border-4 border-dashed border-white/5 opacity-40 p-10 text-center">
-                                <Users className="h-20 w-20 text-slate-700 mb-6" />
-                                <p className="text-xl font-black uppercase italic tracking-tighter text-slate-500">Sélectionnez une catégorie pour ouvrir la feuille de présence</p>
+                            <div className="h-full min-h-[300px] flex flex-col items-center justify-center bg-card rounded-3xl md:rounded-[48px] border-4 border-dashed border-border opacity-40 p-10 text-center">
+                                <Users className="h-16 w-16 text-muted-foreground mb-4" />
+                                <p className="text-base font-black uppercase italic tracking-tighter text-muted-foreground">Sélectionnez une catégorie pour l'appel</p>
                             </div>
                         ) : (
-                            <div className="bg-[#111C2E] rounded-[32px] border border-white/5 flex flex-col h-full shadow-2xl overflow-hidden">
-                                <div className="p-8 border-b border-white/5 flex flex-col gap-4">
+                            <div className="bg-card rounded-3xl md:rounded-[48px] border border-border flex flex-col h-full shadow-2xl overflow-hidden">
+                                <div className="p-6 md:p-8 border-b border-border flex flex-col gap-4">
                                     <div className="flex items-center justify-between">
                                         <div>
-                                            <h3 className="font-black text-white uppercase text-sm tracking-widest flex items-center gap-3">
-                                                <CheckSquare className="h-5 w-5 text-primary" /> Présences Scellées
+                                            <h3 className="font-black text-foreground uppercase text-xs md:text-sm tracking-widest flex items-center gap-2 md:gap-3">
+                                                <CheckSquare className="h-4 w-4 md:h-5 md:w-5 text-primary" /> Présences Scellées
                                             </h3>
-                                            <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mt-1">Immutabilité active pour {watchCategory}</p>
                                         </div>
-                                        <Badge className="bg-primary/10 text-primary border-none text-[10px] font-black">
-                                            {players.length} JOUEURS
-                                        </Badge>
+                                        <Badge className="bg-primary/10 text-primary border-none text-[8px] md:text-[10px] font-black h-5 md:h-6">{players.length} JOUEURS</Badge>
                                     </div>
                                     <div className="flex items-center gap-2 p-3 bg-amber-500/10 rounded-xl border border-amber-500/20">
-                                        <ShieldAlert className="h-3 w-3 text-amber-500" />
-                                        <p className="text-[8px] font-bold text-amber-500 uppercase">
-                                            Les présences déjà enregistrées ne peuvent être modifiées.
-                                        </p>
+                                        <ShieldAlert className="h-3 w-3 text-amber-500 shrink-0" />
+                                        <p className="text-[7px] md:text-[9px] font-bold text-amber-500 uppercase leading-tight">Records définitifs après validation.</p>
                                     </div>
                                 </div>
 
                                 {players.length > 0 && (
-                                    <div className="p-4 bg-white/5 border-b border-white/5 flex flex-col gap-4">
+                                    <div className="p-4 bg-muted/30 border-b border-border flex flex-col gap-3">
                                         <div className="relative">
-                                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
-                                            <Input 
-                                                placeholder="Rechercher un joueur..." 
-                                                value={searchQuery}
-                                                onChange={(e) => setSearchQuery(e.target.value)}
-                                                className="h-9 pl-9 bg-[#0B1220] border-white/5 text-[10px] font-bold"
-                                            />
+                                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                                            <Input placeholder="Filtrer..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="h-9 pl-9 bg-background border-border text-[10px] font-bold" />
                                         </div>
-                                        <div className="flex gap-2">
-                                            <Button 
-                                                type="button" 
-                                                variant="ghost" 
-                                                size="sm" 
-                                                onClick={() => handleBulkStatusChange('P')}
-                                                className="flex-1 h-8 text-[9px] font-black uppercase text-emerald-500 bg-emerald-500/5 hover:bg-emerald-500/10 rounded-xl"
-                                            >
-                                                <CheckCircle2 className="h-3 w-3 mr-1" /> MARQUER NOUVEAUX PRÉSENTS
-                                            </Button>
-                                        </div>
+                                        <Button type="button" variant="ghost" size="sm" onClick={() => handleBulkStatusChange('P')} className="w-full h-8 text-[8px] md:text-[9px] font-black uppercase text-emerald-500 bg-emerald-500/5 hover:bg-emerald-500/10 rounded-lg">MARQUER PRÉSENTS</Button>
                                     </div>
                                 )}
 
                                 {loadingPlayers ? (
-                                    <div className="flex-1 flex flex-col items-center justify-center p-20">
-                                        <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
-                                        <p className="text-[10px] font-black uppercase text-slate-500">Chargement de l'effectif...</p>
-                                    </div>
+                                    <div className="flex-1 flex flex-col items-center justify-center p-10"><Loader2 className="h-8 w-8 animate-spin text-primary mb-3" /></div>
                                 ) : (
-                                    <div className="flex-1 overflow-y-auto p-4 space-y-3 max-h-[500px] scrollbar-premium">
+                                    <div className="flex-1 overflow-y-auto p-4 space-y-2 max-h-[400px] scrollbar-premium">
                                         {filteredPlayers.map((player) => {
                                             const isSaved = !!existingAttendanceIds[player.id];
                                             return (
-                                                <div key={player.id} className={cn(
-                                                    "p-4 rounded-2xl border flex items-center justify-between transition-all",
-                                                    isSaved ? "bg-[#17263A]/50 border-white/5 opacity-80" : "bg-[#0B1220] border-white/5 hover:border-primary/20"
-                                                )}>
-                                                    <div className="flex items-center gap-4">
-                                                        <Avatar className="h-10 w-10 border-2 border-white/5">
-                                                            <AvatarImage src={player.photoUrl} className="object-cover" />
-                                                            <AvatarFallback className="bg-primary/10 text-primary font-black italic text-xs">{player.name.charAt(0)}</AvatarFallback>
-                                                        </Avatar>
+                                                <div key={player.id} className={cn("p-3 rounded-xl border flex items-center justify-between transition-all", isSaved ? "bg-muted/50 border-border/50 opacity-80" : "bg-background border-border hover:border-primary/20")}>
+                                                    <div className="flex items-center gap-3 min-w-0">
+                                                        <Avatar className="h-8 w-8 border-2 border-border shadow-sm"><AvatarImage src={player.photoUrl} className="object-cover" /><AvatarFallback className="bg-primary/10 text-primary font-black italic text-[8px]">{player.name.charAt(0)}</AvatarFallback></Avatar>
                                                         <div className="min-w-0">
-                                                            <h4 className="text-xs font-black text-white uppercase italic truncate">{player.firstName} {player.name}</h4>
-                                                            <div className="flex items-center gap-2 mt-0.5">
-                                                                <p className="text-[8px] font-black text-slate-500 uppercase">Licence: {player.licenseNumber || '---'}</p>
-                                                                {isSaved && <Badge className="h-3 bg-emerald-500/20 text-emerald-500 border-none text-[6px] px-1 font-black">ENREGISTRÉ</Badge>}
-                                                            </div>
+                                                            <h4 className="text-[10px] font-black text-foreground uppercase italic truncate">{player.firstName} {player.name}</h4>
+                                                            {isSaved && <span className="text-[6px] font-black text-emerald-500 uppercase">Enregistré</span>}
                                                         </div>
                                                     </div>
-                                                    
-                                                    <div className="flex gap-1">
+                                                    <div className="flex gap-0.5">
                                                         {ATTENDANCE_STATUSES.map((s) => (
-                                                            <button
-                                                                key={s.code}
-                                                                type="button"
-                                                                disabled={isSaved}
-                                                                onClick={() => handleStatusChange(player.id, s.code)}
-                                                                className={cn(
-                                                                    "w-8 h-8 rounded-lg flex items-center justify-center text-[9px] font-black transition-all border",
-                                                                    attendance[player.id] === s.code 
-                                                                        ? s.activeColor
-                                                                        : "bg-white/5 border-transparent text-slate-600 hover:bg-white/10",
-                                                                    isSaved && "cursor-not-allowed"
-                                                                )}
-                                                                title={isSaved ? "Déjà enregistré - Immuable" : s.label}
-                                                            >
-                                                                {s.code}
-                                                            </button>
+                                                            <button key={s.code} type="button" disabled={isSaved} onClick={() => handleStatusChange(player.id, s.code)} className={cn("w-6 h-6 md:w-8 md:h-8 rounded-md flex items-center justify-center text-[7px] md:text-[9px] font-black transition-all border", attendance[player.id] === s.code ? s.activeColor : "bg-muted/50 border-transparent text-slate-500", isSaved && "cursor-not-allowed")}>{s.code}</button>
                                                         ))}
                                                     </div>
                                                 </div>
@@ -578,12 +442,8 @@ export function AddEventForm({ event }: { event?: any }) {
                 </div>
 
                 <div className="pt-6">
-                    <Button 
-                        type="submit" 
-                        disabled={loading} 
-                        className="w-full h-20 bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-[32px] font-black uppercase text-xl italic tracking-tighter shadow-2xl transition-all flex items-center justify-center gap-4"
-                    >
-                        {loading ? <Loader2 className="h-8 w-8 animate-spin" /> : <><ShieldCheck className="h-8 w-8" /> {isEditMode ? "METTRE À JOUR & SCELLER" : "VALIDER & SCELLER LE REGISTRE"}</>}
+                    <Button type="submit" disabled={loading} className="w-full h-14 md:h-20 bg-primary hover:bg-[#A7E635] text-primary-foreground rounded-2xl md:rounded-[32px] font-black uppercase text-base md:text-xl italic tracking-tighter shadow-2xl transition-all flex items-center justify-center gap-4">
+                        {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : <><ShieldCheck className="h-6 w-6 md:h-8 md:w-8" /> VALIDER & SCELLER</>}
                     </Button>
                 </div>
             </form>

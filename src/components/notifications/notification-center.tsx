@@ -58,34 +58,20 @@ export function NotificationCenter() {
 
   const fetchNotifications = useCallback(() => {
     if (!user || !mounted) return;
-
     setLoading(true);
     setError(null);
-
-    const q = query(
-      collection(db, "notifications"),
-      where("userId", "==", user.uid),
-      orderBy("createdAt", "desc")
-    );
-
-    const unsubscribe = onSnapshot(q, 
-      (snap) => {
-        const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        setNotifications(data);
+    const q = query(collection(db, "notifications"), where("userId", "==", user.uid), orderBy("createdAt", "desc"));
+    const unsubscribe = onSnapshot(q, (snap) => {
+        setNotifications(snap.docs.map(d => ({ id: d.id, ...d.data() })));
         setLoading(false);
         setError(null);
-      },
-      (err: any) => {
-        console.error("Firestore Error (Notifications):", err);
+      }, (err: any) => {
+        console.error(err);
         setLoading(false);
-        if (err.code === 'failed-precondition') {
-          setError("INDEX_REQUIRED");
-        } else {
-          setError("Impossible de charger les notifications.");
-        }
+        if (err.code === 'failed-precondition') setError("INDEX_REQUIRED");
+        else setError("Erreur de chargement.");
       }
     );
-
     return unsubscribe;
   }, [user, mounted]);
 
@@ -97,26 +83,20 @@ export function NotificationCenter() {
   const unreadCount = notifications.filter(n => !n.read).length;
 
   const markAsRead = async (id: string) => {
-    try {
-      await updateDoc(doc(db, "notifications", id), { read: true });
-    } catch (e) { console.error(e); }
+    try { await updateDoc(doc(db, "notifications", id), { read: true }); } catch (e) {}
   };
 
   const markAllAsRead = async () => {
     if (!user) return;
     const batch = writeBatch(db);
-    notifications.filter(n => !n.read).forEach(n => {
-      batch.update(doc(db, "notifications", n.id), { read: true });
-    });
+    notifications.filter(n => !n.read).forEach(n => { batch.update(doc(db, "notifications", n.id), { read: true }); });
     await batch.commit();
   };
 
   const deleteAll = async () => {
     if (!user) return;
     const batch = writeBatch(db);
-    notifications.forEach(n => {
-      batch.delete(doc(db, "notifications", n.id));
-    });
+    notifications.forEach(n => { batch.delete(doc(db, "notifications", n.id)); });
     await batch.commit();
   };
 
@@ -129,13 +109,8 @@ export function NotificationCenter() {
     }
   };
 
-  const filteredNotifications = filter 
-    ? notifications.filter(n => n.type === filter)
-    : notifications;
-
-  if (!mounted) {
-    return <div className="h-10 w-10 rounded-full bg-muted/20" />;
-  }
+  const filteredNotifications = filter ? notifications.filter(n => n.type === filter) : notifications;
+  if (!mounted) return <div className="h-10 w-10 rounded-full bg-muted/20" />;
 
   return (
     <DropdownMenu>
@@ -149,19 +124,15 @@ export function NotificationCenter() {
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-[380px] p-0 rounded-2xl shadow-2xl border-none overflow-hidden bg-card text-foreground" align="end">
+      <DropdownMenuContent className="w-[320px] md:w-[380px] p-0 rounded-2xl shadow-2xl border-border overflow-hidden bg-card text-foreground" align="end">
         <div className="p-4 bg-muted/50 flex items-center justify-between border-b border-border">
           <div className="flex items-center gap-2">
             <span className="text-sm font-black uppercase tracking-tight italic">Flux d'Alertes</span>
             <Badge className="bg-primary text-primary-foreground font-black text-[9px] h-5 border-none">{notifications.length}</Badge>
           </div>
           <div className="flex gap-1">
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary" onClick={markAllAsRead} title="Tout lire">
-              <CheckCheck className="h-4 w-4" />
-            </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={deleteAll} title="Vider">
-              <Trash2 className="h-4 w-4" />
-            </Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary" onClick={markAllAsRead} title="Tout lire"><CheckCheck className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={deleteAll} title="Vider"><Trash2 className="h-4 w-4" /></Button>
           </div>
         </div>
 
@@ -169,60 +140,28 @@ export function NotificationCenter() {
           {error === "INDEX_REQUIRED" ? (
               <div className="flex flex-col items-center justify-center h-[350px] p-8 text-center gap-6">
                   <Database className="h-12 w-12 text-destructive animate-pulse" />
-                  <div className="space-y-2">
-                      <p className="text-sm font-black uppercase text-foreground leading-tight">Indexation Firestore Requise</p>
-                      <p className="text-[10px] text-muted-foreground font-bold leading-relaxed">
-                        Pour trier vos alertes, Firebase doit construire un index.
-                      </p>
-                  </div>
-                  <Button variant="outline" size="sm" onClick={() => fetchNotifications()} className="h-10 text-[10px] font-black uppercase tracking-widest gap-2 px-8">
-                      <RefreshCcw className="h-4 w-4" /> Réessayer la connexion
-                  </Button>
+                  <p className="text-sm font-black uppercase leading-tight">Indexation Firestore Requise</p>
+                  <Button variant="outline" size="sm" onClick={() => fetchNotifications()} className="h-10 text-[10px] font-black uppercase tracking-widest gap-2 px-8 rounded-xl"><RefreshCcw className="h-4 w-4" /> Réessayer</Button>
               </div>
           ) : error ? (
-              <div className="flex flex-col items-center justify-center h-[300px] p-8 text-center gap-4">
-                  <ShieldAlert className="h-10 w-10 text-destructive" />
-                  <p className="text-xs font-black uppercase">{error}</p>
-                  <Button variant="outline" size="sm" onClick={() => fetchNotifications()} className="h-8 text-[9px] font-black uppercase tracking-widest gap-2">
-                      <RefreshCcw className="h-3 w-3" /> Réessayer
-                  </Button>
-              </div>
+              <div className="flex flex-col items-center justify-center h-[300px] p-8 text-center gap-4"><ShieldAlert className="h-10 w-10 text-destructive" /><p className="text-xs font-black uppercase">{error}</p></div>
           ) : filteredNotifications.length > 0 ? (
             <div className="flex flex-col">
               {filteredNotifications.map((n) => (
-                <div 
-                  key={n.id} 
-                  className={cn(
-                    "p-4 border-b border-border/50 last:border-0 flex gap-4 hover:bg-muted/30 transition-colors group relative cursor-pointer",
-                    !n.read && "bg-primary/5 border-l-4 border-l-primary"
-                  )}
-                  onClick={() => markAsRead(n.id)}
-                >
-                  <div className="mt-1 shrink-0">
-                    {getIcon(n.type)}
-                  </div>
+                <div key={n.id} className={cn("p-4 border-b border-border/50 last:border-0 flex gap-4 hover:bg-muted/30 transition-colors group relative cursor-pointer", !n.read && "bg-primary/5 border-l-4 border-l-primary")} onClick={() => markAsRead(n.id)}>
+                  <div className="mt-1 shrink-0">{getIcon(n.type)}</div>
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className={cn("text-xs font-black uppercase tracking-tight truncate", !n.read ? "text-foreground" : "text-muted-foreground")}>
-                        {n.title}
-                      </p>
-                      <span className="text-[8px] font-bold text-muted-foreground whitespace-nowrap flex items-center gap-1">
-                        <Clock className="h-2 w-2" />
-                        {n.createdAt ? formatDistanceToNow(n.createdAt.toDate(), { addSuffix: true, locale: fr }) : 'Maintenant'}
-                      </span>
+                      <p className={cn("text-xs font-black uppercase tracking-tight truncate", !n.read ? "text-foreground" : "text-muted-foreground")}>{n.title}</p>
+                      <span className="text-[8px] font-bold text-muted-foreground whitespace-nowrap flex items-center gap-1"><Clock className="h-2 w-2" />{n.createdAt ? formatDistanceToNow(n.createdAt.toDate(), { addSuffix: true, locale: fr }) : 'Maintenant'}</span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground leading-relaxed line-clamp-2">
-                      {n.message}
-                    </p>
+                    <p className="text-[11px] text-muted-foreground leading-relaxed line-clamp-2">{n.message}</p>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center h-[300px] text-center p-8 opacity-20">
-              <Bell className="h-12 w-12 mb-4 text-muted-foreground" />
-              <p className="text-xs font-black uppercase tracking-widest italic">Aucune alerte</p>
-            </div>
+            <div className="flex flex-col items-center justify-center h-[300px] text-center p-8 opacity-20"><Bell className="h-12 w-12 mb-4 text-muted-foreground" /><p className="text-xs font-black uppercase tracking-widest italic">Aucune alerte</p></div>
           )}
         </ScrollArea>
       </DropdownMenuContent>

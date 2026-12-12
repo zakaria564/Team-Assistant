@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -66,10 +65,10 @@ interface CoachSalaries {
 
 const getBadgeClass = (status?: Salary['status']) => {
      switch (status) {
-        case 'Payé': return 'bg-green-50 text-green-700 border-green-100';
-        case 'Partiel': return 'bg-orange-50 text-orange-700 border-orange-100';
-        case 'En attente': return 'bg-gray-100 text-gray-800 border-gray-300';
-        case 'En retard': return 'bg-red-100 text-red-800 border-red-300';
+        case 'Payé': return 'bg-green-500/10 text-green-500 border-green-500/20';
+        case 'Partiel': return 'bg-orange-500/10 text-orange-500 border-orange-500/20';
+        case 'En attente': return 'bg-muted text-muted-foreground border-border';
+        case 'En retard': return 'bg-red-500/10 text-red-500 border-red-500/20';
         default: return '';
     }
 };
@@ -168,123 +167,139 @@ export default function SalariesPage() {
     try {
       await deleteDoc(doc(db, "salaries", salaryToDelete.id));
       toast({ title: "Fiche supprimée" });
-    } catch (error) { toast({ variant: "destructive", title: "Erreur" }); }
+    } catch (error) { toast({ variant: "destructive", title: "Erreur technique" }); }
     finally { setSalaryToDelete(null); }
   };
 
-  if (loading || loadingUser) return <div className="flex justify-center items-center py-20"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
+  if (loading || loadingUser) return (
+      <div className="flex flex-col items-center justify-center py-40">
+          <Loader2 className="h-12 w-12 animate-spin text-primary" />
+          <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 animate-pulse">Chargement du staff...</p>
+      </div>
+  );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-black uppercase tracking-tighter italic">Salaires des Entraîneurs</h1>
-          <p className="text-muted-foreground font-medium">Suivez les rémunérations techniques.</p>
+    <div className="space-y-6 md:space-y-10 animate-in fade-in duration-700">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8">
+        <div className="space-y-2">
+          <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tighter italic text-foreground leading-none pr-2">Rémunérations</h1>
+          <div className="text-muted-foreground font-bold text-[10px] md:text-sm flex items-center gap-2 md:gap-3">
+              <div className="h-1.5 w-1.5 md:h-2 md:w-2 rounded-full bg-primary" />
+              <span>Suivez les rémunérations techniques du staff.</span>
+          </div>
         </div>
-        <Button asChild className="w-full md:w-auto font-black uppercase tracking-widest h-11 shadow-lg">
+        <Button asChild className="bg-primary hover:bg-[#A7E635] text-primary-foreground rounded-xl md:rounded-2xl h-11 md:h-14 px-6 md:px-10 font-black uppercase tracking-widest text-[8px] md:text-[10px] shadow-2xl">
           <Link href="/dashboard/salaries/add">
-            <PlusCircle className="mr-2 h-4 w-4" /> Nouveau Salaire
+            <PlusCircle className="mr-2 md:mr-3 h-4 w-4 md:h-5 md:w-5" /> NOUVELLE FICHE
           </Link>
         </Button>
       </div>
 
       <div className="relative w-full md:max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input 
-          placeholder="Rechercher un entraîneur..." 
-          className="pl-10 h-12 bg-white shadow-sm dark:bg-slate-900" 
+          placeholder="Rechercher coach..." 
+          className="pl-10 h-11 md:h-12 bg-card border-border rounded-xl md:rounded-2xl text-[10px] md:text-xs font-bold text-foreground shadow-sm" 
           value={searchTerm} 
           onChange={(e) => setSearchTerm(e.target.value)} 
         />
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3 md:space-y-4">
         {groupedSalaries.length === 0 ? (
-            <div className="text-center text-muted-foreground py-16 border-2 border-dashed rounded-xl bg-muted/20 italic">Aucun résultat trouvé.</div>
+            <div className="text-center py-20 bg-card rounded-[32px] border-2 border-dashed border-border opacity-30">
+                <PlusCircle className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                <p className="text-sm font-black uppercase tracking-widest italic">Aucun résultat</p>
+            </div>
         ) : groupedSalaries.map((group) => (
           <Collapsible 
             key={group.coachId}
             open={openCollapsibles[group.coachId]}
             onOpenChange={(isOpen) => setOpenCollapsibles(prev => ({ ...prev, [group.coachId]: isOpen }))}
-            className={cn("border rounded-lg bg-white dark:bg-slate-900 overflow-hidden shadow-sm transition-all", group.hasPending ? "border-red-200 bg-red-50/30 dark:bg-red-950/10" : "border-border")}
+            className={cn(
+                "border-2 rounded-2xl md:rounded-[32px] overflow-hidden shadow-sm transition-all", 
+                group.hasPending ? "border-red-500/20 bg-red-50/10 dark:bg-red-500/5" : "border-border bg-card"
+            )}
           >
-            <CollapsibleTrigger className="w-full p-4 flex items-center justify-between hover:bg-muted/50 transition-colors">
-              <div className="flex items-center gap-4">
-                <Avatar className="h-12 w-12 border-2 border-slate-100">
-                  <AvatarImage src={group.coachPhotoUrl} />
-                  <AvatarFallback className="font-black text-lg">{group.coachName.charAt(0)}</AvatarFallback>
+            <CollapsibleTrigger className="w-full p-4 md:p-6 flex items-center justify-between hover:bg-muted/30 transition-colors">
+              <div className="flex items-center gap-4 md:gap-6 min-w-0">
+                <Avatar className="h-12 w-12 md:h-16 md:w-16 border-2 border-border shadow-md">
+                  <AvatarImage src={group.coachPhotoUrl} className="object-cover" />
+                  <AvatarFallback className="font-black text-sm md:text-xl italic bg-primary/10 text-primary">{group.coachName.charAt(0)}</AvatarFallback>
                 </Avatar>
-                <div className="text-left">
-                  <p className="text-sm text-slate-500 font-medium tracking-wide mb-1">
+                <div className="text-left min-w-0">
+                  <p className="text-sm md:text-lg font-black uppercase tracking-tight text-foreground leading-none pr-1 truncate mb-0.5 md:mb-1">
                     {toTitleCase(group.coachName)}
                   </p>
-                  <div className="flex items-center gap-2">
-                    <p className="text-xs font-black text-slate-900 dark:text-slate-100 leading-tight">
-                      {group.salaries.length} Fiche(s)
-                    </p>
+                  <div className="flex items-center gap-2 md:gap-3">
+                    <span className="text-[7px] md:text-[10px] font-black uppercase tracking-widest text-slate-500">
+                      {group.salaries.length} Fiche(s) ouverte(s)
+                    </span>
                     {group.hasPending && currentMonthLabel && (
-                        <Badge className="bg-red-600 text-white border-none text-[8px] font-black uppercase tracking-widest px-1.5 h-4 flex items-center gap-1 animate-pulse">
-                            <BellRing className="h-2 w-2" /> Alerte {currentMonthLabel}
+                        <Badge className="bg-red-600 text-white border-none text-[6px] md:text-[8px] font-black uppercase tracking-widest px-1.5 md:px-2 h-4 md:h-5 flex items-center gap-1 animate-pulse">
+                            <BellRing className="h-2.5 w-2.5 md:h-3 md:w-3" /> Alerte {currentMonthLabel}
                         </Badge>
                     )}
                   </div>
                 </div>
               </div>
-              {openCollapsibles[group.coachId] ? <ChevronDown className="h-5 w-5 text-slate-400" /> : <ChevronRight className="h-5 w-5 text-slate-400" />}
+              <div className="h-8 w-8 md:h-10 md:w-10 rounded-lg md:rounded-xl bg-secondary flex items-center justify-center text-muted-foreground shrink-0 ml-2">
+                {openCollapsibles[group.coachId] ? <ChevronDown className="h-4 w-4 md:h-6 md:w-6" /> : <ChevronRight className="h-4 w-4 md:h-6 md:w-6" />}
+              </div>
             </CollapsibleTrigger>
-            <CollapsibleContent className="border-t bg-white dark:bg-slate-950">
+            <CollapsibleContent className="bg-muted/10 rounded-b-2xl md:rounded-b-[30px] border-t-2 md:border-t-4 border-primary">
               <div className="overflow-x-auto w-full">
-                <Table>
+                <Table className="border-none shadow-none bg-transparent">
                     <TableHeader className="bg-muted/20">
-                    <TableRow>
-                        <TableHead className="min-w-[140px] font-black uppercase text-[10px] tracking-widest pl-4">Période</TableHead>
-                        <TableHead className="hidden sm:table-cell font-black uppercase text-[10px] tracking-widest">Fixé</TableHead>
-                        <TableHead className="font-black uppercase text-[10px] tracking-widest">Payé</TableHead>
-                        <TableHead className="font-black uppercase text-[10px] tracking-widest text-center">Statut</TableHead>
-                        <TableHead className="text-right font-black uppercase text-[10px] tracking-widest pr-4">Actions</TableHead>
+                    <TableRow className="border-none h-12 md:h-14">
+                        <TableHead className="min-w-[140px] font-black uppercase text-[8px] md:text-[10px] tracking-widest pl-4 md:pl-8">Période</TableHead>
+                        <TableHead className="hidden sm:table-cell font-black uppercase text-[8px] md:text-[10px] tracking-widest">Fixé</TableHead>
+                        <TableHead className="font-black uppercase text-[8px] md:text-[10px] tracking-widest">Versé</TableHead>
+                        <TableHead className="font-black uppercase text-[8px] md:text-[10px] tracking-widest text-center">Statut</TableHead>
+                        <TableHead className="text-right font-black uppercase text-[8px] md:text-[10px] tracking-widest pr-4 md:pr-8">Actions</TableHead>
                     </TableRow>
                     </TableHeader>
                     <TableBody>
                     {group.salaries.length > 0 ? group.salaries.map((salary) => (
-                        <TableRow key={salary.id} className="h-14">
-                        <TableCell className="font-bold text-xs pl-4">{salary.description}</TableCell>
-                        <TableCell className="hidden sm:table-cell text-xs font-bold text-slate-500">{salary.totalAmount.toFixed(2)} MAD</TableCell>
-                        <TableCell className="text-green-600 font-black text-xs">{salary.amountPaid.toFixed(2)} MAD</TableCell>
+                        <TableRow key={salary.id} className="h-16 md:h-20 hover:bg-card/50 transition-colors border-border/50">
+                        <TableCell className="font-bold text-[11px] md:text-sm pl-4 md:pl-8 uppercase italic">{salary.description}</TableCell>
+                        <TableCell className="hidden sm:table-cell text-xs font-bold text-slate-500">{salary.totalAmount.toFixed(2)} DH</TableCell>
+                        <TableCell className="text-emerald-500 font-black text-xs md:text-sm italic">{salary.amountPaid.toFixed(2)} DH</TableCell>
                         <TableCell className="text-center">
-                            <Badge className={cn("whitespace-nowrap text-[9px] px-2 font-black uppercase tracking-tighter", getBadgeClass(salary.status))}>
+                            <Badge className={cn("text-[7px] md:text-[9px] px-2 md:px-3 h-5 md:h-6 font-black uppercase tracking-widest border", getBadgeClass(salary.status))}>
                             {salary.status}
                             </Badge>
                         </TableCell>
-                        <TableCell className="text-right pr-4">
-                            <div className="flex items-center justify-end gap-1">
-                                <Button variant="ghost" size="icon" asChild className="h-8 w-8 hover:bg-slate-100 border border-slate-100 dark:border-slate-800">
+                        <TableCell className="text-right pr-4 md:pr-8">
+                            <div className="flex items-center justify-end gap-1.5 md:gap-2">
+                                <Button variant="ghost" size="icon" asChild className="h-8 w-8 md:h-10 md:w-10 rounded-lg md:rounded-xl hover:bg-muted border border-border">
                                     <Link href={`/dashboard/salaries/${salary.id}`}>
-                                        <FileText className="h-4 w-4 text-primary" />
+                                        <FileText className="h-4 w-4 md:h-5 md:w-5 text-primary" />
                                     </Link>
                                 </Button>
                                 <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-slate-100 border border-slate-100 dark:border-slate-800">
-                                        <MoreHorizontal className="h-4 w-4" />
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 md:h-10 md:w-10 rounded-lg md:rounded-xl hover:bg-muted border border-border">
+                                        <MoreHorizontal className="h-4 w-4 md:h-5 md:w-5 text-muted-foreground" />
                                     </Button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-52">
-                                    <DropdownMenuLabel className="text-[10px] uppercase tracking-widest text-slate-400 font-black">Actions</DropdownMenuLabel>
+                                <DropdownMenuContent align="end" className="w-52 md:w-56 p-2 rounded-xl md:rounded-2xl bg-card border-border shadow-2xl">
+                                    <DropdownMenuLabel className="text-[8px] md:text-[9px] uppercase tracking-widest text-slate-500 font-black mb-1 px-3">Actions Staff</DropdownMenuLabel>
                                     {salary.status !== 'Payé' && (
                                         <Link href={`/dashboard/salaries/${salary.id}/edit`} passHref>
-                                            <DropdownMenuItem className="cursor-pointer text-primary font-bold">
-                                                <PlusCircle className="mr-2 h-4 w-4" /> Ajouter versement
+                                            <DropdownMenuItem className="cursor-pointer text-primary font-bold h-10 md:h-11 rounded-lg gap-3 text-xs">
+                                                <PlusCircle className="h-4 w-4" /> Ajouter versement
                                             </DropdownMenuItem>
                                         </Link>
                                     )}
                                     <Link href={`/dashboard/salaries/${salary.id}/receipt`} passHref>
-                                        <DropdownMenuItem className="cursor-pointer">
-                                            <Download className="mr-2 h-4 w-4" /> Exporter reçu PDF
+                                        <DropdownMenuItem className="cursor-pointer h-10 md:h-11 rounded-lg gap-3 text-xs">
+                                            <Download className="h-4 w-4" /> Exporter fiche PDF
                                         </DropdownMenuItem>
                                     </Link>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem className="cursor-pointer text-red-600 font-bold focus:bg-red-50" onClick={() => setSalaryToDelete(salary)}>
-                                        <Trash2 className="mr-2 h-4 w-4" /> Supprimer
+                                    <DropdownMenuSeparator className="bg-border" />
+                                    <DropdownMenuItem className="cursor-pointer text-red-500 font-black focus:bg-red-500/10 h-10 md:h-11 rounded-lg gap-3 text-xs" onClick={() => setSalaryToDelete(salary)}>
+                                        <Trash2 className="h-4 w-4" /> Supprimer fiche
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                                 </DropdownMenu>
@@ -292,13 +307,13 @@ export default function SalariesPage() {
                         </TableCell>
                         </TableRow>
                     )) : (
-                        <TableRow>
-                            <TableCell colSpan={5} className="text-center py-10">
-                                <div className="flex flex-col items-center gap-3">
-                                    <p className="text-muted-foreground text-xs italic">Aucune fiche de salaire ouverte pour cet entraîneur.</p>
-                                    <Button asChild variant="outline" size="sm" className="h-9 text-[10px] font-black uppercase tracking-widest border-primary text-primary hover:bg-primary hover:text-white transition-all">
+                        <TableRow className="border-none">
+                            <TableCell colSpan={5} className="text-center py-12">
+                                <div className="flex flex-col items-center gap-4 opacity-50">
+                                    <p className="text-muted-foreground text-xs font-bold italic">Aucune fiche de rémunération pour cet entraîneur.</p>
+                                    <Button asChild variant="outline" size="sm" className="h-9 md:h-10 text-[9px] md:text-[10px] font-black uppercase tracking-widest border-primary text-primary hover:bg-primary hover:text-primary-foreground rounded-xl transition-all">
                                         <Link href={`/dashboard/salaries/add?coachId=${group.coachId}`}>
-                                            <PlusCircle className="mr-2 h-3 w-3" /> Ouvrir une nouvelle fiche
+                                            <PlusCircle className="mr-2 h-3.5 w-3.5" /> Ouvrir une nouvelle fiche
                                         </Link>
                                     </Button>
                                 </div>
@@ -314,14 +329,18 @@ export default function SalariesPage() {
       </div>
 
       <AlertDialog open={!!salaryToDelete} onOpenChange={() => setSalaryToDelete(null)}>
-        <AlertDialogContent className="rounded-2xl">
+        <AlertDialogContent className="rounded-3xl border-none shadow-2xl p-6 md:p-10 bg-card">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-black text-xl uppercase tracking-tight">Supprimer cette fiche ?</AlertDialogTitle>
-            <AlertDialogDescription className="font-medium text-slate-600">Cette action supprimera tout l'historique associé à cette période.</AlertDialogDescription>
+            <AlertDialogTitle className="text-xl md:text-3xl font-black uppercase tracking-tighter italic text-red-600 leading-none">Supprimer cette fiche ?</AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground font-bold text-xs md:text-base mt-3 md:mt-4 leading-relaxed">
+                Cette action supprimera tout l'historique associé à cette période. Cette opération est irréversible.
+            </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="rounded-xl font-bold">Annuler</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDeleteSalary} className="bg-red-600 text-white hover:bg-red-700 font-black rounded-xl uppercase tracking-widest">Supprimer</AlertDialogAction>
+          <AlertDialogFooter className="mt-6 md:mt-10 gap-2 md:gap-4">
+            <AlertDialogCancel className="h-11 md:h-14 rounded-xl md:rounded-2xl px-4 md:px-8 font-black uppercase tracking-widest text-[8px] md:text-[10px] bg-secondary text-foreground border-none">Annuler</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDeleteSalary} className="bg-red-600 hover:bg-red-700 text-white h-11 md:h-14 rounded-xl md:rounded-2xl px-6 md:px-10 font-black uppercase tracking-widest text-[8px] md:text-[10px] border-none shadow-xl">
+                Confirmer la suppression
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
