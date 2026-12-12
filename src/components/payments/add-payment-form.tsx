@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, Suspense, useMemo } from "react";
-import { Loader2, DollarSign, ShieldCheck, History, CreditCard, Wallet, Calendar, CheckCircle2 } from "lucide-react";
+import { Loader2, DollarSign, ShieldCheck, History, CreditCard, Wallet, Calendar, CheckCircle2, AlertCircle } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { collection, getDocs, query, doc, where, runTransaction, serverTimestamp, arrayUnion, getDoc } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
@@ -72,12 +72,23 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
     }).superRefine((data, ctx) => {
         const total = parseFloat(data.totalAmount?.toString() || "0");
         const newVal = parseFloat(data.newTransactionAmount || "0");
+        
+        // Protection 1: Le total ne peut pas être inférieur à ce qui est déjà encaissé
+        if (isEditMode && total < (amountAlreadyPaid - 0.01)) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ["totalAmount"],
+                message: `Le total ne peut être inférieur au déjà payé (${amountAlreadyPaid.toFixed(2)} DH).`,
+            });
+        }
+
         const remaining = Math.max(0, total - amountAlreadyPaid);
+        // Protection 2: Le nouveau versement ne peut pas dépasser le solde
         if (newVal > (remaining + 0.01)) {
             ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 path: ["newTransactionAmount"],
-                message: `Dépassement du solde (${remaining.toFixed(2)} DH).`,
+                message: `Dépassement du solde restant (${remaining.toFixed(2)} DH).`,
             });
         }
     });
@@ -114,7 +125,6 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
     const watchTotal = form.watch("totalAmount");
     const watchNewAmount = form.watch("newTransactionAmount");
     const watchPlayerId = form.watch("playerId");
-    const watchType = form.watch("type");
 
     useEffect(() => {
         if (watchPlayerId && players.length > 0) {

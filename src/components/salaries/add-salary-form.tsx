@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, useMemo } from "react";
-import { Loader2, AlertCircle, CheckCircle2, ShieldCheck } from "lucide-react";
+import { Loader2, AlertCircle, CheckCircle2, ShieldCheck, History } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { collection, getDocs, query, doc, arrayUnion, where, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
@@ -59,12 +59,23 @@ export function AddSalaryForm({ salary: initialSalary }: { salary?: SalaryData }
     }).superRefine((data, ctx) => {
         const total = parseFloat(data.totalAmount?.toString() || "0");
         const newVal = parseFloat(data.newTransactionAmount || "0");
+        
+        // Protection 1: Le total ne peut pas être inférieur au déjà payé
+        if (isEditMode && total < (amountAlreadyPaid - 0.01)) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ["totalAmount"],
+                message: `Le montant total ne peut être inférieur au déjà versé (${amountAlreadyPaid.toFixed(2)} DH).`,
+            });
+        }
+
         const remaining = Math.max(0, total - amountAlreadyPaid);
+        // Protection 2: Le versement ne peut pas dépasser le solde
         if (newVal > (remaining + 0.01)) {
             ctx.addIssue({
                 code: z.ZodIssueCode.custom,
                 path: ["newTransactionAmount"],
-                message: `Le versement ne peut pas dépasser le solde restant.`,
+                message: `Le versement dépasse le solde restant (${remaining.toFixed(2)} DH).`,
             });
         }
     });
@@ -171,7 +182,8 @@ export function AddSalaryForm({ salary: initialSalary }: { salary?: SalaryData }
         } finally { setLoading(false); }
     }
 
-    const remainingBeforeEntry = Math.max(0, (parseFloat(watchTotal?.toString() || "0")) - amountAlreadyPaid);
+    const totalVal = parseFloat(watchTotal?.toString() || "0");
+    const remainingBeforeEntry = Math.max(0, totalVal - amountAlreadyPaid);
     const entryValue = parseFloat(watchNewAmount || "0");
     const projectedRemaining = Math.max(0, remainingBeforeEntry - entryValue);
 
@@ -204,28 +216,35 @@ export function AddSalaryForm({ salary: initialSalary }: { salary?: SalaryData }
                     <FormItem>
                         <FormLabel className="font-bold text-xs uppercase text-muted-foreground">Montant Fixé (DH)</FormLabel>
                         <FormControl><Input type="number" step="0.01" {...field} value={field.value ?? ""} className="font-bold text-lg bg-background border-border h-12" /></FormControl>
+                        <FormMessage />
                     </FormItem>
                 )} />
 
                 {isEditMode && (
-                    <div className="bg-secondary p-4 rounded-xl border border-border flex justify-between items-center">
-                        <span className="text-[10px] font-black text-muted-foreground uppercase">Déjà versé</span>
-                        <div className="flex items-center gap-2">
-                            <span className="text-xl font-black">{amountAlreadyPaid.toFixed(2)} DH</span>
-                            <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+                    <div className="space-y-4">
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-500 flex items-center gap-2"><History className="h-4 w-4" /> Historique</h4>
+                        <div className="bg-secondary p-4 rounded-xl border border-border flex justify-between items-center">
+                            <span className="text-[10px] font-black text-muted-foreground uppercase">Déjà versé</span>
+                            <div className="flex items-center gap-2">
+                                <span className="text-xl font-black">{amountAlreadyPaid.toFixed(2)} DH</span>
+                                <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+                            </div>
                         </div>
                     </div>
                 )}
 
                 {remainingBeforeEntry > 0.01 && (
-                    <div className="p-6 border-2 border-primary/20 rounded-2xl space-y-5 bg-primary/5">
+                    <div className="p-6 border-2 border-primary/20 rounded-2xl space-y-5 bg-primary/5 shadow-inner">
                         <div className="flex justify-between items-center">
                             <h4 className="font-black text-primary uppercase text-xs tracking-widest flex items-center gap-2">
-                                <AlertCircle className="h-4 w-4" /> Versement
+                                <AlertCircle className="h-4 w-4" /> Nouveau Versement
                             </h4>
-                            <Badge variant="outline" className="bg-background font-black text-sm px-3 py-1 border-border">
-                                RESTE : {projectedRemaining.toFixed(2)} DH
-                            </Badge>
+                            <div className="text-right">
+                                <p className="text-[9px] font-bold text-muted-foreground uppercase">Solde restant</p>
+                                <p className={cn("text-xl font-black italic", projectedRemaining > 0 ? "text-destructive" : "text-emerald-600")}>
+                                    {projectedRemaining.toFixed(2)} DH
+                                </p>
+                            </div>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                             <FormField control={form.control} name="newTransactionAmount" render={({ field }) => (
@@ -246,7 +265,7 @@ export function AddSalaryForm({ salary: initialSalary }: { salary?: SalaryData }
                 )}
 
                 <Button type="submit" disabled={loading || loadingCoaches} className="w-full h-14 font-black uppercase text-primary-foreground bg-primary hover:bg-primary/90 rounded-2xl shadow-xl">
-                    {loading ? <Loader2 className="animate-spin mr-3 h-6 w-6" /> : <><ShieldCheck className="mr-3 h-5 w-5" /> Enregistrer</>}
+                    {loading ? <Loader2 className="animate-spin mr-3 h-6 w-6" /> : <><ShieldCheck className="mr-3 h-5 w-5" /> Enregistrer la fiche</>}
                 </Button>
             </form>
         </Form>
