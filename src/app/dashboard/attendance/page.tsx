@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
@@ -142,13 +143,13 @@ export default function AttendancePage() {
         <div className="space-y-6 md:space-y-10 animate-in fade-in duration-700">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8">
                 <div className="space-y-2">
-                    <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tighter italic text-white leading-none">Gestion Présences</h1>
-                    <div className="text-[#64748B] font-bold text-[10px] md:text-sm flex items-center gap-2 md:gap-3">
+                    <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tighter italic text-foreground leading-none">Gestion Présences</h1>
+                    <div className="text-muted-foreground font-bold text-[10px] md:text-sm flex items-center gap-2 md:gap-3">
                         <div className="h-2 w-2 rounded-full bg-primary" />
                         <span>Contrôle définitif et certifié.</span>
                     </div>
                 </div>
-                <Button asChild className="bg-primary hover:bg-[#A7E635] text-[#101B2B] rounded-xl md:rounded-2xl h-12 md:h-14 px-6 md:px-10 font-black uppercase tracking-widest text-[9px] md:text-[10px] shadow-2xl">
+                <Button asChild className="bg-primary hover:bg-[#A7E635] text-primary-foreground rounded-xl md:rounded-2xl h-12 md:h-14 px-6 md:px-10 font-black uppercase tracking-widest text-[9px] md:text-[10px] shadow-2xl">
                     <Link href="/dashboard/attendance/new">
                         <PlusCircle className="mr-2 h-4 w-4" /> NOUVEL APPEL
                     </Link>
@@ -176,14 +177,14 @@ export default function AttendancePage() {
                 />
             </div>
 
-            <div className="bg-[#111C2E] rounded-3xl md:rounded-[40px] border border-white/5 shadow-2xl overflow-hidden">
-                <div className="p-6 md:p-8 border-b border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-                    <h3 className="text-lg md:text-xl font-black uppercase italic tracking-tighter text-white">Historique Certifié</h3>
+            <div className="bg-card rounded-3xl md:rounded-[40px] border border-border shadow-2xl overflow-hidden">
+                <div className="p-6 md:p-8 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                    <h3 className="text-lg md:text-xl font-black uppercase italic tracking-tighter text-foreground">Historique Certifié</h3>
                     <div className="relative w-full sm:w-80">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input 
                             placeholder="Rechercher catégorie..." 
-                            className="pl-12 bg-[#0B1220] border-none rounded-xl md:rounded-2xl text-xs font-bold text-white h-12"
+                            className="pl-12 bg-background border-border rounded-xl md:rounded-2xl text-xs font-bold text-foreground h-12"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
@@ -193,7 +194,7 @@ export default function AttendancePage() {
                 <div className="overflow-x-auto">
                     <table className="w-full text-left min-w-[600px] lg:min-w-0">
                         <thead>
-                            <tr className="bg-white/5 text-slate-500 h-14">
+                            <tr className="bg-muted/50 text-muted-foreground h-14">
                                 <th className="pl-6 md:pl-10 font-black uppercase text-[9px] md:text-[10px] tracking-widest">Date</th>
                                 <th className="font-black uppercase text-[9px] md:text-[10px] tracking-widest">Catégorie</th>
                                 <th className="font-black uppercase text-[9px] md:text-[10px] tracking-widest">Type</th>
@@ -201,17 +202,17 @@ export default function AttendancePage() {
                                 <th className="pr-6 md:pr-10 text-right font-black uppercase text-[9px] md:text-[10px] tracking-widest">Actions</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/5">
+                        <tbody className="divide-y divide-border">
                             {filteredSheets.length > 0 ? filteredSheets.map((s) => (
-                                <tr key={s.id} className="group hover:bg-white/5 transition-colors h-16 md:h-20">
+                                <tr key={s.id} className="group hover:bg-muted/30 transition-colors h-16 md:h-20">
                                     <td className="pl-6 md:pl-10">
                                         <div className="flex items-center gap-3">
-                                            <div className="h-8 md:h-10 w-8 md:w-10 rounded-lg md:rounded-xl bg-white/5 flex items-center justify-center text-primary">
+                                            <div className="h-8 md:h-10 w-8 md:w-10 rounded-lg md:rounded-xl bg-muted flex items-center justify-center text-primary">
                                                 <CalendarIcon className="h-4 md:h-5 w-4 md:w-5" />
                                             </div>
                                             <div>
-                                                <p className="text-xs md:sm font-black text-white uppercase italic">{format(s.date, "EEEE dd MMM", { locale: fr })}</p>
-                                                <p className="text-[8px] md:text-[9px] font-bold text-slate-500 uppercase">{format(s.date, "HH:mm")}</p>
+                                                <p className="text-xs md:sm font-black text-foreground uppercase italic">{format(s.date, "EEEE dd MMM", { locale: fr })}</p>
+                                                <p className="text-[8px] md:text-[9px] font-bold text-muted-foreground uppercase">{format(s.date, "HH:mm")}</p>
                                             </div>
                                         </div>
                                     </td>
@@ -220,29 +221,29 @@ export default function AttendancePage() {
                                             {s.category}
                                         </Badge>
                                     </td>
-                                    <td><span className="text-[10px] md:text-[11px] font-bold uppercase italic text-slate-400">{s.type}</span></td>
+                                    <td><span className="text-[10px] md:text-[11px] font-bold uppercase italic text-muted-foreground">{s.type}</span></td>
                                     <td>
                                         <div className="flex items-center gap-2">
-                                            <div className="w-12 md:w-16 h-1.5 bg-white/5 rounded-full overflow-hidden">
+                                            <div className="w-12 md:w-16 h-1.5 bg-muted rounded-full overflow-hidden">
                                                 <div className="h-full bg-primary" style={{ width: `${(s.presentCount / (s.totalCount || 1)) * 100}%` }} />
                                             </div>
-                                            <span className="text-[9px] md:text-[10px] font-black text-slate-400">{Math.round((s.presentCount / (s.totalCount || 1)) * 100)}%</span>
+                                            <span className="text-[9px] md:text-[10px] font-black text-muted-foreground">{Math.round((s.presentCount / (s.totalCount || 1)) * 100)}%</span>
                                         </div>
                                     </td>
                                     <td className="pr-6 md:pr-10 text-right">
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-white/10 text-slate-400">
+                                                <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-muted text-muted-foreground">
                                                     <MoreHorizontal className="h-5 w-5" />
                                                 </Button>
                                             </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end" className="w-56 p-2 rounded-2xl bg-[#111C2E] border-none shadow-2xl text-white">
+                                            <DropdownMenuContent align="end" className="w-56 p-2 rounded-2xl bg-card border-border shadow-2xl text-foreground">
                                                 <Link href={`/dashboard/attendance/${s.id}`} passHref>
                                                     <DropdownMenuItem className="rounded-xl h-11 gap-3 font-bold text-xs cursor-pointer">
                                                         <FileText className="h-4 w-4 text-primary" /> Consulter Registre
                                                     </DropdownMenuItem>
                                                 </Link>
-                                                <DropdownMenuSeparator className="bg-white/5" />
+                                                <DropdownMenuSeparator className="bg-border" />
                                                 <DropdownMenuItem 
                                                     className="rounded-xl h-11 gap-3 font-bold text-xs cursor-pointer text-red-500 focus:bg-red-500/10" 
                                                     onClick={() => setSheetToDelete(s)}
@@ -263,19 +264,19 @@ export default function AttendancePage() {
 
             {/* ALERT DIALOG FOR SHEET DELETION */}
             <AlertDialog open={!!sheetToDelete} onOpenChange={(o) => !o && setSheetToDelete(null)}>
-                <AlertDialogContent className="rounded-[40px] border-none shadow-2xl p-10 bg-[#111C2E]">
+                <AlertDialogContent className="rounded-[40px] border-border shadow-2xl p-10 bg-card">
                     <AlertDialogHeader>
                         <div className="flex items-center gap-4 text-red-600 mb-4">
                             <AlertTriangle className="h-10 w-10" />
                             <AlertDialogTitle className="text-3xl font-black uppercase tracking-tighter italic leading-none">Action Critique</AlertDialogTitle>
                         </div>
-                        <AlertDialogDescription className="text-slate-400 font-bold text-base leading-relaxed">
+                        <AlertDialogDescription className="text-muted-foreground font-bold text-base leading-relaxed">
                             Vous allez archiver définitivement le registre du **{sheetToDelete ? format(sheetToDelete.date, "dd MMMM yyyy", { locale: fr }) : ""}**. <br/><br/>
                             Tous les records de présence associés seront supprimés de la base active et archivés. Cette action est irréversible.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="mt-10 gap-4">
-                        <AlertDialogCancel className="h-14 rounded-2xl px-8 font-black uppercase tracking-widest text-[10px] bg-white/5 text-white border-none hover:bg-white/10">Annuler</AlertDialogCancel>
+                        <AlertDialogCancel className="h-14 rounded-2xl px-8 font-black uppercase tracking-widest text-[10px] bg-secondary text-foreground border-none hover:bg-muted">Annuler</AlertDialogCancel>
                         <AlertDialogAction 
                             onClick={handleDeleteSheet}
                             disabled={isDeleting}
