@@ -15,7 +15,7 @@ import { collection, addDoc, doc, updateDoc, getDocs, query, where } from "fireb
 import { useRouter } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuthState } from "react-firebase-hooks/auth";
-import { format, parse } from "date-fns";
+import { format, parse, isValid } from "date-fns";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Textarea } from "@/components/ui/textarea";
@@ -79,13 +79,6 @@ const formSchema = z.object({
   professionalId: z.string().optional(),
 });
 
-const formatDateInput = (value: string) => {
-  const numbers = value.replace(/\D/g, "");
-  if (numbers.length <= 2) return numbers;
-  if (numbers.length <= 4) return `${numbers.slice(0, 2)}/${numbers.slice(2)}`;
-  return `${numbers.slice(0, 2)}/${numbers.slice(2, 4)}/${numbers.slice(4, 8)}`;
-};
-
 const compressImage = (dataUrl: string, maxSize: number = 600): Promise<string> => {
   return new Promise((resolve) => {
     const img = new Image();
@@ -104,36 +97,63 @@ const compressImage = (dataUrl: string, maxSize: number = 600): Promise<string> 
   });
 };
 
-const DateField = ({ label, field }: { label: string, field: any }) => (
-    <FormItem className="flex flex-col">
-        <FormLabel className="font-bold text-xs uppercase text-muted-foreground">{label}</FormLabel>
-        <div className="flex gap-2">
-            <FormControl>
-                <Input 
-                    placeholder="JJ/MM/AAAA" 
-                    {...field} 
-                    value={field.value || ""} 
-                    onChange={(e) => field.onChange(formatDateInput(e.target.value))}
-                    className="flex-1 rounded-lg bg-background border-border" 
-                />
-            </FormControl>
-            <Popover>
-                <PopoverTrigger asChild>
-                    <Button variant="outline" size="icon" className="shrink-0 h-10 w-10 shadow-sm bg-background border-border"><CalendarIcon className="h-4 w-4 text-primary" /></Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="end">
+const DateField = ({ label, field, disabled = false }: { label: string, field: any, disabled?: boolean }) => {
+    const [isOpen, setIsOpen] = useState(false);
+
+    const selectedDate = useMemo(() => {
+        if (!field.value) return undefined;
+        const d = parse(field.value, "dd/MM/yyyy", new Date());
+        return isValid(d) ? d : undefined;
+    }, [field.value]);
+
+    return (
+        <FormItem className="flex flex-col">
+            <FormLabel className="font-bold text-xs uppercase text-muted-foreground mb-1.5">{label}</FormLabel>
+            <Popover open={isOpen} onOpenChange={setIsOpen}>
+                <div className="flex gap-2">
+                    <FormControl>
+                        <Input 
+                            placeholder="JJ/MM/AAAA" 
+                            {...field} 
+                            value={field.value || ""} 
+                            onClick={() => !disabled && setIsOpen(true)}
+                            onChange={(e) => {
+                                if (disabled) return;
+                                const val = e.target.value.replace(/[^\d/]/g, "").slice(0, 10);
+                                field.onChange(val);
+                            }}
+                            className="flex-1 h-10 bg-background border-border" 
+                        />
+                    </FormControl>
+                    {!disabled && (
+                        <PopoverTrigger asChild>
+                            <Button variant="outline" size="icon" className="shrink-0 h-10 w-10 bg-background border-border">
+                                <CalendarIcon className="h-4 w-4 text-primary" />
+                            </Button>
+                        </PopoverTrigger>
+                    )}
+                </div>
+                <PopoverContent className="w-auto p-0 z-[150]" align="end">
                     <Calendar
                         mode="single"
-                        selected={field.value ? parse(field.value, "dd/MM/yyyy", new Date()) : undefined}
-                        onSelect={(date) => date && field.onChange(format(date, "dd/MM/yyyy"))}
+                        selected={selectedDate}
+                        onSelect={(date) => {
+                            if (date) {
+                                field.onChange(format(date, "dd/MM/yyyy"));
+                                setIsOpen(false);
+                            }
+                        }}
                         initialFocus
+                        captionLayout="dropdown-buttons"
+                        fromYear={1940}
+                        toYear={new Date().getFullYear() + 10}
                     />
                 </PopoverContent>
             </Popover>
-        </div>
-        <FormMessage />
-    </FormItem>
-);
+            <FormMessage />
+        </FormItem>
+    );
+};
 
 export function AddCoachForm({ coach }: { coach?: any }) {
   const [user] = useAuthState(auth);

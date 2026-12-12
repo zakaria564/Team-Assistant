@@ -40,7 +40,7 @@ import { useRouter } from "next/navigation";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuthState } from "react-firebase-hooks/auth";
-import { format, parse } from "date-fns";
+import { format, parse, isValid } from "date-fns";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
@@ -124,19 +124,64 @@ const compressImage = (dataUrl: string, maxSize: number = 600): Promise<string> 
   });
 };
 
-const DateField = ({ label, field, disabled = false }: { label: string, field: any, disabled?: boolean }) => (
-    <FormItem className="flex flex-col">
-        <FormLabel className="text-[10px] font-black uppercase text-muted-foreground mb-1.5">{label}</FormLabel>
-        <div className="flex gap-2">
-            <FormControl><Input placeholder="JJ/MM/AAAA" {...field} value={field.value || ""} onChange={(e) => !disabled && field.onChange(e.target.value.replace(/\D/g, "").slice(0,8).replace(/(\d{2})(\d{2})(\d{4})/, "$1/$2/$3"))} className="flex-1 h-10 md:h-12 bg-background border-border" /></FormControl>
-            {!disabled && (
-                <Popover><PopoverTrigger asChild><Button variant="outline" size="icon" className="h-10 md:h-12 w-10 md:w-12 bg-background border-border"><CalendarIcon className="h-4 w-4 text-primary" /></Button></PopoverTrigger>
-                <PopoverContent className="w-auto p-0 z-[120]" align="end"><Calendar mode="single" selected={field.value ? parse(field.value, "dd/MM/yyyy", new Date()) : undefined} onSelect={(date) => date && field.onChange(format(date, "dd/MM/yyyy"))} initialFocus /></PopoverContent></Popover>
-            )}
-        </div>
-        <FormMessage />
-    </FormItem>
-);
+const DateField = ({ label, field, disabled = false, disableFuture = false }: { label: string, field: any, disabled?: boolean, disableFuture?: boolean }) => {
+    const [isOpen, setIsOpen] = useState(false);
+
+    const selectedDate = useMemo(() => {
+        if (!field.value) return undefined;
+        const d = parse(field.value, "dd/MM/yyyy", new Date());
+        return isValid(d) ? d : undefined;
+    }, [field.value]);
+
+    return (
+        <FormItem className="flex flex-col">
+            <FormLabel className="text-[10px] font-black uppercase text-muted-foreground mb-1.5">{label}</FormLabel>
+            <Popover open={isOpen} onOpenChange={setIsOpen}>
+                <div className="flex gap-2">
+                    <FormControl>
+                        <Input 
+                            placeholder="JJ/MM/AAAA" 
+                            {...field} 
+                            value={field.value || ""} 
+                            onClick={() => !disabled && setIsOpen(true)}
+                            onChange={(e) => {
+                                if (disabled) return;
+                                const val = e.target.value.replace(/[^\d/]/g, "").slice(0, 10);
+                                field.onChange(val);
+                            }}
+                            className="flex-1 h-10 md:h-12 bg-background border-border" 
+                        />
+                    </FormControl>
+                    {!disabled && (
+                        <PopoverTrigger asChild>
+                            <Button variant="outline" size="icon" className="h-10 md:h-12 w-10 md:w-12 bg-background border-border shrink-0">
+                                <CalendarIcon className="h-4 w-4 text-primary" />
+                            </Button>
+                        </PopoverTrigger>
+                    )}
+                </div>
+                <PopoverContent className="w-auto p-0 z-[150]" align="end">
+                    <Calendar
+                        mode="single"
+                        selected={selectedDate}
+                        onSelect={(date) => {
+                            if (date) {
+                                field.onChange(format(date, "dd/MM/yyyy"));
+                                setIsOpen(false);
+                            }
+                        }}
+                        initialFocus
+                        captionLayout="dropdown-buttons"
+                        fromYear={1940}
+                        toYear={new Date().getFullYear() + 10}
+                        disabled={disableFuture ? { after: new Date() } : undefined}
+                    />
+                </PopoverContent>
+            </Popover>
+            <FormMessage />
+        </FormItem>
+    );
+};
 
 export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
   const [user] = useAuthState(auth);
@@ -361,7 +406,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                           <FormField control={form.control} name="gender" render={({ field }) => (<FormItem><FormLabel className="text-[9px] md:text-[10px] font-black uppercase text-muted-foreground">Genre</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-10 text-xs bg-background border-border"><SelectValue placeholder="Masculin" /></SelectTrigger></FormControl><SelectContent>{genderOptions.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent></Select></FormItem>)} />
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <FormField control={form.control} name="birthDate" render={({ field }) => <DateField label="Date de naissance" field={field} />} />
+                          <FormField control={form.control} name="birthDate" render={({ field }) => <DateField label="Date de naissance" field={field} disableFuture />} />
                           <FormField control={form.control} name="birthPlace" render={({ field }) => (<FormItem><FormLabel className="text-[9px] md:text-[10px] font-black uppercase text-muted-foreground">Lieu de naissance</FormLabel><FormControl><Input {...field} className="h-10 text-xs bg-background border-border" /></FormControl></FormItem>)} />
                       </div>
                   </div>
@@ -409,7 +454,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                   <div className="space-y-4 md:space-y-6">
                       <div className="flex items-center gap-3"><div className="h-8 w-8 rounded-lg bg-red-500/10 text-red-500 flex items-center justify-center"><ShieldAlert className="h-4 w-4" /></div><h3 className="text-sm font-black uppercase italic text-foreground">V. Santé & Urgence</h3></div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                          <FormField control={form.control} name="bloodGroup" render={({ field }) => (<FormItem><FormLabel className="text-[9px] md:text-[10px] font-black uppercase text-muted-foreground">Groupe Sanguin</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-10 text-xs bg-background border-border"><SelectValue placeholder="Inconnu" /></SelectTrigger></FormControl><SelectContent>{bloodGroups.map(bg => <SelectItem key={bg} value={bg}>{bg}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                          <FormField control={form.control} name="bloodGroup" render={({ field }) => (<FormItem><FormLabel className="text-[9px] md:text-[10px] font-black uppercase text-muted-foreground">Groupe Sanguine</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-10 text-xs bg-background border-border"><SelectValue placeholder="Inconnu" /></SelectTrigger></FormControl><SelectContent>{bloodGroups.map(bg => <SelectItem key={bg} value={bg}>{bg}</SelectItem>)}</SelectContent></Select></FormItem>)} />
                           <FormField control={form.control} name="heightCm" render={({ field }) => (<FormItem><FormLabel className="text-[9px] md:text-[10px] font-black uppercase text-muted-foreground">Taille (cm)</FormLabel><FormControl><Input type="number" {...field} className="h-10 text-xs bg-background border-border" /></FormControl></FormItem>)} />
                           <FormField control={form.control} name="weightKg" render={({ field }) => (<FormItem><FormLabel className="text-[9px] md:text-[10px] font-black uppercase text-muted-foreground">Poids (kg)</FormLabel><FormControl><Input type="number" {...field} className="h-10 text-xs bg-background border-border" /></FormControl></FormItem>)} />
                       </div>

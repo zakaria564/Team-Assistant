@@ -63,7 +63,7 @@ function Calendar({
           const options = React.Children.toArray(
             children
           ) as React.ReactElement<React.HTMLProps<HTMLOptionElement>>[]
-          const selected = options.find((child) => child.props.value === value)
+          const selected = options.find((child) => child.props.value?.toString() === value?.toString())
           const handleChange = (value: string) => {
             const changeEvent = {
               target: { value },
