@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
@@ -63,7 +62,6 @@ export function NotificationCenter() {
     setLoading(true);
     setError(null);
 
-    // Requête alignée sur l'index (userId ASC, createdAt DESC)
     const q = query(
       collection(db, "notifications"),
       where("userId", "==", user.uid),
@@ -80,7 +78,6 @@ export function NotificationCenter() {
       (err: any) => {
         console.error("Firestore Error (Notifications):", err);
         setLoading(false);
-        // Détection spécifique de l'index manquant
         if (err.code === 'failed-precondition') {
           setError("INDEX_REQUIRED");
         } else {
@@ -144,25 +141,25 @@ export function NotificationCenter() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="relative h-10 w-10 rounded-full hover:bg-muted/50 group transition-all">
-          <Bell className="h-5 w-5 text-slate-500 group-hover:text-primary" />
+          <Bell className="h-5 w-5 text-muted-foreground group-hover:text-primary" />
           {unreadCount > 0 && (
-            <span className="absolute top-2 right-2 h-4 min-w-[16px] px-1 bg-red-600 text-white rounded-full border-2 border-white dark:border-[#111C2E] flex items-center justify-center text-[8px] font-black animate-in zoom-in">
+            <span className="absolute top-2 right-2 h-4 min-w-[16px] px-1 bg-red-600 text-white rounded-full border-2 border-background flex items-center justify-center text-[8px] font-black animate-in zoom-in">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-[380px] p-0 rounded-2xl shadow-2xl border-none overflow-hidden glass-card" align="end">
-        <div className="p-4 bg-[#111C2E] text-white flex items-center justify-between">
+      <DropdownMenuContent className="w-[380px] p-0 rounded-2xl shadow-2xl border-none overflow-hidden bg-card text-foreground" align="end">
+        <div className="p-4 bg-muted/50 flex items-center justify-between border-b border-border">
           <div className="flex items-center gap-2">
             <span className="text-sm font-black uppercase tracking-tight italic">Flux d'Alertes</span>
             <Badge className="bg-primary text-primary-foreground font-black text-[9px] h-5 border-none">{notifications.length}</Badge>
           </div>
           <div className="flex gap-1">
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-white/50 hover:text-primary hover:bg-white/10" onClick={markAllAsRead} title="Tout lire">
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary" onClick={markAllAsRead} title="Tout lire">
               <CheckCheck className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-white/50 hover:text-red-400 hover:bg-white/10" onClick={deleteAll} title="Vider">
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={deleteAll} title="Vider">
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>
@@ -171,12 +168,11 @@ export function NotificationCenter() {
         <ScrollArea className="h-[400px]">
           {error === "INDEX_REQUIRED" ? (
               <div className="flex flex-col items-center justify-center h-[350px] p-8 text-center gap-6">
-                  <Database className="h-12 w-12 text-red-500 animate-pulse" />
+                  <Database className="h-12 w-12 text-destructive animate-pulse" />
                   <div className="space-y-2">
                       <p className="text-sm font-black uppercase text-foreground leading-tight">Indexation Firestore Requise</p>
                       <p className="text-[10px] text-muted-foreground font-bold leading-relaxed">
-                        Pour trier vos alertes, Firebase doit construire un index. <br/>
-                        <span className="text-primary font-black uppercase">Cliquez sur le lien bleu dans votre console Firebase</span> ou patientez 5 minutes.
+                        Pour trier vos alertes, Firebase doit construire un index.
                       </p>
                   </div>
                   <Button variant="outline" size="sm" onClick={() => fetchNotifications()} className="h-10 text-[10px] font-black uppercase tracking-widest gap-2 px-8">
@@ -224,7 +220,7 @@ export function NotificationCenter() {
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center h-[300px] text-center p-8 opacity-20">
-              <Bell className="h-12 w-12 mb-4 text-slate-300" />
+              <Bell className="h-12 w-12 mb-4 text-muted-foreground" />
               <p className="text-xs font-black uppercase tracking-widest italic">Aucune alerte</p>
             </div>
           )}

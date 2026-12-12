@@ -104,7 +104,7 @@ export default function FamilyDetailPage(props: PageProps) {
     if (loading || loadingUser) return (
         <div className="flex flex-col items-center justify-center py-40">
             <Loader2 className="h-12 w-12 animate-spin text-primary" />
-            <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 animate-pulse">Accès au dossier familial...</p>
+            <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground animate-pulse">Accès au dossier familial...</p>
         </div>
     );
 
@@ -120,13 +120,13 @@ export default function FamilyDetailPage(props: PageProps) {
                     </Button>
                     <div className="min-w-0">
                         <h1 className="text-xl md:text-4xl font-black uppercase tracking-tighter italic text-foreground leading-none truncate">Dossier Familial</h1>
-                        <div className="flex items-center gap-2 mt-2 text-[8px] md:text-[10px] font-black uppercase tracking-widest text-slate-500">
+                        <div className="flex items-center gap-2 mt-2 text-[8px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                             <div className="h-1.5 w-1.5 rounded-full bg-primary" />
                             <span>Réf : {guardian.id.substring(0, 8).toUpperCase()}</span>
                         </div>
                     </div>
                 </div>
-                <Button asChild className="w-full md:w-auto bg-[#B8F34A] hover:bg-[#A7E635] text-[#0B1220] rounded-xl md:rounded-2xl h-11 md:h-14 px-6 md:px-8 font-black uppercase tracking-widest text-[9px] md:text-[10px] shadow-2xl">
+                <Button asChild className="w-full md:w-auto bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl md:rounded-2xl h-11 md:h-14 px-6 md:px-8 font-black uppercase tracking-widest text-[9px] md:text-[10px] shadow-2xl">
                     <Link href={`/dashboard/players/add?guardianId=${guardian.id}`} className="flex items-center justify-center gap-3">
                         <PlusCircle className="h-4 w-4 md:h-5 md:w-5" /> AJOUTER ENFANT
                     </Link>
@@ -138,7 +138,7 @@ export default function FamilyDetailPage(props: PageProps) {
                     <Card className="border-none shadow-2xl bg-card rounded-3xl md:rounded-[48px] overflow-hidden">
                         <CardContent className="pt-8 md:pt-12 flex flex-col items-center gap-6 md:gap-8">
                             <div className="h-32 w-32 md:h-40 md:w-40 border-4 md:border-8 border-secondary rounded-[32px] md:rounded-[48px] overflow-hidden bg-background shadow-2xl flex items-center justify-center">
-                                <User className="h-12 w-12 md:h-16 md:w-16 text-slate-800 dark:text-slate-500" />
+                                <User className="h-12 w-12 md:h-16 md:w-16 text-muted-foreground" />
                             </div>
                             <div className="text-center space-y-2 md:space-y-3 pb-8 md:pb-10">
                                 <h2 className="text-xl md:text-3xl font-black uppercase tracking-tighter italic text-foreground leading-tight px-4">
@@ -156,10 +156,10 @@ export default function FamilyDetailPage(props: PageProps) {
                     <Tabs defaultValue="children" className="w-full">
                         <div className="overflow-x-auto scrollbar-none mb-6 md:mb-10">
                             <TabsList className="grid w-max min-w-full grid-cols-3 h-12 md:h-16 bg-card p-1 rounded-xl md:rounded-[32px] border border-border shadow-xl">
-                                <TabsTrigger value="children" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] tracking-widest px-4 md:px-8 h-full data-[state=active]:bg-primary data-[state=active]:text-[#0B1220]">
+                                <TabsTrigger value="children" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] tracking-widest px-4 md:px-8 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                                     Enfants ({children.length})
                                 </TabsTrigger>
-                                <TabsTrigger value="finances" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] tracking-widest px-4 md:px-8 h-full data-[state=active]:bg-[#B8F34A] data-[state=active]:text-[#0B1220]">
+                                <TabsTrigger value="finances" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] tracking-widest px-4 md:px-8 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
                                     Comptabilité
                                 </TabsTrigger>
                                 <TabsTrigger value="info" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] tracking-widest px-4 md:px-8 h-full data-[state=active]:bg-foreground data-[state=active]:text-background">
@@ -178,7 +178,7 @@ export default function FamilyDetailPage(props: PageProps) {
                                                     <AvatarImage src={child.photoUrl} className="object-cover" />
                                                     <AvatarFallback className="bg-primary/10 text-primary font-black text-lg md:text-xl italic">{child.name.charAt(0)}</AvatarFallback>
                                                 </Avatar>
-                                                <div className="absolute -top-1 -right-1 bg-[#101B2B] text-white border border-white text-[7px] md:text-[9px] font-black h-5 w-5 md:h-6 md:w-6 rounded-full flex items-center justify-center">
+                                                <div className="absolute -top-1 -right-1 bg-primary text-primary-foreground border border-background text-[7px] md:text-[9px] font-black h-5 w-5 md:h-6 md:w-6 rounded-full flex items-center justify-center">
                                                     #{child.number || '--'}
                                                 </div>
                                             </div>
@@ -187,7 +187,7 @@ export default function FamilyDetailPage(props: PageProps) {
                                                     {child.firstName} {child.name}
                                                 </h4>
                                                 <div className="flex items-center gap-1.5 md:gap-2 mt-1">
-                                                    <Badge variant="outline" className="text-[6px] md:text-[8px] font-black uppercase tracking-widest text-slate-500 border-border px-1.5 h-4 md:h-5">
+                                                    <Badge variant="outline" className="text-[6px] md:text-[8px] font-black uppercase tracking-widest text-muted-foreground border-border px-1.5 h-4 md:h-5">
                                                         {child.category}
                                                     </Badge>
                                                     <Badge className={cn(
@@ -198,7 +198,7 @@ export default function FamilyDetailPage(props: PageProps) {
                                                     </Badge>
                                                 </div>
                                             </div>
-                                            <div className="h-8 w-8 md:h-10 md:w-10 rounded-lg md:rounded-2xl bg-muted/30 flex items-center justify-center text-slate-500 shrink-0">
+                                            <div className="h-8 w-8 md:h-10 md:w-10 rounded-lg md:rounded-2xl bg-muted/30 flex items-center justify-center text-muted-foreground shrink-0">
                                                 <ChevronRight className="h-4 w-4 md:h-5 md:w-5" />
                                             </div>
                                         </div>
@@ -233,16 +233,16 @@ export default function FamilyDetailPage(props: PageProps) {
                                                         <div className={cn("h-7 w-7 md:h-8 md:w-8 rounded-lg md:rounded-xl flex items-center justify-center shrink-0", p.type === 'registration' ? "bg-primary/10 text-primary" : "bg-accent/10 text-accent")}>{p.type === 'registration' ? <CreditCard className="h-3.5 w-3.5 md:h-4 md:w-4" /> : <Wallet className="h-3.5 w-3.5 md:h-4 md:w-4" />}</div>
                                                         <div className="flex flex-col min-w-0">
                                                             <span className="text-[8px] md:text-[10px] font-black text-foreground uppercase truncate">{p.description}</span>
-                                                            <span className="text-[6px] md:text-[8px] font-bold text-slate-500 uppercase tracking-widest">{p.type === 'registration' ? 'INSCRIPTION' : 'COTISATION'}</span>
+                                                            <span className="text-[6px] md:text-[8px] font-bold text-muted-foreground uppercase tracking-widest">{p.type === 'registration' ? 'INSCRIPTION' : 'COTISATION'}</span>
                                                         </div>
                                                     </div>
                                                     <div className="flex items-center gap-4 md:gap-8 shrink-0">
                                                         <div className="text-right hidden sm:block">
-                                                            <p className="text-[7px] md:text-[8px] font-bold text-slate-500 uppercase">Dû</p>
+                                                            <p className="text-[7px] md:text-[8px] font-bold text-muted-foreground uppercase">Dû</p>
                                                             <p className="text-[10px] md:text-xs font-black text-foreground">{p.totalAmount} DH</p>
                                                         </div>
                                                         <div className="text-right">
-                                                            <p className="text-[7px] md:text-[8px] font-bold text-slate-500 uppercase">Reste</p>
+                                                            <p className="text-[7px] md:text-[8px] font-bold text-muted-foreground uppercase">Reste</p>
                                                             <p className={cn("text-[10px] md:text-xs font-black italic", p.amountRemaining > 0 ? "text-red-500" : "text-emerald-500")}>{p.amountRemaining} DH</p>
                                                         </div>
                                                         <Badge className={cn("text-[6px] md:text-[7px] font-black uppercase px-1.5 md:px-2 h-4 border-none", p.status === 'Payé' ? "bg-emerald-500/20 text-emerald-500" : "bg-red-500/10 text-red-500")}>{p.status}</Badge>
@@ -261,12 +261,12 @@ export default function FamilyDetailPage(props: PageProps) {
                                     <h3 className="text-xs md:text-sm font-black text-primary uppercase tracking-widest italic flex items-center gap-3"><User className="h-4 w-4 md:h-5 md:w-5" /> État Civil Tuteur</h3>
                                     <div className="space-y-4 md:space-y-6">
                                         <div className="flex items-start gap-3 md:gap-4">
-                                            <div className="h-8 w-8 md:h-10 md:w-10 rounded-xl md:rounded-2xl bg-muted/30 flex items-center justify-center text-slate-400 shrink-0"><Fingerprint className="h-4 w-4 md:h-5 md:w-5" /></div>
-                                            <div><p className="text-[7px] md:text-[8px] font-black uppercase text-slate-500 tracking-widest mb-0.5 md:mb-1">N° CIN</p><p className="text-xs md:text-sm font-bold text-foreground uppercase">{guardian.cin}</p></div>
+                                            <div className="h-8 w-8 md:h-10 md:w-10 rounded-xl md:rounded-2xl bg-muted/30 flex items-center justify-center text-muted-foreground shrink-0"><Fingerprint className="h-4 w-4 md:h-5 md:w-5" /></div>
+                                            <div><p className="text-[7px] md:text-[8px] font-black uppercase text-muted-foreground tracking-widest mb-0.5 md:mb-1">N° CIN</p><p className="text-xs md:text-sm font-bold text-foreground uppercase">{guardian.cin}</p></div>
                                         </div>
                                         <div className="flex items-start gap-3 md:gap-4">
-                                            <div className="h-8 w-8 md:h-10 md:w-10 rounded-xl md:rounded-2xl bg-muted/30 flex items-center justify-center text-slate-400 shrink-0"><MapPin className="h-4 w-4 md:h-5 md:w-5" /></div>
-                                            <div><p className="text-[7px] md:text-[8px] font-black uppercase text-slate-500 tracking-widest mb-0.5 md:mb-1">Adresse</p><p className="text-xs md:text-sm font-bold text-foreground uppercase leading-tight">{guardian.address || 'Non spécifiée'}</p></div>
+                                            <div className="h-8 w-8 md:h-10 md:w-10 rounded-xl md:rounded-2xl bg-muted/30 flex items-center justify-center text-muted-foreground shrink-0"><MapPin className="h-4 w-4 md:h-5 md:w-5" /></div>
+                                            <div><p className="text-[7px] md:text-[8px] font-black uppercase text-muted-foreground tracking-widest mb-0.5 md:mb-1">Adresse</p><p className="text-xs md:text-sm font-bold text-foreground uppercase leading-tight">{guardian.address || 'Non spécifiée'}</p></div>
                                         </div>
                                     </div>
                                 </div>
@@ -274,12 +274,12 @@ export default function FamilyDetailPage(props: PageProps) {
                                     <h3 className="text-xs md:text-sm font-black text-primary uppercase tracking-widest italic flex items-center gap-3"><Phone className="h-4 w-4 md:h-5 md:w-5" /> Communication</h3>
                                     <div className="space-y-4 md:space-y-6">
                                         <div className="flex items-start gap-3 md:gap-4">
-                                            <div className="h-8 w-8 md:h-10 md:w-10 rounded-xl md:rounded-2xl bg-muted/30 flex items-center justify-center text-slate-400 shrink-0"><Phone className="h-4 w-4 md:h-5 md:w-5" /></div>
-                                            <div><p className="text-[7px] md:text-[8px] font-black uppercase text-slate-500 tracking-widest mb-0.5 md:mb-1">Téléphone</p><p className="text-xs md:text-sm font-bold text-foreground font-mono">{guardian.phone}</p></div>
+                                            <div className="h-8 w-8 md:h-10 md:w-10 rounded-xl md:rounded-2xl bg-muted/30 flex items-center justify-center text-muted-foreground shrink-0"><Phone className="h-4 w-4 md:h-5 md:w-5" /></div>
+                                            <div><p className="text-[7px] md:text-[8px] font-black uppercase text-muted-foreground tracking-widest mb-0.5 md:mb-1">Téléphone</p><p className="text-xs md:text-sm font-bold text-foreground font-mono">{guardian.phone}</p></div>
                                         </div>
                                         <div className="flex items-start gap-3 md:gap-4">
-                                            <div className="h-8 w-8 md:h-10 md:w-10 rounded-xl md:rounded-2xl bg-muted/30 flex items-center justify-center text-slate-400 shrink-0"><Mail className="h-4 w-4 md:h-5 md:w-5" /></div>
-                                            <div className="min-w-0"><p className="text-[7px] md:text-[8px] font-black uppercase text-slate-500 tracking-widest mb-0.5 md:mb-1">Email</p><p className="text-xs md:text-sm font-bold text-foreground lowercase truncate max-w-[150px] md:max-w-[200px]">{guardian.email || 'N/A'}</p></div>
+                                            <div className="h-8 w-8 md:h-10 md:w-10 rounded-xl md:rounded-2xl bg-muted/30 flex items-center justify-center text-muted-foreground shrink-0"><Mail className="h-4 w-4 md:h-5 md:w-5" /></div>
+                                            <div className="min-w-0"><p className="text-[7px] md:text-[8px] font-black uppercase text-muted-foreground tracking-widest mb-0.5 md:mb-1">Email</p><p className="text-xs md:text-sm font-bold text-foreground lowercase truncate max-w-[150px] md:max-w-[200px]">{guardian.email || 'N/A'}</p></div>
                                         </div>
                                     </div>
                                 </div>

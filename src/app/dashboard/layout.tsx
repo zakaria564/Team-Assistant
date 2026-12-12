@@ -178,7 +178,7 @@ export default function DashboardAppLayout({
                         <Plus className="h-4 w-4 md:mr-2" /> <span className="hidden sm:inline">AJOUT RAPIDE</span> <ChevronDown className="h-3 w-3 hidden sm:inline md:ml-2" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56 md:w-64 p-2 rounded-2xl border-none shadow-2xl bg-card text-card-foreground">
+                  <DropdownMenuContent align="end" className="w-56 md:w-64 p-2 rounded-2xl border-none shadow-2xl bg-card text-foreground">
                     <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground px-3 py-2">Raccourcis Création</DropdownMenuLabel>
                     <DropdownMenuSeparator className="bg-border" />
                     <Link href="/dashboard/players/add" passHref><DropdownMenuItem className="cursor-pointer rounded-xl h-10 md:h-11 gap-3 font-bold text-xs"><Users className="h-4 w-4" /> Nouveau Joueur</DropdownMenuItem></Link>
