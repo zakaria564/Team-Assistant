@@ -188,9 +188,9 @@ export default function FamiliesPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
                 {displayedGuardians.length > 0 ? displayedGuardians.map((g) => (
-                    <div key={g.id} className="relative group h-full">
-                        <Link href={`/dashboard/families/${g.id}`} className="block h-full">
-                            <div className="bg-card p-6 md:p-8 rounded-[32px] md:rounded-[40px] border border-border hover:border-primary/30 transition-all shadow-xl h-full flex flex-col">
+                    <div key={g.id} className="relative h-full">
+                        <div className="bg-card p-6 md:p-8 rounded-[32px] md:rounded-[40px] border border-border hover:border-primary/30 transition-all shadow-xl h-full flex flex-col">
+                            <Link href={`/dashboard/families/${g.id}`} className="flex-1 flex flex-col group">
                                 <div className="flex items-center gap-4 md:gap-6 mb-6 md:mb-8">
                                     <Avatar className="h-12 w-12 md:h-16 md:w-16 border-2 border-border/50">
                                         <AvatarFallback className="bg-primary/10 text-primary font-black md:text-xl italic">
@@ -221,15 +221,37 @@ export default function FamiliesPage() {
                                         <span className="text-[8px] md:text-[10px] font-black uppercase tracking-widest truncate">CIN : {g.cin}</span>
                                     </div>
                                 </div>
+                            </Link>
 
-                                <div className="mt-6 md:mt-8 pt-4 md:pt-6 border-t border-border flex items-center justify-between">
-                                    <span className="text-[8px] md:text-[9px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] text-muted-foreground">DOSSIER COMPLET</span>
-                                    <div className="h-8 md:h-10 w-8 md:w-10 rounded-xl md:rounded-2xl bg-secondary flex items-center justify-center text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-all">
-                                        <ChevronRight className="h-4 md:h-5 w-4 md:w-5" />
-                                    </div>
-                                </div>
+                            <div className="mt-6 md:mt-8 pt-4 md:pt-6 border-t border-border flex items-center justify-between">
+                                <span className="text-[8px] md:text-[9px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] text-muted-foreground">DOSSIER COMPLET</span>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 md:h-10 md:w-10 rounded-xl md:rounded-2xl bg-secondary hover:bg-muted text-muted-foreground">
+                                            <MoreHorizontal className="h-4 w-4 md:h-5 md:w-5" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="w-52 p-2 rounded-2xl bg-card border-border shadow-2xl">
+                                        <DropdownMenuLabel className="text-[9px] font-black uppercase tracking-widest text-slate-500 px-3 py-2">Actions Dossier</DropdownMenuLabel>
+                                        <Link href={`/dashboard/families/${g.id}`} passHref>
+                                            <DropdownMenuItem className="cursor-pointer rounded-xl h-10 gap-3 font-bold text-xs">
+                                                <FileText className="h-4 w-4 text-primary" /> Consulter Dossier
+                                            </DropdownMenuItem>
+                                        </Link>
+                                        <DropdownMenuSeparator className="bg-border" />
+                                        <DropdownMenuItem 
+                                            className="text-red-500 focus:bg-red-500/10 font-black cursor-pointer rounded-xl h-10 gap-3 text-xs"
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                setGuardianToDelete(g);
+                                            }}
+                                        >
+                                            <Trash2 className="h-4 w-4" /> Supprimer Dossier
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
                             </div>
-                        </Link>
+                        </div>
                     </div>
                 )) : (
                     <div className="col-span-full py-24 text-center opacity-20">
@@ -244,7 +266,7 @@ export default function FamiliesPage() {
                     <AlertDialogHeader>
                         <AlertDialogTitle className="text-2xl md:text-3xl font-black uppercase tracking-tighter italic text-red-600 leading-none">Supprimer ?</AlertDialogTitle>
                         <AlertDialogDescription className="text-muted-foreground font-bold text-sm md:text-base mt-4">
-                            Supprimer le tuteur <span className="text-foreground font-black">{guardianToDelete?.firstName} {guardianToDelete?.lastName}</span> ? 
+                            Supprimer le tuteur <span className="text-foreground font-black">{guardianToDelete?.firstName} {guardianToDelete?.lastName}</span> ? Cette action est irréversible.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="mt-8 md:mt-10 gap-3">
