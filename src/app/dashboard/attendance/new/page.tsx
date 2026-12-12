@@ -303,7 +303,7 @@ export default function NewAttendancePage() {
                                                 <AvatarFallback className="bg-primary/10 text-primary font-black text-xl italic">{player.name.charAt(0)}</AvatarFallback>
                                             </Avatar>
                                             <div className="min-w-0">
-                                                <h4 className="text-base font-black text-foreground uppercase italic tracking-tighter truncate">{player.firstName} {player.name}</h4>
+                                                <h4 className="text-base font-black text-foreground uppercase italic tracking-tight truncate pr-2">{player.firstName} {player.name}</h4>
                                                 <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mt-1 flex items-center gap-2">
                                                     <Flag className="h-2 w-2 text-primary" /> LICENCE : {player.licenseNumber || '---'}
                                                 </p>

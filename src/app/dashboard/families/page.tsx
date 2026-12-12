@@ -198,7 +198,7 @@ export default function FamiliesPage() {
                                         </AvatarFallback>
                                     </Avatar>
                                     <div className="min-w-0">
-                                        <h3 className="text-lg md:text-xl font-black uppercase tracking-tighter italic text-foreground leading-none mb-1 truncate group-hover:text-primary transition-colors">
+                                        <h3 className="text-lg md:text-xl font-black uppercase tracking-tight italic text-foreground leading-none mb-1 truncate group-hover:text-primary transition-colors pr-2">
                                             {g.firstName} {g.lastName}
                                         </h3>
                                         <Badge className="bg-secondary text-muted-foreground border-none text-[7px] md:text-[8px] font-black uppercase h-5">TUTEUR</Badge>
@@ -249,7 +249,7 @@ export default function FamiliesPage() {
                     </AlertDialogHeader>
                     <AlertDialogFooter className="mt-8 md:mt-10 gap-3">
                         <AlertDialogCancel className="h-12 md:h-14 rounded-xl md:rounded-2xl px-6 md:px-8 font-black uppercase text-[10px] bg-secondary text-foreground border-none">Annuler</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white h-12 md:h-14 rounded-xl md:rounded-2xl px-8 md:px-10 font-black uppercase text-[10px] border-none">Confirmer</AlertDialogAction>
+                        <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white h-12 md:h-14 rounded-xl md:rounded-2xl px-6 md:px-8 md:px-10 font-black uppercase text-[10px] border-none">Confirmer</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

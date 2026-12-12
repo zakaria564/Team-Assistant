@@ -237,7 +237,7 @@ export default function PlayersPage() {
                                                     <div className="absolute -top-1 -right-1 bg-primary text-primary-foreground border-2 border-card text-[9px] font-black h-6 w-6 rounded-full flex items-center justify-center">#{player.number || '--'}</div>
                                                 </div>
                                                 <div className="flex flex-col min-w-0">
-                                                    <span className="font-black text-foreground uppercase tracking-tighter text-lg leading-none truncate group-hover:text-primary">{player.firstName} {player.name}</span>
+                                                    <span className="font-black text-foreground uppercase tracking-tight italic text-lg leading-none truncate group-hover:text-primary pr-2">{player.firstName} {player.name}</span>
                                                     <span className="text-[9px] text-primary font-black uppercase tracking-[0.2em]">{player.professionalId || "JOU-PENDING"}</span>
                                                 </div>
                                             </div>
@@ -281,7 +281,7 @@ export default function PlayersPage() {
                                         <div className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-[7px] md:text-[8px] font-black h-4.5 w-4.5 md:h-5 md:w-5 rounded-full flex items-center justify-center border border-card">#{player.number || '--'}</div>
                                     </div>
                                     <div className="min-w-0">
-                                        <h3 className="font-black text-foreground uppercase italic tracking-tighter truncate leading-none mb-0.5 md:mb-1 text-[11px] md:text-[13px]">{player.firstName} {player.name}</h3>
+                                        <h3 className="font-black text-foreground uppercase italic tracking-tight truncate leading-none mb-0.5 md:mb-1 text-[11px] md:text-[13px] pr-2">{player.firstName} {player.name}</h3>
                                         <div className="flex items-center gap-1.5">
                                             <Badge className="bg-secondary text-primary border-none text-[6px] md:text-[8px] font-black h-4 md:h-5">{player.category}</Badge>
                                             <span className="text-[6px] md:text-[8px] text-muted-foreground font-black uppercase tracking-widest truncate">{player.professionalId}</span>
@@ -310,7 +310,7 @@ export default function PlayersPage() {
                             </div>
                         </div>
                     )) : (
-                        <div className="py-16 text-center opacity-20"><Users className="h-12 w-12 md:h-16 md:w-16 mx-auto mb-4" /><p className="text-[10px] md:text-sm font-black uppercase tracking-widest text-foreground">Aucun résultat</p></div>
+                        <div className="py-16 text-center opacity-20"><Users className="h-12 w-12 md:h-16 md:w-16 mx-auto mb-4" /><p className="text-[10px] md:sm font-black uppercase tracking-widest text-foreground">Aucun résultat</p></div>
                     )}
                 </div>
             </Tabs>
@@ -323,7 +323,7 @@ export default function PlayersPage() {
                     </AlertDialogHeader>
                     <AlertDialogFooter className="mt-6 md:mt-10 gap-2 md:gap-3">
                         <AlertDialogCancel className="h-10 md:h-14 rounded-lg md:rounded-2xl px-4 md:px-8 font-black uppercase text-[8px] md:text-[10px] bg-secondary text-foreground border-none hover:bg-muted/80">Annuler</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white h-10 md:h-14 rounded-lg md:rounded-2xl px-4 md:px-10 font-black uppercase text-[8px] md:text-[10px] border-none">Confirmer</AlertDialogAction>
+                        <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white h-10 md:h-14 rounded-lg md:rounded-2xl px-4 md:px-8 md:px-10 font-black uppercase text-[8px] md:text-[10px] border-none">Confirmer</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

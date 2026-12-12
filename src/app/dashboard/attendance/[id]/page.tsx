@@ -180,7 +180,7 @@ export default function AttendanceDetailPage(props: PageProps) {
                                             <AvatarFallback className="bg-primary/10 text-primary font-black italic text-xs">{p.name.charAt(0)}</AvatarFallback>
                                         </Avatar>
                                         <div className="min-w-0">
-                                            <h4 className="text-xs md:text-base font-black text-foreground uppercase italic tracking-tighter truncate">{p.firstName} {p.name}</h4>
+                                            <h4 className="text-xs md:text-base font-black text-foreground uppercase italic tracking-tight pr-2 truncate">{p.firstName} {p.name}</h4>
                                             <p className="text-[7px] md:text-[9px] font-black text-slate-500 uppercase tracking-widest mt-0.5 md:mt-1 flex items-center gap-1.5">
                                                 <Flag className="h-2 w-2 text-primary" /> LICENCE : {p.licenseNumber || '---'}
                                             </p>

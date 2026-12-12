@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
@@ -156,13 +155,13 @@ export default function CoachesPage() {
   );
 
   if (error === "INDEX_REQUIRED") return (
-      <div className="flex flex-col items-center justify-center min-h-[500px] gap-6 text-center bg-[#111C2E] rounded-[40px] border-2 border-red-500/20 p-8">
+      <div className="flex flex-col items-center justify-center min-h-[500px] gap-6 text-center bg-card rounded-[40px] border-2 border-red-500/20 p-8">
           <AlertTriangle className="h-16 w-16 text-orange-400" />
           <div className="space-y-2">
-              <h2 className="text-2xl font-black uppercase italic tracking-tighter text-white">Indexation Firestore Nécessaire</h2>
+              <h2 className="text-2xl font-black uppercase italic tracking-tighter text-foreground">Indexation Firestore Nécessaire</h2>
               <p className="text-slate-500 font-bold max-w-md">Firebase doit construire un index pour trier ces données. Cliquez sur le lien dans votre console.</p>
           </div>
-          <Button onClick={() => fetchCoaches()} className="bg-primary text-[#0B1220] font-black uppercase tracking-widest gap-3 h-14 px-10 rounded-2xl shadow-xl">
+          <Button onClick={() => fetchCoaches()} className="bg-primary text-primary-foreground font-black uppercase tracking-widest gap-3 h-14 px-10 rounded-2xl shadow-xl">
               <RefreshCcw className="h-5 w-5" /> Réessayer
           </Button>
       </div>
@@ -172,13 +171,13 @@ export default function CoachesPage() {
     <div className="space-y-10 animate-in fade-in duration-700">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
           <div className="space-y-2">
-            <h1 className="text-5xl font-black uppercase tracking-tighter italic text-white leading-none">Staff Technique</h1>
-            <div className="text-[#64748B] font-bold text-sm flex items-center gap-3">
+            <h1 className="text-5xl font-black uppercase tracking-tighter italic text-foreground leading-none">Staff Technique</h1>
+            <div className="text-muted-foreground font-bold text-sm flex items-center gap-3">
                 <div className="h-2 w-2 rounded-full bg-primary" />
                 <span>Gestion administrative et technique des cadres du club.</span>
             </div>
           </div>
-          <Button asChild className="rounded-2xl font-black uppercase tracking-widest text-[10px] h-14 px-10 shadow-2xl shadow-primary/20 hover:scale-[1.02] transition-all bg-primary text-[#0B1220]">
+          <Button asChild className="rounded-2xl font-black uppercase tracking-widest text-[10px] h-14 px-10 shadow-2xl shadow-primary/20 hover:scale-[1.02] transition-all bg-primary text-primary-foreground">
             <Link href="/dashboard/coaches/add">
               <PlusCircle className="mr-3 h-5 w-5" /> Nouveau Membre
             </Link>
@@ -190,16 +189,16 @@ export default function CoachesPage() {
                   <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
                   <Input 
                       placeholder="Rechercher par nom, spécialité, ID..."
-                      className="pl-12 h-14 bg-[#111C2E] border-none rounded-2xl focus-visible:ring-primary font-bold text-white shadow-xl"
+                      className="pl-12 h-14 bg-card border-border rounded-2xl focus-visible:ring-primary font-bold text-foreground shadow-xl"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                   />
               </div>
               <Select value={searchCategory} onValueChange={setSearchCategory}>
-                  <SelectTrigger className="w-full md:w-[200px] h-14 rounded-2xl border-none bg-[#111C2E] font-bold text-white shadow-xl">
+                  <SelectTrigger className="w-full md:w-[200px] h-14 rounded-2xl border-border bg-card font-bold text-foreground shadow-xl">
                       <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-[#111C2E] border-white/10 text-white">
+                  <SelectContent className="bg-card border-border text-foreground">
                       <SelectItem value="name">Nom</SelectItem>
                       <SelectItem value="professionalId">ID Unique</SelectItem>
                       <SelectItem value="specialty">Spécialité</SelectItem>
@@ -209,11 +208,11 @@ export default function CoachesPage() {
               </Select>
           </div>
 
-        <div className="bg-[#111C2E] rounded-[40px] overflow-hidden shadow-2xl border border-white/5">
+        <div className="bg-card rounded-[40px] overflow-hidden shadow-2xl border border-border">
             <div className="overflow-x-auto">
                 <Table className="border-none">
-                  <TableHeader className="bg-[#17263A] text-[#64748B]">
-                    <TableRow className="hover:bg-[#17263A] border-none h-16">
+                  <TableHeader className="bg-muted/50 text-muted-foreground">
+                    <TableRow className="hover:bg-muted/50 border-none h-16">
                       <TableHead className="font-black uppercase text-[10px] tracking-[0.3em] pl-10">Entraîneur</TableHead>
                       <TableHead className="hidden lg:table-cell font-black uppercase text-[10px] tracking-[0.3em]">ID Unique</TableHead>
                       <TableHead className="hidden md:table-cell font-black uppercase text-[10px] tracking-[0.3em]">Spécialité</TableHead>
@@ -221,19 +220,19 @@ export default function CoachesPage() {
                       <TableHead className="text-right pr-10 font-black uppercase text-[10px] tracking-[0.3em]">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
-                  <TableBody className="divide-y divide-white/5">
+                  <TableBody className="divide-y divide-border">
                     {filteredCoaches.length > 0 ? (
                       filteredCoaches.map((coach) => (
-                        <TableRow key={coach.id} className="group transition-colors hover:bg-white/5 h-24 border-none">
+                        <TableRow key={coach.id} className="group transition-colors hover:bg-muted/30 h-24 border-none">
                            <TableCell className="pl-10">
                                 <div className="flex items-center gap-6">
-                                    <Avatar className="h-16 w-16 border-4 border-[#17263A] shadow-xl ring-2 ring-white/5">
+                                    <Avatar className="h-16 w-16 border-4 border-background shadow-xl ring-2 ring-border">
                                       <AvatarImage src={coach.photoUrl} className="object-cover" />
                                       <AvatarFallback className="bg-primary/20 text-primary font-black text-xl italic">{coach.name?.charAt(0)}</AvatarFallback>
                                     </Avatar>
                                     <div className="flex flex-col min-w-0">
-                                        <span className="font-black text-white truncate uppercase tracking-tighter text-lg leading-none mb-1">{toTitleCase(coach.name)}</span>
-                                        <span className="text-[10px] text-[#64748B] font-black uppercase tracking-[0.2em] lg:hidden">{coach.professionalId || "N/A"}</span>
+                                        <span className="font-black text-foreground truncate uppercase tracking-tight italic text-lg leading-none mb-1 pr-2">{toTitleCase(coach.name)}</span>
+                                        <span className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.2em] lg:hidden">{coach.professionalId || "N/A"}</span>
                                     </div>
                                 </div>
                           </TableCell>
@@ -255,7 +254,7 @@ export default function CoachesPage() {
                                     {coach.status || "N/A"}
                                  </Button>
                               </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end" className="rounded-2xl shadow-2xl border-none glass-card p-2 w-48">
+                              <DropdownMenuContent align="end" className="rounded-2xl shadow-2xl border-border bg-card p-2 w-48">
                                   <DropdownMenuLabel className="text-[10px] uppercase font-black text-slate-500 px-3 py-2">Changer le statut</DropdownMenuLabel>
                                   <DropdownMenuRadioGroup 
                                       value={coach.status} 
@@ -273,31 +272,31 @@ export default function CoachesPage() {
                           <TableCell className="text-right pr-10">
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-white/10 transition-all">
+                                  <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-muted transition-all">
                                     <MoreHorizontal className="h-6 w-6 text-slate-500" />
                                   </Button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-56 p-3 rounded-3xl border-none shadow-2xl bg-[#111C2E]">
-                                  <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-[#64748B] mb-2 px-3">Options Membre</DropdownMenuLabel>
+                                <DropdownMenuContent align="end" className="w-56 p-3 rounded-3xl border-border shadow-2xl bg-card">
+                                  <DropdownMenuLabel className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-2 px-3">Options Membre</DropdownMenuLabel>
                                   <Link href={`/dashboard/coaches/${coach.id}`} passHref>
-                                    <DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs text-white focus:bg-primary focus:text-[#0B1220]">
+                                    <DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs text-foreground focus:bg-primary focus:text-primary-foreground">
                                         <FileText className="h-5 w-5 text-primary group-focus:text-inherit" />
                                         Consulter Profil
                                     </DropdownMenuItem>
                                   </Link>
                                   <Link href={`/dashboard/coaches/${coach.id}/edit`} passHref>
-                                    <DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs text-white focus:bg-primary focus:text-[#0B1220]">
+                                    <DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs text-foreground focus:bg-primary focus:text-primary-foreground">
                                         <Pencil className="h-5 w-5 text-primary group-focus:text-inherit" />
                                         Modifier
                                     </DropdownMenuItem>
                                   </Link>
                                    <Link href={`/dashboard/coaches/${coach.id}/details`} passHref>
-                                    <DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs text-white focus:bg-primary focus:text-[#0B1220]">
+                                    <DropdownMenuItem className="cursor-pointer rounded-2xl h-12 gap-4 font-bold text-xs text-foreground focus:bg-primary focus:text-primary-foreground">
                                         <FileDown className="h-5 w-5 text-primary group-focus:text-inherit" />
                                         Exporter Fiche
                                     </DropdownMenuItem>
                                   </Link>
-                                  <DropdownMenuSeparator className="bg-white/5 my-2" />
+                                  <DropdownMenuSeparator className="bg-border my-2" />
                                   <DropdownMenuItem
                                     className="text-red-500 focus:bg-red-500/10 focus:text-red-500 cursor-pointer rounded-2xl h-12 gap-4 font-black text-xs"
                                     onClick={() => setCoachToDelete(coach)}
@@ -314,8 +313,8 @@ export default function CoachesPage() {
                       <TableRow>
                           <TableCell colSpan={5} className="py-32 text-center text-slate-500 italic text-sm border-none">
                             <div className="flex flex-col items-center gap-6 opacity-20">
-                                <ClipboardList className="h-20 w-20 text-white" />
-                                <p className="text-xl font-black uppercase italic tracking-tighter text-white">{searchTerm ? "Aucun membre correspondant." : "Aucun entraîneur trouvé."}</p>
+                                <ClipboardList className="h-20 w-20 text-foreground" />
+                                <p className="text-xl font-black uppercase italic tracking-tighter text-foreground">{searchTerm ? "Aucun membre correspondant." : "Aucun entraîneur trouvé."}</p>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -326,18 +325,18 @@ export default function CoachesPage() {
         </div>
 
        <AlertDialog open={!!coachToDelete} onOpenChange={(isOpen) => !isOpen && setCoachToDelete(null)}>
-        <AlertDialogContent className="rounded-[40px] border-none shadow-2xl p-10 bg-[#111C2E]">
+        <AlertDialogContent className="rounded-[40px] border-none shadow-2xl p-10 bg-card">
             <AlertDialogHeader>
                 <AlertDialogTitle className="text-3xl font-black uppercase tracking-tighter italic text-red-600">Confirmation Critique</AlertDialogTitle>
-                <AlertDialogDescription className="text-slate-400 font-bold text-base mt-4">
-                  Cette action est irréversible. Toutes les données de <span className="text-white font-black">{toTitleCase(coachToDelete?.name || '')}</span> seront définitivement supprimées de la base.
+                <AlertDialogDescription className="text-muted-foreground font-bold text-base mt-4">
+                  Cette action est irréversible. Toutes les données de <span className="text-foreground font-black">{toTitleCase(coachToDelete?.name || '')}</span> seront définitivement supprimées de la base.
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter className="mt-10 gap-4">
-                <AlertDialogCancel onClick={() => setCoachToDelete(null)} className="h-14 rounded-2xl px-8 font-black uppercase tracking-widest text-[10px] bg-white/5 text-white border-none hover:bg-white/10">Annuler</AlertDialogCancel>
+                <AlertDialogCancel onClick={() => setCoachToDelete(null)} className="h-14 rounded-2xl px-6 md:px-8 font-black uppercase tracking-widest text-[10px] bg-secondary text-foreground border-none hover:bg-muted">Annuler</AlertDialogCancel>
                 <AlertDialogAction 
                     onClick={confirmDeleteCoach}
-                    className="bg-red-600 hover:bg-red-700 text-white h-14 rounded-2xl px-10 font-black uppercase tracking-widest text-[10px] border-none shadow-xl shadow-red-500/20"
+                    className="bg-red-600 hover:bg-red-700 text-white h-14 rounded-2xl px-6 md:px-10 font-black uppercase tracking-widest text-[10px] border-none shadow-xl shadow-red-500/20"
                 >
                     Désactiver l'accès
                 </AlertDialogAction>
