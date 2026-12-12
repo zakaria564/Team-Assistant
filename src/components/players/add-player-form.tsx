@@ -31,7 +31,8 @@ import {
     Phone,
     Activity,
     History,
-    CheckCircle2
+    CheckCircle2,
+    MessageSquare
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { db, auth } from "@/lib/firebase";
@@ -401,30 +402,38 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                               </div>
                           </div>
                       )}
-                      {guardianMode === 'selected' && selectedGuardian && (
-                          <div className="p-6 bg-primary/5 border-2 border-primary/20 rounded-[24px] space-y-4 shadow-inner">
+                      {(guardianMode === 'selected' || guardianMode === 'create') && (
+                          <div className="p-6 bg-primary/5 border-2 border-primary/20 rounded-[24px] space-y-6 shadow-inner">
                               <div className="flex items-center justify-between">
-                                <div className="min-w-0"><p className="text-[9px] md:text-[10px] font-black uppercase text-primary leading-none mb-1">Tuteur Référent Lié</p><h4 className="text-lg font-black uppercase italic truncate">{selectedGuardian.firstName} {selectedGuardian.lastName}</h4></div>
+                                <div className="min-w-0">
+                                    <p className="text-[9px] md:text-[10px] font-black uppercase text-primary leading-none mb-1">
+                                        {guardianMode === 'selected' ? 'Tuteur Référent Lié' : 'Nouveau Dossier Tuteur'}
+                                    </p>
+                                    <h4 className="text-lg font-black uppercase italic truncate">
+                                        {guardianMode === 'selected' ? `${selectedGuardian.firstName} ${selectedGuardian.lastName}` : 'Saisie en cours'}
+                                    </h4>
+                                </div>
                                 <Button type="button" variant="ghost" onClick={() => setGuardianMode('search')} className="h-8 w-8 rounded-full text-destructive bg-background/50 hover:bg-destructive/10"><X className="h-4 w-4" /></Button>
                               </div>
-                              <div className="grid grid-cols-2 gap-4">
+                              
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                  <FormField control={form.control} name="guardianFirstName" render={({ field }) => (<FormItem><FormLabel className="text-[8px] font-black text-muted-foreground uppercase">Prénom</FormLabel><FormControl><Input {...field} className="h-9 text-xs bg-background border-border" /></FormControl></FormItem>)} />
+                                  <FormField control={form.control} name="guardianLastName" render={({ field }) => (<FormItem><FormLabel className="text-[8px] font-black text-muted-foreground uppercase">Nom</FormLabel><FormControl><Input {...field} className="h-9 text-xs bg-background border-border font-black uppercase" /></FormControl></FormItem>)} />
                                   <FormField control={form.control} name="guardianPhone" render={({ field }) => (<FormItem><FormLabel className="text-[8px] font-black text-muted-foreground uppercase">Téléphone</FormLabel><FormControl><Input {...field} className="h-9 text-xs bg-background border-border" /></FormControl></FormItem>)} />
+                                  <FormField control={form.control} name="guardianWhatsapp" render={({ field }) => (<FormItem><FormLabel className="text-[8px] font-black text-muted-foreground uppercase">WhatsApp</FormLabel><FormControl><Input {...field} className="h-9 text-xs bg-background border-border font-bold text-emerald-600" /></FormControl></FormItem>)} />
+                                  <FormField control={form.control} name="guardianCin" render={({ field }) => (<FormItem><FormLabel className="text-[8px] font-black text-muted-foreground uppercase">N° CIN</FormLabel><FormControl><Input {...field} className="h-9 text-xs bg-background border-border" /></FormControl></FormItem>)} />
+                                  <FormField control={form.control} name="guardianEmail" render={({ field }) => (<FormItem><FormLabel className="text-[8px] font-black text-muted-foreground uppercase">Email</FormLabel><FormControl><Input type="email" {...field} className="h-9 text-xs bg-background border-border" /></FormControl></FormItem>)} />
                                   <FormField control={form.control} name="tutorRelation" render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel className="text-[8px] font-black text-muted-foreground uppercase">Lien Parenté</FormLabel>
+                                        <FormLabel className="text-[8px] font-black text-muted-foreground uppercase">Lien de Parenté</FormLabel>
                                         <Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-9 text-xs bg-background border-border"><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="Père">Père</SelectItem><SelectItem value="Mère">Mère</SelectItem><SelectItem value="Frère">Frère</SelectItem><SelectItem value="Sœur">Sœur</SelectItem><SelectItem value="Oncle">Oncle</SelectItem><SelectItem value="Tante">Tante</SelectItem><SelectItem value="Grand-parent">Grand-parent</SelectItem><SelectItem value="Tuteur Légal">Tuteur Légal</SelectItem></SelectContent></Select>
                                     </FormItem>
                                   )} />
+                                  <div className="sm:col-span-2">
+                                    <FormField control={form.control} name="guardianAddress" render={({ field }) => (<FormItem><FormLabel className="text-[8px] font-black text-muted-foreground uppercase">Adresse Résidentielle</FormLabel><FormControl><Textarea {...field} className="min-h-[60px] text-xs bg-background border-border" /></FormControl></FormItem>)} />
+                                  </div>
                               </div>
                           </div>
-                      )}
-                      {guardianMode === 'create' && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <FormField control={form.control} name="guardianFirstName" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-black uppercase text-muted-foreground">Prénom Parent</FormLabel><FormControl><Input {...field} className="h-10 text-xs bg-background border-border" /></FormControl></FormItem>)} />
-                            <FormField control={form.control} name="guardianLastName" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-black uppercase text-muted-foreground">Nom Parent</FormLabel><FormControl><Input {...field} className="h-10 text-xs bg-background border-border font-black uppercase" /></FormControl></FormItem>)} />
-                            <FormField control={form.control} name="guardianPhone" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-black uppercase text-muted-foreground">Téléphone</FormLabel><FormControl><Input {...field} className="h-10 text-xs bg-background border-border" /></FormControl></FormItem>)} />
-                            <FormField control={form.control} name="guardianCin" render={({ field }) => (<FormItem><FormLabel className="text-[9px] font-black uppercase text-muted-foreground">CIN Parent</FormLabel><FormControl><Input {...field} className="h-10 text-xs bg-background border-border" /></FormControl></FormItem>)} />
-                        </div>
                       )}
                   </div>
 
