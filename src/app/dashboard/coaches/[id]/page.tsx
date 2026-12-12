@@ -6,20 +6,20 @@ import { doc, getDoc } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, ArrowLeft, Phone, Mail, Shield, Star, Fingerprint, User, Flag, Home, LogIn, LogOut, FileText, Eye, Download, Edit } from "lucide-react";
+import { Loader2, ArrowLeft, Phone, Mail, Shield, Star, Fingerprint, User, Flag, Home, LogIn, LogOut, FileText, Eye, Download, Edit, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 const DetailItem = ({ icon: Icon, label, value, href }: { icon: any, label: string, value?: string, href?: string }) => (
-  <div className="flex items-start gap-3 p-4 bg-muted/20 rounded-2xl border border-border transition-all hover:bg-muted/30">
+  <div className="flex items-start gap-3 p-4 bg-muted/20 rounded-2xl border border-border transition-all hover:bg-muted/30 group">
     <Icon className="h-4 w-4 md:h-5 md:w-5 text-primary mt-0.5 shrink-0" />
     <div className="min-w-0 flex-1">
       <p className="text-[8px] md:text-[10px] text-slate-500 font-black uppercase tracking-widest mb-0.5">{label}</p>
       {href ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className="text-xs md:text-sm font-bold text-foreground hover:text-primary hover:underline break-all block">
-          {value || "Non renseigné"}
+        <a href={href} target={href.startsWith('http') ? "_blank" : undefined} rel="noopener noreferrer" className="text-xs md:text-sm font-bold text-foreground hover:text-primary flex items-center gap-1.5 transition-colors break-all">
+          {value || "Non renseigné"} <ExternalLink className="h-2.5 w-2.5 opacity-50 group-hover:opacity-100" />
         </a>
       ) : (
         <p className="text-xs md:text-sm font-bold text-foreground truncate uppercase">{value || "Non renseigné"}</p>
@@ -69,7 +69,7 @@ export default function CoachDetailPage(props: PageProps) {
             <ArrowLeft className="h-5 w-5 md:h-6 md:w-6 text-foreground" />
           </Button>
           <div className="min-w-0">
-            <h1 className="text-xl md:text-4xl font-black uppercase tracking-tighter italic text-foreground leading-none truncate">Fiche Entraîneur</h1>
+            <h1 className="text-xl md:text-4xl font-black uppercase tracking-tight italic text-foreground leading-none truncate pr-2">Fiche Entraîneur</h1>
             <div className="flex items-center gap-2 mt-2">
                 <div className="h-1.5 w-1.5 rounded-full bg-primary" />
                 <span className="text-[8px] md:text-[10px] font-black uppercase tracking-widest text-slate-500">Dossier technique certifié</span>

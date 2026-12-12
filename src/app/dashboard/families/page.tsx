@@ -168,7 +168,7 @@ export default function FamiliesPage() {
                                 .sort((a, b) => (a.lastName || "").localeCompare(b.lastName || ""))
                                 .map((g) => (
                                     <SelectItem key={g.id} value={g.id}>
-                                        <span className="font-black uppercase">{g.lastName}</span> {g.firstName}
+                                        <span className="font-black uppercase pr-2">{g.lastName}</span> {g.firstName}
                                     </SelectItem>
                                 ))}
                         </SelectContent>
@@ -190,7 +190,7 @@ export default function FamiliesPage() {
                 {displayedGuardians.length > 0 ? displayedGuardians.map((g) => (
                     <div key={g.id} className="relative h-full">
                         <div className="bg-card p-6 md:p-8 rounded-[32px] md:rounded-[40px] border border-border hover:border-primary/30 transition-all shadow-xl h-full flex flex-col">
-                            <Link href={`/dashboard/families/${g.id}`} className="flex-1 flex flex-col group">
+                            <div className="flex-1 flex flex-col group">
                                 <div className="flex items-center gap-4 md:gap-6 mb-6 md:mb-8">
                                     <Avatar className="h-12 w-12 md:h-16 md:w-16 border-2 border-border/50">
                                         <AvatarFallback className="bg-primary/10 text-primary font-black md:text-xl italic">
@@ -198,30 +198,32 @@ export default function FamiliesPage() {
                                         </AvatarFallback>
                                     </Avatar>
                                     <div className="min-w-0">
-                                        <h3 className="text-lg md:text-xl font-black uppercase tracking-tight italic text-foreground leading-none mb-1 truncate group-hover:text-primary transition-colors pr-2">
-                                            {g.firstName} {g.lastName}
-                                        </h3>
+                                        <Link href={`/dashboard/families/${g.id}`}>
+                                            <h3 className="text-lg md:text-xl font-black uppercase tracking-tight italic text-foreground leading-none mb-1 truncate group-hover:text-primary transition-colors pr-2">
+                                                {g.firstName} {g.lastName}
+                                            </h3>
+                                        </Link>
                                         <Badge className="bg-secondary text-muted-foreground border-none text-[7px] md:text-[8px] font-black uppercase h-5">TUTEUR</Badge>
                                     </div>
                                 </div>
 
-                                <div className="space-y-3 md:space-y-4 flex-1">
+                                <div className="space-y-4 flex-1">
                                     <div className="flex items-center gap-3 text-muted-foreground">
                                         <Users className="h-4 w-4 text-primary shrink-0" />
                                         <span className="text-[10px] md:text-xs font-bold uppercase tracking-widest">
                                             {playersCountMap[g.id] || 0} Enfant(s)
                                         </span>
                                     </div>
-                                    <div className="flex items-center gap-3 text-muted-foreground">
-                                        <Phone className="h-4 w-4 shrink-0" />
-                                        <span className="text-[10px] md:text-xs font-mono font-bold truncate">{g.phone}</span>
-                                    </div>
+                                    <a href={`tel:${g.phone}`} className="flex items-center gap-3 text-muted-foreground hover:text-primary transition-colors group/tel">
+                                        <Phone className="h-4 w-4 shrink-0 group-hover/tel:scale-110 transition-transform" />
+                                        <span className="text-[10px] md:text-xs font-mono font-bold truncate group-hover/tel:underline">{g.phone}</span>
+                                    </a>
                                     <div className="flex items-center gap-3 text-muted-foreground">
                                         <Fingerprint className="h-4 w-4 shrink-0" />
                                         <span className="text-[8px] md:text-[10px] font-black uppercase tracking-widest truncate">CIN : {g.cin}</span>
                                     </div>
                                 </div>
-                            </Link>
+                            </div>
 
                             <div className="mt-6 md:mt-8 pt-4 md:pt-6 border-t border-border flex items-center justify-between">
                                 <span className="text-[8px] md:text-[9px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] text-muted-foreground pr-2">DOSSIER COMPLET</span>

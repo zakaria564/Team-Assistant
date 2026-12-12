@@ -105,8 +105,8 @@ const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { i
     <div className="min-w-0 flex-1">
       <p className="text-[7px] md:text-[10px] font-black uppercase text-slate-500 tracking-widest mb-0.5">{label}</p>
       {href ? (
-        <a href={href} target="_blank" rel="noopener noreferrer" className="text-[11px] md:text-sm font-bold text-foreground hover:text-primary flex items-center gap-1.5 truncate">
-            {value || "---"} <ExternalLink className="h-2.5 w-2.5" />
+        <a href={href} target={href.startsWith('http') ? "_blank" : undefined} rel="noopener noreferrer" className="text-[11px] md:text-sm font-bold text-foreground hover:text-primary flex items-center gap-1.5 truncate transition-colors">
+            {value || "---"} <ExternalLink className="h-2.5 w-2.5 opacity-50 group-hover:opacity-100" />
         </a>
       ) : (
         <p className="text-[11px] md:text-sm font-bold text-foreground truncate uppercase tracking-tight pr-2">{value || "---"}</p>
@@ -342,7 +342,7 @@ export default function PlayerDetailPage(props: PageProps) {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-6">
                         <DetailItem icon={User} label="Contact Urgence" value={player.emergencyContact} />
-                        <DetailItem icon={Phone} label="Tél Urgence" value={player.emergencyPhone} variant="medical" />
+                        <DetailItem icon={Phone} label="Tél Urgence" value={player.emergencyPhone} href={player.emergencyPhone ? `tel:${player.emergencyPhone}` : undefined} variant="medical" />
                     </div>
                 </TabsContent>
 
@@ -350,13 +350,13 @@ export default function PlayerDetailPage(props: PageProps) {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-6">
                         <DetailItem icon={User} label="Nom et Prénom" value={`${player.firstName} ${player.name}`} />
                         <DetailItem icon={Cake} label="Date de naissance" value={formatAppDate(player.birthDate)} />
-                        <DetailItem icon={MapPin} label="Lieu de naissance" value={player.birthPlace} />
+                        <DetailItem icon={MapPin} label="Lieu de naissance" value={player.birthPlace} href={player.birthPlace ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(player.birthPlace)}` : undefined} />
                         <DetailItem icon={Flag} label="Nationalité" value={player.nationality} />
                         <DetailItem icon={Fingerprint} label="N° CIN / ID" value={player.cin} />
                         <DetailItem icon={Globe} label="Ville" value={player.city} />
                         <DetailItem icon={Mail} label="Email Personnel" value={player.email} href={player.email ? `mailto:${player.email}` : undefined} />
                         <DetailItem icon={Phone} label="Tél Personnel" value={player.phone} href={player.phone ? `tel:${player.phone}` : undefined} />
-                        <div className="sm:col-span-2"><DetailItem icon={Home} label="Adresse Résidentielle" value={player.address} /></div>
+                        <div className="sm:col-span-2"><DetailItem icon={Home} label="Adresse Résidentielle" value={player.address} href={player.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(player.address)}` : undefined} /></div>
                     </div>
                 </TabsContent>
 
@@ -365,11 +365,11 @@ export default function PlayerDetailPage(props: PageProps) {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-6">
                             <DetailItem icon={User} label="Nom du Tuteur" value={`${guardian.firstName || ''} ${guardian.lastName || ''}`} />
                             <DetailItem icon={VenetianMask} label="Lien" value={player.tutorRelation || 'Père/Mère'} />
-                            <DetailItem icon={Phone} label="Téléphone" value={guardian.phone || '---'} />
-                            <DetailItem icon={MessageSquare} label="WhatsApp" value={guardian.whatsapp || '---'} />
-                            <DetailItem icon={Mail} label="Email" value={guardian.email || '---'} />
+                            <DetailItem icon={Phone} label="Téléphone" value={guardian.phone || '---'} href={guardian.phone ? `tel:${guardian.phone}` : undefined} />
+                            <DetailItem icon={MessageSquare} label="WhatsApp" value={guardian.whatsapp || '---'} href={guardian.whatsapp ? `https://wa.me/${guardian.whatsapp.replace(/\s+/g, '')}` : undefined} />
+                            <DetailItem icon={Mail} label="Email" value={guardian.email || '---'} href={guardian.email ? `mailto:${guardian.email}` : undefined} />
                             <DetailItem icon={Fingerprint} label="CIN Tuteur" value={guardian.cin || '---'} />
-                            <div className="sm:col-span-2"><DetailItem icon={Home} label="Adresse Tuteur" value={guardian.address || '---'} /></div>
+                            <div className="sm:col-span-2"><DetailItem icon={Home} label="Adresse Tuteur" value={guardian.address || '---'} href={guardian.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(guardian.address)}` : undefined} /></div>
                         </div>
                     ) : (
                         <div className="py-10 text-center bg-card rounded-3xl border-2 border-dashed border-border opacity-40"><p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Aucun tuteur lié</p></div>
