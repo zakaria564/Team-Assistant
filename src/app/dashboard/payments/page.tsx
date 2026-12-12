@@ -59,6 +59,7 @@ import { KpiCard } from "@/components/kpi-card";
 interface Player {
     id: string;
     name: string;
+    firstName: string;
     photoUrl?: string;
     category: string;
 }
@@ -178,7 +179,7 @@ export default function PaymentsPage() {
     players.forEach(player => {
         grouped[player.id] = {
             playerId: player.id,
-            playerName: player.name,
+            playerName: `${player.firstName || ''} ${player.name || ''}`.trim(),
             playerPhotoUrl: player.photoUrl,
             playerCategory: player.category,
             payments: [],
@@ -228,7 +229,7 @@ export default function PaymentsPage() {
     <div className="space-y-6 md:space-y-12 animate-in fade-in duration-700">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8">
           <div className="space-y-2">
-              <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tighter italic text-foreground leading-none pr-2">Gestion Financière</h1>
+              <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tight italic text-foreground leading-none pr-2">Gestion Financière</h1>
               <div className="text-muted-foreground font-bold text-[10px] md:text-sm flex items-center gap-2 md:gap-3">
                   <div className="h-1.5 w-1.5 md:h-2 md:w-2 rounded-full bg-primary" />
                   <span>Pilotage des créances et suivi des encaissements.</span>
@@ -359,7 +360,7 @@ function PlayerPaymentCollapsible({ group, setPaymentToDelete, isOpen, onToggle 
                 </Avatar>
                 <div className="text-left min-w-0">
                   <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-0.5 md:mb-1">
-                    <p className="text-sm md:text-lg font-black uppercase tracking-tight text-foreground leading-none pr-1 truncate">
+                    <p className="text-sm md:text-lg font-black uppercase tracking-tight text-foreground leading-none pr-2 truncate">
                         {toTitleCase(group.playerName)}
                     </p>
                     <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[7px] md:text-[8px] font-black uppercase px-2 h-4 md:h-5">{group.playerCategory}</Badge>
