@@ -82,7 +82,7 @@ export default function SalaryReceiptPage(props: PageProps) {
 
   return (
     <div className="flex flex-col items-center w-full">
-        <div className="w-full max-w-2xl space-y-4 text-center">
+        <div className="w-full max-w-[595px] space-y-4 text-center">
             <div className="flex justify-between items-center gap-4 mb-2 px-2">
                 <Button variant="outline" size="sm" onClick={() => router.back()} className="h-9 font-bold"><ArrowLeft className="mr-2 h-4 w-4" /> Retour</Button>
                 <Button size="icon" onClick={handleDownloadPdf} disabled={loadingPdf} className="h-9 w-9 bg-primary hover:bg-primary/90 text-white shadow-lg" title="Exporter en PDF">
