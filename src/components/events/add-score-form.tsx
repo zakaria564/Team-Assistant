@@ -20,6 +20,7 @@ import { ScrollArea } from "../ui/scroll-area";
 interface Player {
     id: string;
     name: string;
+    firstName: string;
     category: string;
 }
 
@@ -89,7 +90,10 @@ export function AddScoreForm({ event, onFinished }: AddScoreFormProps) {
                 
                 const q = query(collection(db, "players"), where("userId", "==", user.uid), where("category", "==", event.category));
                 const querySnapshot = await getDocs(q);
-                setPlayers(querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Player)).sort((a,b) => a.name.localeCompare(b.name)));
+                setPlayers(querySnapshot.docs.map(doc => ({ 
+                    id: doc.id, 
+                    ...doc.data() 
+                } as Player)).sort((a,b) => a.name.localeCompare(b.name)));
 
             } catch (error) {
                 console.error(error);
@@ -109,7 +113,7 @@ export function AddScoreForm({ event, onFinished }: AddScoreFormProps) {
                         const player = players.find(p => p.id === item.playerId);
                         return { 
                             ...item, 
-                            playerName: player?.name || 'Joueur inconnu', 
+                            playerName: player ? `${player.firstName} ${player.name}`.trim() : 'Joueur inconnu', 
                             isOpponent: false 
                         };
                     }
@@ -237,7 +241,7 @@ export function AddScoreForm({ event, onFinished }: AddScoreFormProps) {
                                                             <Select onValueChange={field.onChange} value={field.value ?? ""}>
                                                                 <FormControl><SelectTrigger className="h-8 sm:h-9 text-[10px] sm:text-xs font-bold"><SelectValue placeholder="Choisir..." /></SelectTrigger></FormControl>
                                                                 <SelectContent>
-                                                                    {players.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                                                                    {players.map(p => <SelectItem key={p.id} value={p.id}>{p.firstName} {p.name}</SelectItem>)}
                                                                 </SelectContent>
                                                             </Select>
                                                         </FormItem>
@@ -322,7 +326,7 @@ export function AddScoreForm({ event, onFinished }: AddScoreFormProps) {
                                                             <Select onValueChange={field.onChange} value={field.value ?? ""}>
                                                                 <FormControl><SelectTrigger className="h-8 sm:h-9 text-[10px] sm:text-xs font-bold"><SelectValue placeholder="Choisir..." /></SelectTrigger></FormControl>
                                                                 <SelectContent>
-                                                                    {players.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                                                                    {players.map(p => <SelectItem key={p.id} value={p.id}>{p.firstName} {p.name}</SelectItem>)}
                                                                 </SelectContent>
                                                             </Select>
                                                         </FormItem>
