@@ -50,7 +50,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthState } from "react-firebase-hooks/auth";
-import { cn, formatAppDate } from "@/lib/utils";
+import { cn, formatAppDate, formatAppDateTime } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -158,7 +158,7 @@ export default function PlayerDetailPage(props: PageProps) {
 
     const qAtt = query(collection(db, "attendanceRecords"), where("playerId", "==", playerId), where("userId", "==", user.uid));
     onSnapshot(qAtt, (snap) => { 
-        setAttendanceRecords(snap.docs.map(d => ({ id: d.id, ...d.data(), date: d.data().date?.toDate() })).sort((a, b) => b.date - a.date)); 
+        setAttendanceRecords(snap.docs.map(d => ({ id: d.id, ...d.data(), date: d.data().date })).sort((a: any, b: any) => b.date?.seconds - a.date?.seconds)); 
     });
   }, [playerId, router, loadingUser, user]);
 
@@ -289,9 +289,9 @@ export default function PlayerDetailPage(props: PageProps) {
                     <div className="bg-card rounded-3xl overflow-hidden shadow-2xl border border-border">
                         <div className="p-5 md:p-8 border-b border-border flex items-center justify-between"><h3 className="text-sm md:text-xl font-black text-foreground uppercase italic pr-2">Historique</h3><Badge className="bg-primary/10 text-primary border-none text-[8px] h-5">{attendanceRecords.length} Séances</Badge></div>
                         <div className="overflow-x-auto"><Table className="min-w-[400px] border-none shadow-none">
-                            <TableHeader className="bg-muted/50"><TableRow className="border-none"><TableHead className="pl-6 text-slate-500">DATE</TableHead><TableHead className="text-slate-500">SÉANCE</TableHead><TableHead className="text-right pr-6 text-slate-500">STATUT</TableHead></TableRow></TableHeader>
+                            <TableHeader className="bg-muted/50"><TableRow className="border-none"><TableHead className="pl-6 text-slate-500">DATE & HEURE</TableHead><TableHead className="text-slate-500">SÉANCE</TableHead><TableHead className="text-right pr-6 text-slate-500">STATUT</TableHead></TableRow></TableHeader>
                             <TableBody>{attendanceRecords.map((r) => (
-                                <TableRow key={r.id} className="border-border h-14"><TableCell className="pl-6 text-foreground font-bold text-xs">{formatAppDate(r.date)}</TableCell><TableCell className="text-slate-500 text-[10px] font-black uppercase">{r.category}</TableCell><TableCell className="text-right pr-6"><Badge className={cn("text-[8px] uppercase px-3 py-1", STATUSES_META[r.status]?.color)}>{STATUSES_META[r.status]?.label}</Badge></TableCell></TableRow>
+                                <TableRow key={r.id} className="border-border h-14"><TableCell className="pl-6 text-foreground font-bold text-xs">{formatAppDateTime(r.date)}</TableCell><TableCell className="text-slate-500 text-[10px] font-black uppercase">{r.category}</TableCell><TableCell className="text-right pr-6"><Badge className={cn("text-[8px] uppercase px-3 py-1", STATUSES_META[r.status]?.color)}>{STATUSES_META[r.status]?.label}</Badge></TableCell></TableRow>
                             ))}</TableBody>
                         </Table></div>
                     </div>

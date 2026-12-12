@@ -22,9 +22,7 @@ import { db, auth } from "@/lib/firebase";
 import { collection, query, where, onSnapshot, orderBy, limit, deleteDoc, doc, getDocs, writeBatch, serverTimestamp } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import Link from "next/link";
-import { format } from "date-fns";
-import { fr } from "date-fns/locale";
-import { cn } from "@/lib/utils";
+import { cn, formatAppDate, formatAppTime } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { KpiCard } from "@/components/kpi-card";
@@ -67,7 +65,7 @@ export default function AttendancePage() {
         );
 
         const unsub = onSnapshot(q, (snap) => {
-            setSheets(snap.docs.map(d => ({ id: d.id, ...d.data(), date: d.data().date?.toDate() })));
+            setSheets(snap.docs.map(d => ({ id: d.id, ...d.data(), date: d.data().date })));
             setLoading(false);
             setError(null);
         }, (err: any) => {
@@ -150,7 +148,7 @@ export default function AttendancePage() {
                 </div>
                 <Button asChild className="bg-primary hover:bg-[#A7E635] text-primary-foreground rounded-xl md:rounded-2xl h-12 md:h-14 px-6 md:px-10 font-black uppercase tracking-widest text-[9px] md:text-[10px] shadow-2xl">
                     <Link href="/dashboard/attendance/new">
-                        <PlusCircle className="mr-2 h-4 w-4" /> NOUVEL APPEL
+                        <PlusCircle className="mr-2 h-4 w-4" /> NOUVEL LE APPEL
                     </Link>
                 </Button>
             </div>
@@ -158,7 +156,7 @@ export default function AttendancePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
                 <KpiCard 
                     title="Dernière séance" 
-                    value={sheets[0] ? format(sheets[0].date, "dd MMM", { locale: fr }) : "---"}
+                    value={sheets[0] ? formatAppDate(sheets[0].date) : "---"}
                     icon={CalendarIcon}
                     description={sheets[0] ? `${sheets[0].category} - ${sheets[0].type}` : "Aucun appel"}
                 />
@@ -170,7 +168,7 @@ export default function AttendancePage() {
                 />
                 <KpiCard 
                     title="Statut Système" 
-                    value="SCÉLLÉ"
+                    value="SCELLÉ"
                     icon={ShieldAlert}
                     description="Immutabilité active"
                 />
@@ -194,7 +192,7 @@ export default function AttendancePage() {
                     <table className="w-full text-left min-w-[600px] lg:min-w-0">
                         <thead>
                             <tr className="bg-muted/50 text-muted-foreground h-14">
-                                <th className="pl-6 md:pl-10 font-black uppercase text-[9px] md:text-[10px] tracking-widest">Date</th>
+                                <th className="pl-6 md:pl-10 font-black uppercase text-[9px] md:text-[10px] tracking-widest">Date & Heure</th>
                                 <th className="font-black uppercase text-[9px] md:text-[10px] tracking-widest">Catégorie</th>
                                 <th className="font-black uppercase text-[9px] md:text-[10px] tracking-widest">Type</th>
                                 <th className="font-black uppercase text-[9px] md:text-[10px] tracking-widest">Assiduité</th>
@@ -210,8 +208,8 @@ export default function AttendancePage() {
                                                 <CalendarIcon className="h-4 md:h-5 w-4 md:w-5" />
                                             </div>
                                             <div>
-                                                <p className="text-xs md:sm font-black text-foreground uppercase italic pr-1">{format(s.date, "EEEE dd MMM", { locale: fr })}</p>
-                                                <p className="text-[8px] md:text-[9px] font-bold text-muted-foreground uppercase">{format(s.date, "HH:mm")}</p>
+                                                <p className="text-xs md:sm font-black text-foreground uppercase italic pr-1">{formatAppDate(s.date)}</p>
+                                                <p className="text-[8px] md:text-[9px] font-bold text-muted-foreground uppercase">{formatAppTime(s.date)}</p>
                                             </div>
                                         </div>
                                     </td>
@@ -270,7 +268,7 @@ export default function AttendancePage() {
                             <AlertDialogTitle className="text-3xl font-black uppercase tracking-tight italic leading-none pr-2">Action Critique</AlertDialogTitle>
                         </div>
                         <AlertDialogDescription className="text-muted-foreground font-bold text-base leading-relaxed">
-                            Vous allez archiver définitivement le registre du **{sheetToDelete ? format(sheetToDelete.date, "dd MMMM yyyy", { locale: fr }) : ""}**. <br/><br/>
+                            Vous allez archiver définitivement le registre du **{sheetToDelete ? formatAppDate(sheetToDelete.date) : ""}**. <br/><br/>
                             Tous les records de présence associés seront supprimés de la base active et archivés. Cette action est irréversible.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
