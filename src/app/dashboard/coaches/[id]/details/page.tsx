@@ -40,9 +40,8 @@ type PageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function CoachDetailsPdfPage({ params, searchParams }: PageProps) {
-  const { id: coachId } = use(params);
-  const sParams = use(searchParams);
+export default function CoachDetailsPdfPage(props: PageProps) {
+  const { id: coachId } = use(props.params);
   
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);

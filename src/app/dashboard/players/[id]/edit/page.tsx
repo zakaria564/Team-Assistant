@@ -16,12 +16,10 @@ const toTitleCase = (str: string) => {
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function EditPlayerPage({ params, searchParams }: PageProps) {
-  const { id: playerId } = use(params);
-  const sParams = use(searchParams);
+export default function EditPlayerPage(props: PageProps) {
+  const { id: playerId } = use(props.params);
   
   const router = useRouter();
   const [player, setPlayer] = useState<any>(null);
@@ -55,20 +53,20 @@ export default function EditPlayerPage({ params, searchParams }: PageProps) {
   return (
     <div className="px-2 sm:px-0">
       <div className="flex items-center gap-4 mb-6">
-         <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-10 w-10">
+         <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-10 w-10 text-foreground">
           <ArrowLeft className="h-6 w-6" />
           <span className="sr-only">Retour</span>
         </Button>
         <div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight uppercase italic">Modifier le joueur</h1>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight uppercase italic text-foreground leading-none">Modifier le joueur</h1>
             <p className="text-sm text-muted-foreground font-semibold">
               Mise à jour des informations de {loading ? "..." : toTitleCase(player?.name || '')}.
             </p>
         </div>
       </div>
-      <Card className="shadow-lg border-t-4 border-primary">
+      <Card className="shadow-lg border-t-4 border-primary bg-card">
         <CardHeader className="pb-2">
-            <CardTitle className="text-lg">Informations du Joueur</CardTitle>
+            <CardTitle className="text-lg text-foreground uppercase italic tracking-widest">Informations du Joueur</CardTitle>
             <CardDescription className="text-xs">Modifiez les champs ci-dessous et enregistrez.</CardDescription>
         </CardHeader>
         {loading ? (

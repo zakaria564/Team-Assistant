@@ -19,9 +19,8 @@ type PageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function EditCoachPage({ params, searchParams }: PageProps) {
-  const { id: coachId } = use(params);
-  const sParams = use(searchParams);
+export default function EditCoachPage(props: PageProps) {
+  const { id: coachId } = use(props.params);
   
   const router = useRouter();
   const [coach, setCoach] = useState<any>(null);
@@ -60,7 +59,7 @@ export default function EditCoachPage({ params, searchParams }: PageProps) {
           <span className="sr-only">Retour</span>
         </Button>
         <div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight uppercase italic">Modifier l'entraîneur</h1>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight uppercase italic text-foreground">Modifier l'entraîneur</h1>
             <p className="text-sm text-muted-foreground font-semibold">
               Mise à jour des informations de {loading ? "..." : toTitleCase(coach?.name || '')}.
             </p>
@@ -68,7 +67,7 @@ export default function EditCoachPage({ params, searchParams }: PageProps) {
       </div>
       <Card className="shadow-lg border-t-4 border-primary">
         <CardHeader className="pb-2">
-            <CardTitle className="text-lg">Informations de l'entraîneur</CardTitle>
+            <CardTitle className="text-lg text-foreground">Informations de l'entraîneur</CardTitle>
             <CardDescription className="text-xs">Modifiez les champs ci-dessous et enregistrez.</CardDescription>
         </CardHeader>
         <CardContent className="pt-4">

@@ -48,8 +48,8 @@ const STATUSES_MAP: Record<string, any> = {
     'NR': { label: 'N/R', color: 'bg-slate-500/10 text-slate-500 border-slate-500/20' }
 };
 
-export default function AttendanceDetailPage({ params }: PageProps) {
-    const { id: sheetId } = use(params);
+export default function AttendanceDetailPage(props: PageProps) {
+    const { id: sheetId } = use(props.params);
     const [user] = useAuthState(auth);
     const router = useRouter();
     const { toast } = useToast();
@@ -121,11 +121,11 @@ export default function AttendanceDetailPage({ params }: PageProps) {
         <div className="space-y-6 md:space-y-10 animate-in fade-in duration-500 pb-10">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-3 md:gap-6">
-                    <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl md:rounded-2xl bg-white/5 border border-white/5 h-10 w-10 md:h-12 md:w-12 hover:bg-white/10 text-white shrink-0">
+                    <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl md:rounded-2xl bg-card border border-border h-10 w-10 md:h-12 md:w-12 hover:bg-muted text-foreground shrink-0">
                         <ArrowLeft className="h-5 w-5 md:h-6 md:w-6" />
                     </Button>
                     <div className="min-w-0">
-                        <h1 className="text-xl md:text-4xl font-black uppercase tracking-tighter italic text-white leading-none truncate">Registre {format(sheet.date, "dd MMM", { locale: fr })}</h1>
+                        <h1 className="text-xl md:text-4xl font-black uppercase tracking-tighter italic text-foreground leading-none truncate">Registre {format(sheet.date, "dd MMM", { locale: fr })}</h1>
                         <p className="text-[8px] md:text-[10px] font-black uppercase tracking-widest text-slate-500 mt-1 md:mt-2 flex items-center gap-2 truncate">
                             <Activity className="h-2.5 w-2.5" /> {sheet.category} • {sheet.type.toUpperCase()}
                         </p>
@@ -141,7 +141,7 @@ export default function AttendanceDetailPage({ params }: PageProps) {
 
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 md:gap-10">
                 <div className="lg:col-span-1">
-                    <Card className="bg-[#111C2E] border-none shadow-2xl rounded-3xl md:rounded-[40px] overflow-hidden">
+                    <Card className="bg-card border-none shadow-2xl rounded-3xl md:rounded-[40px] overflow-hidden">
                         <CardContent className="pt-6 md:pt-8 space-y-6 md:space-y-8">
                             <div className="flex flex-col items-center gap-3 md:gap-4 py-2 md:py-4">
                                 <div className="h-20 w-20 md:h-24 md:w-24 rounded-2xl md:rounded-[32px] bg-primary/10 flex items-center justify-center text-primary text-3xl md:text-4xl font-black italic shadow-inner">
@@ -149,10 +149,10 @@ export default function AttendanceDetailPage({ params }: PageProps) {
                                 </div>
                                 <div className="text-center">
                                     <p className="text-[8px] md:text-[10px] font-black text-slate-500 uppercase tracking-widest">Taux de présence</p>
-                                    <p className="text-white font-bold text-xs md:text-sm mt-1">{sheet.presentCount} / {sheet.totalCount}</p>
+                                    <p className="text-foreground font-bold text-xs md:text-sm mt-1">{sheet.presentCount} / {sheet.totalCount}</p>
                                 </div>
                             </div>
-                            <div className="space-y-3 md:space-y-4 border-t border-white/5 pt-4 md:pt-6">
+                            <div className="space-y-3 md:space-y-4 border-t border-border pt-4 md:pt-6">
                                 <div className="flex items-center gap-2 md:gap-3 text-slate-400">
                                     <Clock className="h-3.5 w-3.5 md:h-4 md:w-4" />
                                     <span className="text-[8px] md:text-[10px] font-bold uppercase tracking-widest truncate">Édité le {format(sheet.date, "dd/MM/yyyy")}</span>
@@ -173,14 +173,14 @@ export default function AttendanceDetailPage({ params }: PageProps) {
                             if (!p) return null;
                             const statusMeta = STATUSES_MAP[record.status] || STATUSES_MAP['NR'];
                             return (
-                                <div key={record.id} className="bg-[#111C2E] p-4 md:p-6 rounded-2xl md:rounded-[24px] border border-white/5 flex items-center justify-between transition-all hover:bg-white/[0.02] gap-4">
+                                <div key={record.id} className="bg-card p-4 md:p-6 rounded-2xl md:rounded-[24px] border border-border flex items-center justify-between transition-all hover:bg-muted/30 gap-4">
                                     <div className="flex items-center gap-4 md:gap-6 min-w-0">
-                                        <Avatar className="h-10 w-10 md:h-14 md:w-14 border-2 md:border-4 border-[#17263A] ring-2 ring-white/5 shrink-0">
+                                        <Avatar className="h-10 w-10 md:h-14 md:w-14 border-2 md:border-4 border-secondary ring-2 ring-border shrink-0">
                                             <AvatarImage src={p.photoUrl} className="object-cover" />
                                             <AvatarFallback className="bg-primary/10 text-primary font-black italic text-xs">{p.name.charAt(0)}</AvatarFallback>
                                         </Avatar>
                                         <div className="min-w-0">
-                                            <h4 className="text-xs md:text-base font-black text-white uppercase italic tracking-tighter truncate">{p.firstName} {p.name}</h4>
+                                            <h4 className="text-xs md:text-base font-black text-foreground uppercase italic tracking-tighter truncate">{p.firstName} {p.name}</h4>
                                             <p className="text-[7px] md:text-[9px] font-black text-slate-500 uppercase tracking-widest mt-0.5 md:mt-1 flex items-center gap-1.5">
                                                 <Flag className="h-2 w-2 text-primary" /> LICENCE : {p.licenseNumber || '---'}
                                             </p>
@@ -202,18 +202,18 @@ export default function AttendanceDetailPage({ params }: PageProps) {
             </div>
 
             <AlertDialog open={!!deletingId} onOpenChange={(o) => !o && setDeletingId(null)}>
-                <AlertDialogContent className="rounded-3xl border-none shadow-2xl p-6 md:p-10 bg-[#111C2E] max-w-[90vw] md:max-w-lg mx-auto">
+                <AlertDialogContent className="rounded-3xl border-none shadow-2xl p-6 md:p-10 bg-card max-w-[90vw] md:max-w-lg mx-auto">
                     <AlertDialogHeader>
                         <div className="flex items-center gap-3 text-red-600 mb-2 md:mb-4">
                             <AlertTriangle className="h-8 w-8 md:h-10 md:w-10" />
                             <AlertDialogTitle className="text-xl md:text-3xl font-black uppercase tracking-tighter italic text-left">Suppression</AlertDialogTitle>
                         </div>
-                        <AlertDialogDescription className="text-slate-400 font-bold text-xs md:text-base leading-relaxed text-left">
+                        <AlertDialogDescription className="text-muted-foreground font-bold text-xs md:text-base leading-relaxed text-left">
                             Voulez-vous supprimer cet enregistrement ? L'action sera archivée et l'athlète ne sera plus comptabilisé.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="mt-6 md:mt-10 gap-2 md:gap-4">
-                        <AlertDialogCancel className="h-11 md:h-14 rounded-xl md:rounded-2xl px-4 md:px-8 font-black uppercase tracking-widest text-[8px] md:text-[10px] bg-white/5 text-white border-none hover:bg-white/10">Annuler</AlertDialogCancel>
+                        <AlertDialogCancel className="h-11 md:h-14 rounded-xl md:rounded-2xl px-4 md:px-8 font-black uppercase tracking-widest text-[8px] md:text-[10px] bg-muted text-foreground border-none hover:bg-muted/80">Annuler</AlertDialogCancel>
                         <AlertDialogAction onClick={handleDeleteRecord} disabled={isDeleting} className="bg-red-600 hover:bg-red-700 text-white h-11 md:h-14 rounded-xl md:rounded-2xl px-6 md:px-10 font-black uppercase tracking-widest text-[8px] md:text-[10px] border-none shadow-xl">
                             {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Archiver"}
                         </AlertDialogAction>

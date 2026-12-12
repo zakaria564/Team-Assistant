@@ -17,13 +17,10 @@ import { useToast } from "@/hooks/use-toast";
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function SalaryReceiptPage({ params, searchParams }: PageProps) {
-  const { id: salaryId } = use(params);
-  const sParams = use(searchParams);
-  
+export default function SalaryReceiptPage(props: PageProps) {
+  const { id: salaryId } = use(props.params);
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
   const { toast } = useToast();

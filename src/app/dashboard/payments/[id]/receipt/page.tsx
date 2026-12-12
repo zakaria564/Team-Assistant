@@ -19,8 +19,8 @@ type PageProps = {
   params: Promise<{ id: string }>;
 };
 
-export default function PaymentReceiptPage({ params }: PageProps) {
-  const { id: paymentId } = use(params);
+export default function PaymentReceiptPage(props: PageProps) {
+  const { id: paymentId } = use(props.params);
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
   const { toast } = useToast();

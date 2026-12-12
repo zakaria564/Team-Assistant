@@ -16,12 +16,10 @@ import { formatAppDate } from "@/lib/utils";
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function PlayerCardPdfPage({ params, searchParams }: PageProps) {
-  const { id: playerId } = use(params);
-  const sParams = use(searchParams);
+export default function PlayerCardPdfPage(props: PageProps) {
+  const { id: playerId } = use(props.params);
   
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);

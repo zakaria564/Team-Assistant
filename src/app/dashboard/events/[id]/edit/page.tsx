@@ -16,9 +16,8 @@ type PageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function EditEventPage({ params, searchParams }: PageProps) {
-  const { id: eventId } = use(params);
-  const sParams = use(searchParams);
+export default function EditEventPage(props: PageProps) {
+  const { id: eventId } = use(props.params);
   
   const router = useRouter();
   const [event, setEvent] = useState<any>(null);
@@ -65,31 +64,31 @@ export default function EditEventPage({ params, searchParams }: PageProps) {
   return (
     <div className="px-2 sm:px-0">
       <div className="flex items-center gap-4 mb-6">
-         <Button variant="ghost" size="icon" onClick={() => router.back()}>
+         <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl bg-card h-10 w-10 text-foreground border border-border">
           <ArrowLeft className="h-6 w-6" />
           <span className="sr-only">Retour</span>
         </Button>
         <div>
-            <h1 className="text-xl sm:text-3xl font-bold tracking-tight">Modifier l'événement</h1>
-            <p className="text-sm text-muted-foreground">
+            <h1 className="text-xl sm:text-3xl font-black tracking-tight uppercase italic text-foreground leading-none">Modifier l'événement</h1>
+            <p className="text-sm text-muted-foreground font-semibold">
               Mettez à jour les informations de l'événement.
             </p>
         </div>
       </div>
-      <Card>
-        <CardHeader>
-            <CardTitle>Détails de l'événement</CardTitle>
-            <CardDescription>
+      <Card className="bg-card border-none shadow-xl rounded-3xl">
+        <CardHeader className="p-6 md:p-8 border-b border-border">
+            <CardTitle className="text-lg text-foreground uppercase italic tracking-widest">Détails de l'événement</CardTitle>
+            <CardDescription className="text-xs">
               Modifiez les champs ci-dessous et enregistrez.
             </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-6 md:p-8">
             {loading ? (
                 <div className="flex justify-center items-center py-20">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
             ) : isLocked ? (
-                 <Alert variant="destructive">
+                 <Alert variant="destructive" className="bg-red-500/10 border-red-500/20">
                     <Info className="h-4 w-4" />
                     <AlertTitle>Modification verrouillée</AlertTitle>
                     <AlertDescription>
@@ -99,7 +98,7 @@ export default function EditEventPage({ params, searchParams }: PageProps) {
             ) : event ? (
                 <AddEventForm event={event} />
             ) : (
-                <p className="p-6">Événement non trouvé.</p>
+                <p className="p-6 text-center italic text-muted-foreground">Événement non trouvé.</p>
             )}
         </CardContent>
       </Card>

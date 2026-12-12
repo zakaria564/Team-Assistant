@@ -18,9 +18,9 @@ type PageProps = {
   params: Promise<{ id: string }>;
 };
 
-export default function PaymentDetailPage({ params }: PageProps) {
-  const { id: paymentId } = use(params);
-  const router = useRouter();
+export default function PaymentDetailPage(props: PageProps) {
+  const { id: paymentId } = use(props.params);
+  router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
   const [payment, setPayment] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -50,11 +50,11 @@ export default function PaymentDetailPage({ params }: PageProps) {
   return (
     <div className="space-y-6 md:space-y-10 animate-in fade-in duration-500 max-w-6xl mx-auto pb-10">
       <div className="flex items-center gap-3 md:gap-6">
-        <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl md:rounded-2xl bg-white/5 border border-white/5 h-10 w-10 md:h-12 md:w-12 hover:bg-white/10 text-white shrink-0">
+        <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl md:rounded-2xl bg-card border border-border h-10 w-10 md:h-12 md:w-12 hover:bg-muted text-foreground shrink-0">
           <ArrowLeft className="h-5 w-5 md:h-6 md:w-6" />
         </Button>
         <div className="min-w-0">
-          <h1 className="text-xl md:text-4xl font-black uppercase tracking-tighter italic text-white leading-none truncate">Détails Règlement</h1>
+          <h1 className="text-xl md:text-4xl font-black uppercase tracking-tighter italic text-foreground leading-none truncate">Détails Règlement</h1>
           <div className="flex items-center gap-2 mt-1 md:mt-2 text-[8px] md:text-[10px] font-black uppercase tracking-widest text-slate-500">
               <div className="h-1.5 w-1.5 rounded-full bg-primary" />
               <span>Audit financier certifié</span>
@@ -64,20 +64,20 @@ export default function PaymentDetailPage({ params }: PageProps) {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-10">
         <div className="lg:col-span-2 space-y-6">
-          <Card className="bg-[#111C2E] border-none shadow-2xl rounded-3xl md:rounded-[40px] overflow-hidden">
-            <CardHeader className="p-6 md:p-8 border-b border-white/5">
-              <CardTitle className="flex items-center gap-3 text-white text-base md:text-xl uppercase italic tracking-widest"><FileText className="h-5 w-5 md:h-6 md:w-6 text-primary" /> {payment.description}</CardTitle>
+          <Card className="bg-card border-none shadow-2xl rounded-3xl md:rounded-[40px] overflow-hidden">
+            <CardHeader className="p-6 md:p-8 border-b border-border">
+              <CardTitle className="flex items-center gap-3 text-foreground text-base md:text-xl uppercase italic tracking-widest"><FileText className="h-5 w-5 md:h-6 md:w-6 text-primary" /> {payment.description}</CardTitle>
               <CardDescription className="text-slate-500 font-bold uppercase text-[9px] md:text-[10px] tracking-widest mt-1">Joueur : {payment.playerName}</CardDescription>
             </CardHeader>
             <CardContent className="p-0 md:p-2">
               <div className="overflow-x-auto">
                 <Table className="min-w-[400px] border-none shadow-none">
-                  <TableHeader className="bg-[#17263A]"><TableRow className="border-none"><TableHead className="pl-6 md:pl-8">DATE</TableHead><TableHead>MÉTHODE</TableHead><TableHead className="text-right pr-6 md:pr-8">MONTANT</TableHead></TableRow></TableHeader>
+                  <TableHeader className="bg-muted/50"><TableRow className="border-none"><TableHead className="pl-6 md:pl-8 text-slate-500 font-black">DATE</TableHead><TableHead className="text-slate-500 font-black">MÉTHODE</TableHead><TableHead className="text-right pr-6 md:pr-8 text-slate-500 font-black">MONTANT</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {payment.transactions?.map((t: any, i: number) => (
-                    <TableRow key={i} className="h-14 md:h-16 border-white/5 hover:bg-white/5 transition-colors">
-                        <TableCell className="pl-6 md:pl-8 text-xs font-bold text-white">{t.date?.seconds ? format(new Date(t.date.seconds * 1000), "dd/MM/yyyy") : 'N/A'}</TableCell>
-                        <TableCell className="text-[10px] md:text-xs font-black uppercase text-slate-400">{t.method}</TableCell>
+                    <TableRow key={i} className="h-14 md:h-16 border-border hover:bg-muted/30 transition-colors">
+                        <TableCell className="pl-6 md:pl-8 text-xs font-bold text-foreground">{t.date?.seconds ? format(new Date(t.date.seconds * 1000), "dd/MM/yyyy") : 'N/A'}</TableCell>
+                        <TableCell className="text-[10px] md:text-xs font-black uppercase text-slate-500">{t.method}</TableCell>
                         <TableCell className="text-right pr-6 md:pr-8 font-black text-sm md:text-base text-primary italic">{t.amount.toFixed(2)} DH</TableCell>
                     </TableRow>
                     ))}
@@ -89,14 +89,14 @@ export default function PaymentDetailPage({ params }: PageProps) {
         </div>
 
         <div className="space-y-6">
-          <Card className="bg-[#111C2E] border-none shadow-2xl rounded-3xl md:rounded-[40px] p-8 space-y-8">
+          <Card className="bg-card border-none shadow-2xl rounded-3xl md:rounded-[40px] p-8 space-y-8">
             <h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-3"><ShieldCheck className="h-5 w-5" /> Bilan Dossier</h3>
             <div className="space-y-6">
-              <div className="flex justify-between items-end border-b border-white/5 pb-3">
+              <div className="flex justify-between items-end border-b border-border pb-3">
                 <span className="text-[8px] font-bold text-slate-500 uppercase">Total Fixé</span>
-                <span className="text-lg md:text-xl font-black text-white italic">{payment.totalAmount.toFixed(2)} DH</span>
+                <span className="text-lg md:text-xl font-black text-foreground italic">{payment.totalAmount.toFixed(2)} DH</span>
               </div>
-              <div className="flex justify-between items-end border-b border-white/5 pb-3">
+              <div className="flex justify-between items-end border-b border-border pb-3">
                 <span className="text-[8px] font-bold text-slate-500 uppercase">Total Perçu</span>
                 <span className="text-lg md:text-xl font-black text-emerald-500 italic">{totalPaid.toFixed(2)} DH</span>
               </div>
@@ -106,7 +106,7 @@ export default function PaymentDetailPage({ params }: PageProps) {
                     {remaining.toFixed(2)} DH
                 </span>
               </div>
-              <Badge className={cn("w-full justify-center text-[10px] md:text-xs font-black uppercase h-10 md:h-12 border-none tracking-widest", payment.status === 'Payé' ? 'bg-emerald-500 text-[#0B1220]' : 'bg-orange-500 text-[#0B1220]')}>
+              <Badge className={cn("w-full justify-center text-[10px] md:text-xs font-black uppercase h-10 md:h-12 border-none tracking-widest", payment.status === 'Payé' ? 'bg-emerald-500 text-white' : 'bg-orange-500 text-white')}>
                 STATUT : {payment.status.toUpperCase()}
               </Badge>
             </div>

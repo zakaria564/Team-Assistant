@@ -95,9 +95,9 @@ const compressImage = (dataUrl: string, maxSize: number = 800): Promise<string> 
 
 const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { icon: any, label: string, value?: string | number, href?: string, variant?: "default" | "medical" | "info" }) => (
   <div className={cn(
-    "flex items-start gap-3 md:gap-4 p-3 md:p-5 rounded-xl md:rounded-3xl border border-white/5 transition-all group",
+    "flex items-start gap-3 md:gap-4 p-3 md:p-5 rounded-xl md:rounded-3xl border border-border transition-all group",
     variant === "medical" ? "bg-red-500/5 hover:bg-red-500/10" : 
-    variant === "info" ? "bg-primary/5 hover:bg-primary/10" : "bg-white/5 hover:bg-white/10"
+    variant === "info" ? "bg-primary/5 hover:bg-primary/10" : "bg-card hover:bg-muted/30"
   )}>
     <div className={cn("p-2 md:p-3 rounded-lg md:rounded-2xl shrink-0", variant === "medical" ? "bg-red-500/20 text-red-500" : "bg-primary/10 text-primary")}>
         <Icon className="h-3.5 w-3.5 md:h-5 md:w-5" />
@@ -115,8 +115,8 @@ const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { i
   </div>
 );
 
-export default function PlayerDetailPage({ params }: PageProps) {
-  const { id: playerId } = use(params);
+export default function PlayerDetailPage(props: PageProps) {
+  const { id: playerId } = use(props.params);
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
   const { toast } = useToast();

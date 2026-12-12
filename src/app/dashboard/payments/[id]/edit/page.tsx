@@ -11,12 +11,10 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
-export default function EditPaymentPage({ params, searchParams }: PageProps) {
-  const { id: paymentId } = use(params);
-  const sParams = use(searchParams);
+export default function EditPaymentPage(props: PageProps) {
+  const { id: paymentId } = use(props.params);
   
   const router = useRouter();
   const [payment, setPayment] = useState<any>(null);
@@ -59,23 +57,23 @@ export default function EditPaymentPage({ params, searchParams }: PageProps) {
   return (
     <div className="px-2 sm:px-0">
       <div className="flex items-center gap-4 mb-6">
-         <Button variant="ghost" size="icon" onClick={() => router.back()}>
+         <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl bg-card h-10 w-10 text-foreground border border-border">
           <ArrowLeft className="h-6 w-6" />
           <span className="sr-only">Retour</span>
         </Button>
         <div>
-            <h1 className="text-xl sm:text-3xl font-bold tracking-tight">Ajouter un versement</h1>
-            <p className="text-sm text-muted-foreground">
+            <h1 className="text-xl sm:text-3xl font-black tracking-tight uppercase italic text-foreground leading-none">Ajouter un versement</h1>
+            <p className="text-sm text-muted-foreground font-semibold">
               Mettez à jour la cotisation pour {loading ? "..." : playerName}.
             </p>
         </div>
       </div>
-      <Card>
-        <CardHeader>
-            <CardTitle>Détails de la Cotisation</CardTitle>
-            <CardDescription>Ajoutez un nouveau versement ou modifiez les informations.</CardDescription>
+      <Card className="bg-card border-none shadow-xl rounded-3xl">
+        <CardHeader className="p-6 md:p-8 border-b border-border">
+            <CardTitle className="text-lg text-foreground uppercase italic tracking-widest">Détails de la Cotisation</CardTitle>
+            <CardDescription className="text-xs">Ajoutez un nouveau versement ou modifiez les informations.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-6 md:p-8">
             {loading ? (
                 <div className="flex justify-center items-center py-20">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -83,7 +81,7 @@ export default function EditPaymentPage({ params, searchParams }: PageProps) {
             ) : payment ? (
                 <AddPaymentForm payment={payment} />
             ) : (
-                <p className="p-6">Paiement non trouvé.</p>
+                <p className="p-6 text-center italic text-muted-foreground">Paiement non trouvé.</p>
             )}
         </CardContent>
       </Card>
