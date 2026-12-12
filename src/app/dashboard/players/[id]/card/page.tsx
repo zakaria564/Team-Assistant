@@ -12,6 +12,7 @@ import html2canvas from "html2canvas";
 import { AvatarFallback } from "@/components/ui/avatar";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { formatAppDate } from "@/lib/utils";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -156,7 +157,7 @@ export default function PlayerCardPdfPage({ params, searchParams }: PageProps) {
                 
                 <div className="text-center">
                     <h2 className="text-2xl font-bold leading-tight uppercase">{player.name}</h2>
-                    <p className="text-sm font-black text-primary uppercase">{player.position || "Poste non spécifié"}</p>
+                    <p className="text-sm font-black text-primary uppercase">{player.positionMain || "JOUEUR"}</p>
                     <div className="mt-1 flex items-center justify-center gap-1 bg-muted px-2 py-0.5 rounded-full border">
                         <Fingerprint className="h-3 w-3 text-muted-foreground" />
                         <span className="text-[10px] font-mono font-bold tracking-widest">{player.professionalId || "N/A"}</span>
@@ -182,7 +183,7 @@ export default function PlayerCardPdfPage({ params, searchParams }: PageProps) {
                         <Cake className="h-4 w-4 text-primary/80"/>
                         <div>
                             <p className="font-semibold text-[10px] uppercase text-muted-foreground">Naissance</p>
-                            <p className="text-sm font-black text-black/80">{player.birthDate ? format(new Date(player.birthDate), "dd/MM/yyyy") : 'N/A'}</p>
+                            <p className="text-sm font-black text-black/80">{formatAppDate(player.birthDate)}</p>
                         </div>
                     </div>
                      <div className="flex items-center gap-2">

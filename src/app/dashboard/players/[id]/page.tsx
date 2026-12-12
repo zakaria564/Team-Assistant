@@ -48,7 +48,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthState } from "react-firebase-hooks/auth";
-import { cn } from "@/lib/utils";
+import { cn, formatAppDate } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -274,7 +274,7 @@ export default function PlayerDetailPage({ params }: PageProps) {
                         <DetailItem icon={Star} label="Poste Principal" value={player.positionMain} />
                         <DetailItem icon={Shirt} label="Poste Secondaire" value={player.positionSecondary || '--'} />
                         <DetailItem icon={FileText} label="N° Licence" value={player.licenseNumber} />
-                        <DetailItem icon={CalendarIcon} label="Inscription" value={player.registrationDate} />
+                        <DetailItem icon={CalendarIcon} label="Inscription" value={formatAppDate(player.registrationDate)} />
                         <DetailItem icon={Activity} label="Pied Préféré" value={player.preferredFoot} />
                         <DetailItem icon={ShieldCheck} label="Réf. Dossier" value={player.lastRegistrationRef} variant="info" />
                         <DetailItem icon={Fingerprint} label="ID Unique" value={player.professionalId} variant="info" />
@@ -288,7 +288,7 @@ export default function PlayerDetailPage({ params }: PageProps) {
                         <div className="overflow-x-auto"><Table className="min-w-[400px] border-none shadow-none">
                             <TableHeader className="bg-muted/50"><TableRow className="border-none"><TableHead className="pl-6 text-slate-500">DATE</TableHead><TableHead className="text-slate-500">SÉANCE</TableHead><TableHead className="text-right pr-6 text-slate-500">STATUT</TableHead></TableRow></TableHeader>
                             <TableBody>{attendanceRecords.map((r) => (
-                                <TableRow key={r.id} className="border-border h-14"><TableCell className="pl-6 text-foreground font-bold text-xs">{r.date ? format(r.date, "dd MMM yyyy", { locale: fr }) : '---'}</TableCell><TableCell className="text-slate-500 text-[10px] font-black uppercase">{r.category}</TableCell><TableCell className="text-right pr-6"><Badge className={cn("text-[8px] uppercase px-3 py-1", STATUSES_META[r.status]?.color)}>{STATUSES_META[r.status]?.label}</Badge></TableCell></TableRow>
+                                <TableRow key={r.id} className="border-border h-14"><TableCell className="pl-6 text-foreground font-bold text-xs">{formatAppDate(r.date)}</TableCell><TableCell className="text-slate-500 text-[10px] font-black uppercase">{r.category}</TableCell><TableCell className="text-right pr-6"><Badge className={cn("text-[8px] uppercase px-3 py-1", STATUSES_META[r.status]?.color)}>{STATUSES_META[r.status]?.label}</Badge></TableCell></TableRow>
                             ))}</TableBody>
                         </Table></div>
                     </div>
@@ -349,7 +349,7 @@ export default function PlayerDetailPage({ params }: PageProps) {
                 <TabsContent value="civil" className="space-y-3 md:space-y-6 outline-none">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-6">
                         <DetailItem icon={User} label="Nom et Prénom" value={`${player.firstName} ${player.name}`} />
-                        <DetailItem icon={Cake} label="Date de naissance" value={player.birthDate} />
+                        <DetailItem icon={Cake} label="Date de naissance" value={formatAppDate(player.birthDate)} />
                         <DetailItem icon={MapPin} label="Lieu de naissance" value={player.birthPlace} />
                         <DetailItem icon={Flag} label="Nationalité" value={player.nationality} />
                         <DetailItem icon={Fingerprint} label="N° CIN / ID" value={player.cin} />

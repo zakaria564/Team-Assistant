@@ -41,9 +41,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { format, parse, isValid } from "date-fns";
+import { fr } from "date-fns/locale";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { cn } from "@/lib/utils";
+import { cn, formatAppDate } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
 const playerStatuses = ["Actif", "Inactif", "Suspendu", "En attente"] as const;
@@ -59,7 +60,6 @@ const playerPositions = ["Gardien", "Défenseur", "Arrière Latéral", "Milieu D
 const nationalities = ["Marocaine", "Française", "Espagnole", "Algérienne", "Tunisienne", "Sénégalaise", "Ivoirienne", "Autre"];
 
 const formSchema = z.object({
-  // Guardian linkage
   guardianId: z.string().optional(),
   guardianFirstName: z.string().optional().or(z.literal('')),
   guardianLastName: z.string().optional().or(z.literal('')),
@@ -70,7 +70,6 @@ const formSchema = z.object({
   guardianAddress: z.string().optional().or(z.literal('')),
   tutorRelation: z.string().min(1, "Relation requise."),
   
-  // Player identity
   name: z.string().min(2, "Nom requis."),
   firstName: z.string().min(2, "Prénom requis."),
   photoUrl: z.string().optional().or(z.literal('')),
@@ -84,7 +83,6 @@ const formSchema = z.object({
   email: z.string().optional().or(z.literal('')),
   phone: z.string().optional().or(z.literal('')),
   
-  // Sport profile
   category: z.string().min(1, "Catégorie requise."),
   positionMain: z.string().min(1, "Poste requis."),
   positionSecondary: z.string().optional().or(z.literal('')),
@@ -95,11 +93,9 @@ const formSchema = z.object({
   status: z.enum(playerStatuses).default("Actif"),
   previousClubs: z.string().optional().or(z.literal('')),
   
-  // Technical IDs (Read-only usually)
   professionalId: z.string().optional(),
   lastRegistrationRef: z.string().optional(),
   
-  // Medical
   bloodGroup: z.enum(bloodGroups).default("Inconnu"),
   heightCm: z.coerce.string().optional(),
   weightKg: z.coerce.string().optional(),
@@ -108,6 +104,109 @@ const formSchema = z.object({
   emergencyContact: z.string().optional().or(z.literal('')),
   emergencyPhone: z.string().optional().or(z.literal('')),
 });
+
+/**
+ * Composant de champ de date avec double saisie (Clavier + Calendrier)
+ */
+const DateField = ({ label, field, disabled = false, disableFuture = false }: { label: string, field: any, disabled?: boolean, disableFuture?: boolean }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [inputValue, setInputValue] = useState("");
+
+    // Synchronisation de l'affichage initial
+    useEffect(() => {
+        if (field.value) {
+            setInputValue(formatAppDate(field.value));
+        } else {
+            setInputValue("");
+        }
+    }, [field.value]);
+
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (disabled) return;
+        
+        let val = e.target.value.replace(/[^\d]/g, "").slice(0, 8);
+        let formatted = val;
+        
+        // Masque de saisie intelligent : JJ/MM/AAAA
+        if (val.length > 2 && val.length <= 4) {
+            formatted = `${val.slice(0, 2)}/${val.slice(2)}`;
+        } else if (val.length > 4) {
+            formatted = `${val.slice(0, 2)}/${val.slice(2, 4)}/${val.slice(4)}`;
+        }
+        
+        setInputValue(formatted);
+
+        // Validation et normalisation automatique si complet
+        if (formatted.length === 10) {
+            const d = parse(formatted, "dd/MM/yyyy", new Date());
+            if (isValid(d)) {
+                if (disableFuture && d > new Date()) {
+                    // Ignorer les dates futures si interdit
+                } else {
+                    field.onChange(format(d, "yyyy-MM-dd"));
+                }
+            }
+        } else if (formatted.length === 0) {
+            field.onChange("");
+        }
+    };
+
+    const selectedDate = useMemo(() => {
+        if (!field.value) return undefined;
+        let d;
+        if (field.value.includes('-')) d = parse(field.value.split('T')[0], "yyyy-MM-dd", new Date());
+        else d = parse(field.value, "dd/MM/yyyy", new Date());
+        return isValid(d) ? d : undefined;
+    }, [field.value]);
+
+    return (
+        <FormItem className="flex flex-col">
+            <FormLabel className="text-[10px] font-black uppercase text-muted-foreground mb-1.5">{label}</FormLabel>
+            <Popover open={isOpen} onOpenChange={setIsOpen}>
+                <div className="flex gap-2">
+                    <FormControl>
+                        <Input 
+                            placeholder="JJ/MM/AAAA" 
+                            value={inputValue}
+                            onChange={handleInputChange}
+                            disabled={disabled}
+                            className="flex-1 h-10 md:h-12 bg-background border-border font-bold text-sm tracking-widest" 
+                        />
+                    </FormControl>
+                    <PopoverTrigger asChild>
+                        <Button 
+                            type="button"
+                            variant="outline" 
+                            size="icon" 
+                            disabled={disabled}
+                            className="h-10 md:h-12 w-10 md:w-12 bg-background border-border shrink-0 hover:border-primary transition-all group"
+                        >
+                            <CalendarIcon className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                        </Button>
+                    </PopoverTrigger>
+                </div>
+                <PopoverContent className="w-auto p-0 z-[150] shadow-2xl border-none" align="end">
+                    <Calendar
+                        mode="single"
+                        selected={selectedDate}
+                        onSelect={(date) => {
+                            if (date) {
+                                field.onChange(format(date, "yyyy-MM-dd"));
+                                setIsOpen(false);
+                            }
+                        }}
+                        initialFocus
+                        captionLayout="dropdown-buttons"
+                        fromYear={1940}
+                        toYear={new Date().getFullYear() + 5}
+                        disabled={disableFuture ? { after: new Date() } : undefined}
+                    />
+                </PopoverContent>
+            </Popover>
+            <FormMessage />
+        </FormItem>
+    );
+};
 
 const compressImage = (dataUrl: string, maxSize: number = 600): Promise<string> => {
   return new Promise((resolve) => {
@@ -122,65 +221,6 @@ const compressImage = (dataUrl: string, maxSize: number = 600): Promise<string> 
       resolve(canvas.toDataURL('image/jpeg', 0.85));
     };
   });
-};
-
-const DateField = ({ label, field, disabled = false, disableFuture = false }: { label: string, field: any, disabled?: boolean, disableFuture?: boolean }) => {
-    const [isOpen, setIsOpen] = useState(false);
-
-    const selectedDate = useMemo(() => {
-        if (!field.value) return undefined;
-        const d = parse(field.value, "dd/MM/yyyy", new Date());
-        return isValid(d) ? d : undefined;
-    }, [field.value]);
-
-    return (
-        <FormItem className="flex flex-col">
-            <FormLabel className="text-[10px] font-black uppercase text-muted-foreground mb-1.5">{label}</FormLabel>
-            <Popover open={isOpen} onOpenChange={setIsOpen}>
-                <div className="flex gap-2">
-                    <FormControl>
-                        <Input 
-                            placeholder="JJ/MM/AAAA" 
-                            {...field} 
-                            value={field.value || ""} 
-                            onClick={() => !disabled && setIsOpen(true)}
-                            onChange={(e) => {
-                                if (disabled) return;
-                                const val = e.target.value.replace(/[^\d/]/g, "").slice(0, 10);
-                                field.onChange(val);
-                            }}
-                            className="flex-1 h-10 md:h-12 bg-background border-border" 
-                        />
-                    </FormControl>
-                    {!disabled && (
-                        <PopoverTrigger asChild>
-                            <Button variant="outline" size="icon" className="h-10 md:h-12 w-10 md:w-12 bg-background border-border shrink-0">
-                                <CalendarIcon className="h-4 w-4 text-primary" />
-                            </Button>
-                        </PopoverTrigger>
-                    )}
-                </div>
-                <PopoverContent className="w-auto p-0 z-[150]" align="end">
-                    <Calendar
-                        mode="single"
-                        selected={selectedDate}
-                        onSelect={(date) => {
-                            if (date) {
-                                field.onChange(format(date, "dd/MM/yyyy"));
-                                setIsOpen(false);
-                            }
-                        }}
-                        initialFocus
-                        captionLayout="dropdown-buttons"
-                        fromYear={1940}
-                        toYear={new Date().getFullYear() + 10}
-                        disabled={disableFuture ? { after: new Date() } : undefined}
-                    />
-                </PopoverContent>
-            </Popover>
-            <FormMessage />
-        </FormItem>
-    );
 };
 
 export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
@@ -204,7 +244,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
         name: "", firstName: "", photoUrl: "", gender: "Masculin" as const, birthDate: "",
         birthPlace: "", nationality: "Marocaine", cin: "", address: "", city: "", email: "", phone: "",
         category: "", positionMain: "", positionSecondary: "", preferredFoot: "Droit" as const,
-        number: "", licenseNumber: "", registrationDate: format(new Date(), "dd/MM/yyyy"),
+        number: "", licenseNumber: "", registrationDate: format(new Date(), "yyyy-MM-dd"),
         status: "Actif" as const, previousClubs: "", bloodGroup: "Inconnu" as const, heightCm: "", weightKg: "", allergies: "", medicalNotes: "",
         emergencyContact: "", emergencyPhone: "", professionalId: "", lastRegistrationRef: ""
     };
@@ -312,7 +352,6 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
     <CardContent className="p-4 md:p-8 bg-card rounded-3xl md:rounded-[48px]">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 md:space-y-12">
-          {/* Header Mobile Compact Info */}
           {isEditMode && (
             <div className="flex flex-col sm:flex-row items-center justify-between p-4 bg-primary/5 border border-primary/20 rounded-2xl gap-4">
                <div className="flex items-center gap-4">
@@ -357,7 +396,6 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
               </div>
 
               <div className="lg:col-span-2 space-y-8 md:space-y-12">
-                  {/* Section I. Responsable Légal */}
                   <div className="space-y-4 md:space-y-6">
                       <div className="flex items-center gap-3"><div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><Home className="h-4 w-4" /></div><h3 className="text-sm font-black uppercase italic text-foreground">I. Responsable Légal</h3></div>
                       {guardianMode === 'search' && (
@@ -397,7 +435,6 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                       )}
                   </div>
 
-                  {/* Section II. Identité de l'Athlète */}
                   <div className="space-y-4 md:space-y-6">
                       <div className="flex items-center gap-3"><div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><User className="h-4 w-4" /></div><h3 className="text-sm font-black uppercase italic text-foreground">II. Identité de l'Athlète</h3></div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
@@ -411,7 +448,6 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                       </div>
                   </div>
 
-                  {/* Section III. État Civil & Contact */}
                   <div className="space-y-4 md:space-y-6">
                       <div className="flex items-center gap-3"><div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><Globe className="h-4 w-4" /></div><h3 className="text-sm font-black uppercase italic text-foreground">III. État Civil & Contact</h3></div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -428,7 +464,6 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                       </div>
                   </div>
 
-                  {/* Section IV. Profil Sportif */}
                   <div className="space-y-4 md:space-y-6">
                       <div className="flex items-center gap-3"><div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><Shirt className="h-4 w-4" /></div><h3 className="text-sm font-black uppercase italic text-foreground">IV. Profil Sportif</h3></div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
@@ -450,7 +485,6 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                       </div>
                   </div>
 
-                  {/* Section V. Santé & Urgence */}
                   <div className="space-y-4 md:space-y-6">
                       <div className="flex items-center gap-3"><div className="h-8 w-8 rounded-lg bg-red-500/10 text-red-500 flex items-center justify-center"><ShieldAlert className="h-4 w-4" /></div><h3 className="text-sm font-black uppercase italic text-foreground">V. Santé & Urgence</h3></div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">

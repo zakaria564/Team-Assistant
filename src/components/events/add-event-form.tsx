@@ -8,16 +8,19 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Loader2, Calendar as CalendarIcon, Trophy, MapPin, Users, CheckSquare, Flag, Info, ShieldCheck, Search, CheckCircle2, XCircle, ShieldAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { format } from "date-fns";
+import { format, parse, isValid } from "date-fns";
+import { fr } from "date-fns/locale";
 import { collection, addDoc, doc, updateDoc, getDoc, getDocs, query, where, writeBatch, serverTimestamp } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { cn } from "@/lib/utils";
+import { cn, formatAppDate } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 
 const eventTypes = [
     "Entraînement", 
@@ -58,6 +61,78 @@ const formSchema = z.object({
   teamHome: z.string().optional(),
   teamAway: z.string().optional(),
 });
+
+const DateField = ({ label, field, disabled = false }: { label: string, field: any, disabled?: boolean }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [inputValue, setInputValue] = useState("");
+
+    useEffect(() => {
+        if (field.value) setInputValue(formatAppDate(field.value));
+        else setInputValue("");
+    }, [field.value]);
+
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (disabled) return;
+        let val = e.target.value.replace(/[^\d]/g, "").slice(0, 8);
+        let formatted = val;
+        if (val.length > 2 && val.length <= 4) formatted = `${val.slice(0, 2)}/${val.slice(2)}`;
+        else if (val.length > 4) formatted = `${val.slice(0, 2)}/${val.slice(2, 4)}/${val.slice(4)}`;
+        setInputValue(formatted);
+        if (formatted.length === 10) {
+            const d = parse(formatted, "dd/MM/yyyy", new Date());
+            if (isValid(d)) field.onChange(format(d, "yyyy-MM-dd"));
+        } else if (formatted.length === 0) field.onChange("");
+    };
+
+    const selectedDate = useMemo(() => {
+        if (!field.value) return undefined;
+        let d;
+        if (field.value.includes('-')) d = parse(field.value.split('T')[0], "yyyy-MM-dd", new Date());
+        else d = parse(field.value, "dd/MM/yyyy", new Date());
+        return isValid(d) ? d : undefined;
+    }, [field.value]);
+
+    return (
+        <FormItem className="flex flex-col">
+            <FormLabel className="font-bold text-[10px] uppercase text-slate-500 mb-1.5">{label}</FormLabel>
+            <Popover open={isOpen} onOpenChange={setIsOpen}>
+                <div className="flex gap-2">
+                    <FormControl>
+                        <Input 
+                            placeholder="JJ/MM/AAAA" 
+                            value={inputValue} 
+                            onChange={handleInputChange}
+                            disabled={disabled}
+                            className="flex-1 h-11 bg-[#0B1220] border-white/5 text-white font-bold tracking-widest text-sm" 
+                        />
+                    </FormControl>
+                    <PopoverTrigger asChild>
+                        <Button type="button" variant="outline" size="icon" disabled={disabled} className="shrink-0 h-11 w-11 bg-[#0B1220] border-white/5 group hover:border-primary/50 transition-all">
+                            <CalendarIcon className="h-4 w-4 text-slate-500 group-hover:text-primary transition-colors" />
+                        </Button>
+                    </PopoverTrigger>
+                </div>
+                <PopoverContent className="w-auto p-0 z-[150] shadow-2xl border-none" align="end">
+                    <Calendar
+                        mode="single"
+                        selected={selectedDate}
+                        onSelect={(date) => {
+                            if (date) {
+                                field.onChange(format(date, "yyyy-MM-dd"));
+                                setIsOpen(false);
+                            }
+                        }}
+                        initialFocus
+                        captionLayout="dropdown-buttons"
+                        fromYear={new Date().getFullYear() - 2}
+                        toYear={new Date().getFullYear() + 5}
+                    />
+                </PopoverContent>
+            </Popover>
+            <FormMessage />
+        </FormItem>
+    );
+};
 
 export function AddEventForm({ event }: { event?: any }) {
     const [user] = useAuthState(auth);
@@ -176,7 +251,6 @@ export function AddEventForm({ event }: { event?: any }) {
     }, [watchCategory, user, isEditMode]);
 
     const handleStatusChange = (playerId: string, status: string) => {
-        // Interdiction de modifier si l'enregistrement existe déjà dans Firestore (Immutabilité)
         if (existingAttendanceIds[playerId]) {
             toast({ 
                 variant: "destructive", 
@@ -189,7 +263,6 @@ export function AddEventForm({ event }: { event?: any }) {
     };
 
     const handleBulkStatusChange = (status: string) => {
-        // Ne change que ceux qui n'ont pas encore d'ID (pas encore sauvegardés)
         const newMap = { ...attendance };
         let count = 0;
         players.forEach(p => {
@@ -239,10 +312,8 @@ export function AddEventForm({ event }: { event?: any }) {
 
             batch.set(eventRef, eventData, { merge: true });
 
-            // On ne gère que les NOUVEAUX enregistrements d'appel (create only)
             players.forEach(p => {
                 const status = attendance[p.id] || "NR";
-                // On n'ajoute que si le record n'existe pas encore
                 if (!existingAttendanceIds[p.id]) {
                     const recRef = doc(collection(db, "attendanceRecords"));
                     batch.set(recRef, {
@@ -273,7 +344,6 @@ export function AddEventForm({ event }: { event?: any }) {
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-10 max-w-5xl mx-auto">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-                    {/* LEFT COLUMN: Event Details */}
                     <div className="space-y-6">
                         <div className="bg-[#111C2E] p-8 rounded-[32px] border border-white/5 space-y-6 shadow-xl">
                             <h3 className="font-black text-primary uppercase text-[10px] tracking-widest flex items-center gap-3 italic">
@@ -331,12 +401,7 @@ export function AddEventForm({ event }: { event?: any }) {
                             )} />
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                                <FormField control={form.control} name="date" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Date</FormLabel>
-                                        <Input type="date" {...field} className="bg-[#0B1220] border-white/5 h-11 text-white font-bold" />
-                                    </FormItem>
-                                )} />
+                                <FormField control={form.control} name="date" render={({ field }) => <DateField label="Date" field={field} />} />
                                 <FormField control={form.control} name="time" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Coup d'envoi</FormLabel>
@@ -401,7 +466,6 @@ export function AddEventForm({ event }: { event?: any }) {
                         )}
                     </div>
 
-                    {/* RIGHT COLUMN: Attendance (Immutable Logic) */}
                     <div className="space-y-6">
                         {!watchCategory ? (
                             <div className="h-full min-h-[400px] flex flex-col items-center justify-center bg-[#111C2E] rounded-[32px] border-4 border-dashed border-white/5 opacity-40 p-10 text-center">

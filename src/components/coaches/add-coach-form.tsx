@@ -16,10 +16,11 @@ import { useRouter } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { format, parse, isValid } from "date-fns";
+import { fr } from "date-fns/locale";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
+import { cn, formatAppDate } from "@/lib/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -79,6 +80,79 @@ const formSchema = z.object({
   professionalId: z.string().optional(),
 });
 
+const DateField = ({ label, field, disabled = false, disableFuture = false }: { label: string, field: any, disabled?: boolean, disableFuture?: boolean }) => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [inputValue, setInputValue] = useState("");
+
+    useEffect(() => {
+        if (field.value) setInputValue(formatAppDate(field.value));
+        else setInputValue("");
+    }, [field.value]);
+
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (disabled) return;
+        let val = e.target.value.replace(/[^\d]/g, "").slice(0, 8);
+        let formatted = val;
+        if (val.length > 2 && val.length <= 4) formatted = `${val.slice(0, 2)}/${val.slice(2)}`;
+        else if (val.length > 4) formatted = `${val.slice(0, 2)}/${val.slice(2, 4)}/${val.slice(4)}`;
+        setInputValue(formatted);
+        if (formatted.length === 10) {
+            const d = parse(formatted, "dd/MM/yyyy", new Date());
+            if (isValid(d)) field.onChange(format(d, "yyyy-MM-dd"));
+        } else if (formatted.length === 0) field.onChange("");
+    };
+
+    const selectedDate = useMemo(() => {
+        if (!field.value) return undefined;
+        let d;
+        if (field.value.includes('-')) d = parse(field.value.split('T')[0], "yyyy-MM-dd", new Date());
+        else d = parse(field.value, "dd/MM/yyyy", new Date());
+        return isValid(d) ? d : undefined;
+    }, [field.value]);
+
+    return (
+        <FormItem className="flex flex-col">
+            <FormLabel className="font-bold text-xs uppercase text-muted-foreground mb-1.5">{label}</FormLabel>
+            <Popover open={isOpen} onOpenChange={setIsOpen}>
+                <div className="flex gap-2">
+                    <FormControl>
+                        <Input 
+                            placeholder="JJ/MM/AAAA" 
+                            value={inputValue} 
+                            onChange={handleInputChange}
+                            disabled={disabled}
+                            className="flex-1 h-10 bg-background border-border text-sm font-bold tracking-widest" 
+                        />
+                    </FormControl>
+                    <PopoverTrigger asChild>
+                        <Button type="button" variant="outline" size="icon" disabled={disabled} className="shrink-0 h-10 w-10 bg-background border-border group hover:border-primary transition-all">
+                            <CalendarIcon className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                        </Button>
+                    </PopoverTrigger>
+                </div>
+                <PopoverContent className="w-auto p-0 z-[150] shadow-2xl border-none" align="end">
+                    <Calendar
+                        mode="single"
+                        selected={selectedDate}
+                        onSelect={(date) => {
+                            if (date) {
+                                field.onChange(format(date, "yyyy-MM-dd"));
+                                setIsOpen(false);
+                            }
+                        }}
+                        initialFocus
+                        captionLayout="dropdown-buttons"
+                        fromYear={1940}
+                        toYear={new Date().getFullYear() + 10}
+                        disabled={disableFuture ? { after: new Date() } : undefined}
+                    />
+                </PopoverContent>
+            </Popover>
+            <FormMessage />
+        </FormItem>
+    );
+};
+
 const compressImage = (dataUrl: string, maxSize: number = 600): Promise<string> => {
   return new Promise((resolve) => {
     const img = new Image();
@@ -95,64 +169,6 @@ const compressImage = (dataUrl: string, maxSize: number = 600): Promise<string> 
       resolve(canvas.toDataURL('image/jpeg', 0.85));
     };
   });
-};
-
-const DateField = ({ label, field, disabled = false }: { label: string, field: any, disabled?: boolean }) => {
-    const [isOpen, setIsOpen] = useState(false);
-
-    const selectedDate = useMemo(() => {
-        if (!field.value) return undefined;
-        const d = parse(field.value, "dd/MM/yyyy", new Date());
-        return isValid(d) ? d : undefined;
-    }, [field.value]);
-
-    return (
-        <FormItem className="flex flex-col">
-            <FormLabel className="font-bold text-xs uppercase text-muted-foreground mb-1.5">{label}</FormLabel>
-            <Popover open={isOpen} onOpenChange={setIsOpen}>
-                <div className="flex gap-2">
-                    <FormControl>
-                        <Input 
-                            placeholder="JJ/MM/AAAA" 
-                            {...field} 
-                            value={field.value || ""} 
-                            onClick={() => !disabled && setIsOpen(true)}
-                            onChange={(e) => {
-                                if (disabled) return;
-                                const val = e.target.value.replace(/[^\d/]/g, "").slice(0, 10);
-                                field.onChange(val);
-                            }}
-                            className="flex-1 h-10 bg-background border-border" 
-                        />
-                    </FormControl>
-                    {!disabled && (
-                        <PopoverTrigger asChild>
-                            <Button variant="outline" size="icon" className="shrink-0 h-10 w-10 bg-background border-border">
-                                <CalendarIcon className="h-4 w-4 text-primary" />
-                            </Button>
-                        </PopoverTrigger>
-                    )}
-                </div>
-                <PopoverContent className="w-auto p-0 z-[150]" align="end">
-                    <Calendar
-                        mode="single"
-                        selected={selectedDate}
-                        onSelect={(date) => {
-                            if (date) {
-                                field.onChange(format(date, "dd/MM/yyyy"));
-                                setIsOpen(false);
-                            }
-                        }}
-                        initialFocus
-                        captionLayout="dropdown-buttons"
-                        fromYear={1940}
-                        toYear={new Date().getFullYear() + 10}
-                    />
-                </PopoverContent>
-            </Popover>
-            <FormMessage />
-        </FormItem>
-    );
 };
 
 export function AddCoachForm({ coach }: { coach?: any }) {

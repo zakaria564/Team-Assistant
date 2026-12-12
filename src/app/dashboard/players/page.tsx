@@ -48,7 +48,7 @@ import { collection, query, where, onSnapshot, doc, deleteDoc } from "firebase/f
 import { useAuthState } from "react-firebase-hooks/auth";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
+import { cn, formatAppDate } from "@/lib/utils";
 
 interface Player {
   id: string;
@@ -212,7 +212,6 @@ export default function PlayersPage() {
                     </div>
                 </div>
 
-                {/* Desktop Table View */}
                 <div className="hidden lg:block bg-card rounded-[40px] overflow-hidden shadow-2xl border border-border">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left">
@@ -269,7 +268,6 @@ export default function PlayersPage() {
                     </div>
                 </div>
 
-                {/* Mobile/Tablet Compact Card View */}
                 <div className="lg:hidden space-y-2 md:space-y-4">
                     {filteredPlayers.length > 0 ? filteredPlayers.map((player) => (
                         <div key={player.id} className="bg-card p-3 md:p-4 rounded-xl md:rounded-3xl border border-border space-y-3 shadow-xl">

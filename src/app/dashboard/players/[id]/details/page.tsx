@@ -13,6 +13,7 @@ import html2canvas from "html2canvas";
 import { Badge } from "@/components/ui/badge";
 import { AvatarFallback } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
+import { formatAppDate } from "@/lib/utils";
 
 const DetailItem = ({ icon: Icon, label, value }: { icon: React.ElementType, label: string, value?: string }) => (
   <div className="flex items-start gap-3 mb-2 text-left">
@@ -166,10 +167,10 @@ export default function PlayerDetailsPdfPage({ params }: PageProps) {
 
                     <main className="grid grid-cols-2 gap-6 mb-4">
                         <div className="space-y-2">
-                            <div><SectionTitle title="État Civil & Contact" icon={User} /><DetailItem icon={Cake} label="Naissance" value={player.birthDate} /><DetailItem icon={VenetianMask} label="Genre" value={player.gender} /><DetailItem icon={Flag} label="Nationalité" value={player.nationality} /><DetailItem icon={Fingerprint} label="N° CIN / ID" value={player.cin} /><DetailItem icon={Mail} label="Email" value={player.email} /><DetailItem icon={Phone} label="Téléphone" value={player.phone} /><DetailItem icon={MapPin} label="Adresse" value={player.address} /></div>
+                            <div><SectionTitle title="État Civil & Contact" icon={User} /><DetailItem icon={Cake} label="Naissance" value={formatAppDate(player.birthDate)} /><DetailItem icon={VenetianMask} label="Genre" value={player.gender} /><DetailItem icon={Flag} label="Nationalité" value={player.nationality} /><DetailItem icon={Fingerprint} label="N° CIN / ID" value={player.cin} /><DetailItem icon={Mail} label="Email" value={player.email} /><DetailItem icon={Phone} label="Téléphone" value={player.phone} /><DetailItem icon={MapPin} label="Adresse" value={player.address} /></div>
                         </div>
                         <div className="space-y-2">
-                            <div><SectionTitle title="Parcours Sportif" icon={Shield} /><DetailItem icon={ClipboardList} label="Coach" value={player.coachName || "Non assigné"} /><DetailItem icon={LogIn} label="Date d'entrée" value={player.entryDate} /><DetailItem icon={History} label="Clubs précédents" value={player.previousClubs} /></div>
+                            <div><SectionTitle title="Parcours Sportif" icon={Shield} /><DetailItem icon={ClipboardList} label="Coach" value={player.coachName || "Non assigné"} /><DetailItem icon={LogIn} label="Date d'entrée" value={formatAppDate(player.entryDate)} /><DetailItem icon={History} label="Clubs précédents" value={player.previousClubs} /></div>
                             {guardian && (<div className="pt-2"><SectionTitle title="Responsable Légal" icon={VenetianMask} /><DetailItem icon={User} label="Nom du tuteur" value={`${guardian.firstName} ${guardian.lastName}`} /><DetailItem icon={Fingerprint} label="CIN du tuteur" value={guardian.cin} /><DetailItem icon={Phone} label="Tél. Tuteur" value={guardian.phone} /><DetailItem icon={Mail} label="Email Tuteur" value={guardian.email} /></div>)}
                         </div>
                     </main>
