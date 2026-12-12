@@ -88,8 +88,8 @@ export default function PaymentReceiptPage(props: PageProps) {
           <Button size="icon" onClick={handleDownloadPdf} disabled={loadingPdf} className="h-9 w-9 bg-primary hover:bg-primary/90 text-white shadow-lg" title="Exporter en PDF">{loadingPdf ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}</Button>
         </div>
 
-        <div className="w-full overflow-x-auto pb-8 bg-muted/20 rounded-xl p-2 flex justify-start sm:justify-center scrollbar-thin">
-            <div id="printable-receipt" className="bg-white text-slate-950 border shadow-2xl flex flex-col shrink-0" style={{ width: '595px', height: '842px', minWidth: '595px' }}>
+        <div className="w-full overflow-x-auto pb-8 bg-muted/20 rounded-xl p-2 flex justify-start sm:justify-center">
+            <div id="printable-receipt" className="bg-white text-slate-950 border shadow-2xl flex flex-col shrink-0" style={{ width: '595px', minWidth: '595px' }}>
                 <header className="p-4 bg-slate-950 text-white flex flex-row justify-between items-center gap-4 border-b-4 border-primary shrink-0">
                     <div className="flex flex-row items-center gap-3 text-left">
                         <div className="h-14 w-[100px] border border-slate-700 shadow-xl rounded-lg overflow-hidden bg-white flex items-center justify-center shrink-0">{clubInfo?.logoUrl ? <img src={clubInfo.logoUrl} alt="Logo" className="h-full w-full object-contain p-1" /> : <div className="h-full w-full bg-primary text-white flex items-center justify-center text-lg font-black">{clubInitial}</div>}</div>
@@ -101,11 +101,11 @@ export default function PaymentReceiptPage(props: PageProps) {
                 <div className="px-6 py-8 space-y-6 flex-grow flex flex-col bg-white">
                     <div className="grid grid-cols-2 gap-6 text-left">
                         <div className="bg-slate-100 p-4 rounded-xl border border-slate-200 shadow-sm">
-                            <h3 className="text-[8px] font-black uppercase tracking-[0.2em] text-slate-600 mb-2">Bénéficiaire (Joueur)</h3>
+                            <h3 className="text-[8px] font-black uppercase tracking-[0.2em] text-slate-700 mb-2">Bénéficiaire (Joueur)</h3>
                             <div className="space-y-2">
                                 <p className="text-base font-black text-slate-950 uppercase tracking-tighter">{payment.playerName}</p>
                                 <div className="flex flex-col gap-1.5">
-                                    <p className="text-slate-950 font-bold text-[10px]"><span className="uppercase text-[8px] text-slate-600 font-black tracking-widest block leading-none mb-0.5">Catégorie</span> {payment.playerCategory}</p>
+                                    <p className="text-slate-900 font-bold text-[10px]"><span className="uppercase text-[8px] text-slate-700 font-black tracking-widest block leading-none mb-0.5">Catégorie</span> {payment.playerCategory}</p>
                                     <div className="flex gap-2">
                                         <p className="text-slate-950 font-black text-[9px] flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-slate-300 w-fit"><Fingerprint className="h-2.5 w-2.5 text-primary" /><span>ID : {payment.playerProfessionalId}</span></p>
                                         <p className="text-slate-950 font-black text-[9px] flex items-center gap-1 bg-white px-2 py-1 rounded-lg border border-slate-300 w-fit"><ShieldCheck className="h-2.5 w-2.5 text-primary" /><span>INS : {payment.playerRegistrationRef}</span></p>
@@ -114,7 +114,7 @@ export default function PaymentReceiptPage(props: PageProps) {
                             </div>
                         </div>
                         <div className="bg-slate-100 p-4 rounded-xl border border-slate-200 shadow-sm">
-                            <h3 className="text-[8px] font-black uppercase tracking-[0.2em] text-slate-600 mb-2">Motif du règlement</h3>
+                            <h3 className="text-[8px] font-black uppercase tracking-[0.2em] text-slate-700 mb-2">Motif du règlement</h3>
                             <div className="space-y-1">
                                 <p className="text-sm font-black text-slate-950 tracking-tight leading-tight">{payment.description}</p>
                                 <p className="text-primary font-black text-[8px] uppercase tracking-widest italic">Saison Sportive En Cours</p>
