@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { 
     PlusCircle, 
@@ -27,7 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { collection, query, doc, where, deleteDoc, onSnapshot } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/use-toast"; 
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { 
@@ -306,7 +306,7 @@ export default function PaymentsPage() {
             {groupedPayments.filter(g => g.hasPending).length === 0 ? (
                 <div className="py-20 text-center opacity-30">
                     <CheckCircle2 className="h-12 w-12 md:h-16 md:w-16 mx-auto mb-4 text-emerald-500" />
-                    <p className="text-base md:text-xl font-black uppercase italic tracking-tighter text-foreground">Tous les comptes sont à jour</p>
+                    <p className="text-base md:text-xl font-black uppercase italic tracking-tight text-foreground pr-2">Tous les comptes sont à jour</p>
                 </div>
             ) : (
                 groupedPayments.filter(g => g.hasPending).map((group) => (
@@ -325,7 +325,7 @@ export default function PaymentsPage() {
       <AlertDialog open={!!paymentToDelete} onOpenChange={(o) => !o && setPaymentToDelete(null)}>
         <AlertDialogContent className="rounded-3xl border-none shadow-2xl p-6 md:p-10 bg-card">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-xl md:text-3xl font-black uppercase tracking-tighter italic text-red-600 leading-none">Annulation Critique</AlertDialogTitle>
+            <AlertDialogTitle className="text-xl md:text-3xl font-black uppercase tracking-tight italic text-red-600 leading-none pr-2">Annulation Critique</AlertDialogTitle>
             <AlertDialogDescription className="text-muted-foreground font-bold text-xs md:text-base mt-3 md:mt-4 leading-relaxed">
                 Cette action va archiver définitivement ce dossier financier. L'historique des règlements sera conservé pour audit mais ne sera plus actif.
             </AlertDialogDescription>
@@ -360,13 +360,15 @@ function PlayerPaymentCollapsible({ group, setPaymentToDelete, isOpen, onToggle 
                 </Avatar>
                 <div className="text-left min-w-0">
                   <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-0.5 md:mb-1">
-                    <p className="text-sm md:text-lg font-black uppercase tracking-tight text-foreground leading-none pr-2 truncate">
+                    <p className="text-sm md:text-lg font-black uppercase tracking-tight italic text-foreground leading-none pr-2 truncate">
                         {toTitleCase(group.playerName)}
                     </p>
                     <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[7px] md:text-[8px] font-black uppercase px-2 h-4 md:h-5">{group.playerCategory}</Badge>
                   </div>
                   <div className="flex items-center gap-2 md:gap-3">
-                    <span className="text-[7px] md:text-[10px] font-black uppercase tracking-widest text-slate-500">{group.payments.length} Dossiers enregistrés</span>
+                    <span className="text-[7px] md:text-[10px] font-black uppercase tracking-widest text-slate-500">
+                      {group.payments.length} Dossiers enregistrés
+                    </span>
                     {group.hasPending && (
                         <Badge className="bg-red-600 text-white border-none text-[6px] md:text-[8px] font-black uppercase tracking-widest px-1.5 md:px-2 h-4 md:h-5 animate-pulse">
                             <AlertTriangle className="h-2.5 w-2.5 md:h-3 md:w-3 mr-1" /> Dossier à régulariser

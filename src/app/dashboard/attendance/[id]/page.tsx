@@ -206,14 +206,14 @@ export default function AttendanceDetailPage(props: PageProps) {
                     <AlertDialogHeader>
                         <div className="flex items-center gap-3 text-red-600 mb-2 md:mb-4">
                             <AlertTriangle className="h-8 w-8 md:h-10 md:w-10" />
-                            <AlertDialogTitle className="text-xl md:text-3xl font-black uppercase tracking-tight italic text-left">Suppression</AlertDialogTitle>
+                            <AlertDialogTitle className="text-xl md:text-3xl font-black uppercase tracking-tight italic text-left pr-2">Suppression</AlertDialogTitle>
                         </div>
                         <AlertDialogDescription className="text-muted-foreground font-bold text-xs md:text-base leading-relaxed text-left">
                             Voulez-vous supprimer cet enregistrement ? L'action sera archivée et l'athlète ne sera plus comptabilisé.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="mt-6 md:mt-10 gap-2 md:gap-4">
-                        <AlertDialogCancel className="h-11 md:h-14 rounded-xl md:rounded-2xl px-4 md:px-8 font-black uppercase tracking-widest text-[8px] md:text-[10px] bg-muted text-foreground border-none hover:bg-muted/80">Annuler</AlertDialogCancel>
+                        <AlertDialogCancel className="h-11 md:h-14 rounded-xl md:rounded-2xl px-4 md:px-8 font-black uppercase tracking-widest text-[8px] md:text-[10px] bg-secondary text-foreground border-none hover:bg-muted/80">Annuler</AlertDialogCancel>
                         <AlertDialogAction onClick={handleDeleteRecord} disabled={isDeleting} className="bg-red-600 hover:bg-red-700 text-white h-11 md:h-14 rounded-xl md:rounded-2xl px-6 md:px-10 font-black uppercase tracking-widest text-[8px] md:text-[10px] border-none shadow-xl">
                             {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Archiver"}
                         </AlertDialogAction>

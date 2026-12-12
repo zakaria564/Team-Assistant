@@ -109,7 +109,7 @@ const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { i
             {value || "---"} <ExternalLink className="h-2.5 w-2.5" />
         </a>
       ) : (
-        <p className="text-[11px] md:text-sm font-bold text-foreground truncate uppercase tracking-tight">{value || "---"}</p>
+        <p className="text-[11px] md:text-sm font-bold text-foreground truncate uppercase tracking-tight pr-2">{value || "---"}</p>
       )}
     </div>
   </div>
@@ -240,8 +240,8 @@ export default function PlayerDetailPage(props: PageProps) {
                         </div>
                         <div className="absolute -bottom-2 -right-2 md:-bottom-4 md:-right-4 bg-primary text-primary-foreground h-10 w-10 md:h-20 md:w-20 rounded-full flex items-center justify-center font-black text-lg md:text-4xl italic border-4 border-card">#{player.number || '--'}</div>
                     </div>
-                    <div className="text-center pb-6 md:pb-10">
-                        <h2 className="text-xl md:text-3xl font-black uppercase text-foreground leading-none mb-2">{player.firstName} {player.name}</h2>
+                    <div className="text-center pb-6 md:pb-10 min-w-0 w-full px-4">
+                        <h2 className="text-xl md:text-3xl font-black uppercase text-foreground leading-none mb-2 truncate pr-2">{player.firstName} {player.name}</h2>
                         <Badge className="bg-primary/10 text-primary border-none text-[8px] md:text-[10px] font-black uppercase px-4 h-6">{player.category}</Badge>
                         <div className="mt-4"><Badge className="bg-emerald-500/10 text-emerald-500 border-none font-black text-[8px] uppercase">{player.status || 'Actif'}</Badge></div>
                     </div>
@@ -284,7 +284,7 @@ export default function PlayerDetailPage(props: PageProps) {
 
                 <TabsContent value="attendance" className="outline-none">
                     <div className="bg-card rounded-3xl overflow-hidden shadow-2xl border border-border">
-                        <div className="p-5 md:p-8 border-b border-border flex items-center justify-between"><h3 className="text-sm md:text-xl font-black text-foreground uppercase italic">Historique</h3><Badge className="bg-primary/10 text-primary border-none text-[8px] h-5">{attendanceRecords.length} Séances</Badge></div>
+                        <div className="p-5 md:p-8 border-b border-border flex items-center justify-between"><h3 className="text-sm md:text-xl font-black text-foreground uppercase italic pr-2">Historique</h3><Badge className="bg-primary/10 text-primary border-none text-[8px] h-5">{attendanceRecords.length} Séances</Badge></div>
                         <div className="overflow-x-auto"><Table className="min-w-[400px] border-none shadow-none">
                             <TableHeader className="bg-muted/50"><TableRow className="border-none"><TableHead className="pl-6 text-slate-500">DATE</TableHead><TableHead className="text-slate-500">SÉANCE</TableHead><TableHead className="text-right pr-6 text-slate-500">STATUT</TableHead></TableRow></TableHeader>
                             <TableBody>{attendanceRecords.map((r) => (
@@ -320,10 +320,10 @@ export default function PlayerDetailPage(props: PageProps) {
                         <div key={docItem.id} className="p-3 md:p-5 bg-card rounded-2xl border border-border flex items-center justify-between group">
                             <div className="flex items-center gap-3 min-w-0">
                                 <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0"><FileText className="h-4 w-4" /></div>
-                                <div className="min-w-0"><p className="text-xs font-black text-foreground uppercase truncate max-w-[150px]">{docItem.name}</p><p className="text-[7px] text-slate-500 uppercase font-bold">{docItem.category}</p></div>
+                                <div className="min-w-0"><p className="text-xs font-black text-foreground uppercase truncate max-w-[150px] pr-2">{docItem.name}</p><p className="text-[7px] text-slate-500 uppercase font-bold">{docItem.category}</p></div>
                             </div>
                             <div className="flex items-center gap-1">
-                                <Dialog><DialogTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400"><Eye className="h-4 w-4" /></Button></DialogTrigger><DialogContent className="max-w-3xl"><DialogHeader><DialogTitle className="text-foreground uppercase italic">{docItem.name}</DialogTitle></DialogHeader><div className="mt-4 rounded-xl overflow-hidden border border-border flex justify-center bg-background">{docItem.type?.startsWith('image/') ? (<img src={docItem.url} alt={docItem.name} className="max-w-full h-auto max-h-[70vh] object-contain" />) : (<div className="p-10 text-center"><FileText className="h-16 w-16 mx-auto text-primary" /><p className="text-foreground font-bold text-sm mt-4">Fichier PDF</p><Button asChild className="mt-4" size="sm"><a href={docItem.url} target="_blank">Ouvrir</a></Button></div>)}</div></DialogContent></Dialog>
+                                <Dialog><DialogTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400"><Eye className="h-4 w-4" /></Button></DialogTrigger><DialogContent className="max-w-3xl"><DialogHeader><DialogTitle className="text-foreground uppercase italic pr-2">{docItem.name}</DialogTitle></DialogHeader><div className="mt-4 rounded-xl overflow-hidden border border-border flex justify-center bg-background">{docItem.type?.startsWith('image/') ? (<img src={docItem.url} alt={docItem.name} className="max-w-full h-auto max-h-[70vh] object-contain" />) : (<div className="p-10 text-center"><FileText className="h-16 w-16 mx-auto text-primary" /><p className="text-foreground font-bold text-sm mt-4">Fichier PDF</p><Button asChild className="mt-4" size="sm"><a href={docItem.url} target="_blank">Ouvrir</a></Button></div>)}</div></DialogContent></Dialog>
                                 <Button variant="ghost" size="icon" onClick={async () => { try { await deleteDoc(doc(db, "playerDocuments", docItem.id)); toast({ title: "Supprimé" }); } catch (e) { toast({ variant: "destructive", title: "Erreur" }); } }} className="h-8 w-8 text-red-500 hover:bg-red-500/10"><Trash2 className="h-4 w-4" /></Button>
                             </div>
                         </div>

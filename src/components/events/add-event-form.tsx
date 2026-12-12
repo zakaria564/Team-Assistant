@@ -292,7 +292,7 @@ export function AddEventForm({ event }: { event?: any }) {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
                     <div className="space-y-6">
                         <div className="bg-card p-6 md:p-8 rounded-3xl md:rounded-[40px] border border-border space-y-6 shadow-xl">
-                            <h3 className="font-black text-primary uppercase text-[10px] tracking-widest flex items-center gap-3 italic">
+                            <h3 className="font-black text-primary uppercase text-[10px] tracking-widest flex items-center gap-3 italic pr-2">
                                 <CalendarIcon className="h-4 w-4" /> Détails Séance
                             </h3>
                             
@@ -353,7 +353,7 @@ export function AddEventForm({ event }: { event?: any }) {
 
                         {isMatch && (
                             <div className="p-6 md:p-8 border border-primary/20 rounded-3xl md:rounded-[40px] bg-primary/5 space-y-6 shadow-inner">
-                                <h3 className="font-black text-primary uppercase text-[10px] tracking-widest flex items-center gap-3 italic"><Trophy className="h-4 w-4" /> Match</h3>
+                                <h3 className="font-black text-primary uppercase text-[10px] tracking-widest flex items-center gap-3 italic pr-2"><Trophy className="h-4 w-4" /> Match</h3>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                     <FormField control={form.control} name="teamHome" render={({ field }) => (
                                         <FormItem>
@@ -382,14 +382,14 @@ export function AddEventForm({ event }: { event?: any }) {
                         {!watchCategory ? (
                             <div className="h-full min-h-[300px] flex flex-col items-center justify-center bg-card rounded-3xl md:rounded-[48px] border-4 border-dashed border-border opacity-40 p-10 text-center">
                                 <Users className="h-16 w-16 text-muted-foreground mb-4" />
-                                <p className="text-base font-black uppercase italic tracking-tighter text-muted-foreground">Sélectionnez une catégorie pour l'appel</p>
+                                <p className="text-base font-black uppercase italic tracking-tight text-muted-foreground pr-2">Sélectionnez une catégorie pour l'appel</p>
                             </div>
                         ) : (
                             <div className="bg-card rounded-3xl md:rounded-[48px] border border-border flex flex-col h-full shadow-2xl overflow-hidden">
                                 <div className="p-6 md:p-8 border-b border-border flex flex-col gap-4">
                                     <div className="flex items-center justify-between">
                                         <div>
-                                            <h3 className="font-black text-foreground uppercase text-xs md:text-sm tracking-widest flex items-center gap-2 md:gap-3">
+                                            <h3 className="font-black text-foreground uppercase text-xs md:text-sm tracking-tight flex items-center gap-2 md:gap-3 pr-2">
                                                 <CheckSquare className="h-4 w-4 md:h-5 md:w-5 text-primary" /> Présences Scellées
                                             </h3>
                                         </div>
@@ -422,7 +422,7 @@ export function AddEventForm({ event }: { event?: any }) {
                                                     <div className="flex items-center gap-3 min-w-0">
                                                         <Avatar className="h-8 w-8 border-2 border-border shadow-sm"><AvatarImage src={player.photoUrl} className="object-cover" /><AvatarFallback className="bg-primary/10 text-primary font-black italic text-[8px]">{player.name.charAt(0)}</AvatarFallback></Avatar>
                                                         <div className="min-w-0">
-                                                            <h4 className="text-[10px] font-black text-foreground uppercase italic truncate">{player.firstName} {player.name}</h4>
+                                                            <h4 className="text-[10px] font-black text-foreground uppercase italic tracking-tight truncate pr-2">{player.firstName} {player.name}</h4>
                                                             {isSaved && <span className="text-[6px] font-black text-emerald-500 uppercase">Enregistré</span>}
                                                         </div>
                                                     </div>
@@ -442,7 +442,7 @@ export function AddEventForm({ event }: { event?: any }) {
                 </div>
 
                 <div className="pt-6">
-                    <Button type="submit" disabled={loading} className="w-full h-14 md:h-20 bg-primary hover:bg-[#A7E635] text-primary-foreground rounded-2xl md:rounded-[32px] font-black uppercase text-base md:text-xl italic tracking-tighter shadow-2xl transition-all flex items-center justify-center gap-4">
+                    <Button type="submit" disabled={loading} className="w-full h-14 md:h-20 bg-primary hover:bg-[#A7E635] text-primary-foreground rounded-2xl md:rounded-[32px] font-black uppercase text-base md:text-xl italic tracking-tight shadow-2xl transition-all flex items-center justify-center gap-4">
                         {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : <><ShieldCheck className="h-6 w-6 md:h-8 md:w-8" /> VALIDER & SCELLER</>}
                     </Button>
                 </div>

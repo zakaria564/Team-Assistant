@@ -143,7 +143,7 @@ export default function FamiliesPage() {
         <div className="space-y-6 md:space-y-10 animate-in fade-in duration-700">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8">
                 <div className="space-y-2">
-                    <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tighter italic text-foreground leading-none">Familles & Tuteurs</h1>
+                    <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tight italic text-foreground leading-none pr-2">Familles & Tuteurs</h1>
                     <div className="text-muted-foreground font-bold text-[10px] md:text-sm flex items-center gap-2 md:gap-3">
                         <div className="h-2 w-2 rounded-full bg-primary" />
                         <span>Base de données des parents.</span>
@@ -224,7 +224,7 @@ export default function FamiliesPage() {
                             </Link>
 
                             <div className="mt-6 md:mt-8 pt-4 md:pt-6 border-t border-border flex items-center justify-between">
-                                <span className="text-[8px] md:text-[9px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] text-muted-foreground">DOSSIER COMPLET</span>
+                                <span className="text-[8px] md:text-[9px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] text-muted-foreground pr-2">DOSSIER COMPLET</span>
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
                                         <Button variant="ghost" size="icon" className="h-8 w-8 md:h-10 md:w-10 rounded-xl md:rounded-2xl bg-secondary hover:bg-muted text-muted-foreground">
@@ -256,7 +256,7 @@ export default function FamiliesPage() {
                 )) : (
                     <div className="col-span-full py-24 text-center opacity-20">
                         <Home className="h-16 w-16 mx-auto mb-4" />
-                        <p className="text-sm font-black uppercase tracking-widest text-foreground">Aucune famille trouvée</p>
+                        <p className="text-sm font-black uppercase tracking-widest text-foreground pr-2">Aucune famille trouvée</p>
                     </div>
                 )}
             </div>
@@ -264,7 +264,7 @@ export default function FamiliesPage() {
             <AlertDialog open={!!guardianToDelete} onOpenChange={(o) => !o && setGuardianToDelete(null)}>
                 <AlertDialogContent className="rounded-3xl border-none shadow-2xl p-8 md:p-10 bg-card">
                     <AlertDialogHeader>
-                        <AlertDialogTitle className="text-2xl md:text-3xl font-black uppercase tracking-tighter italic text-red-600 leading-none">Supprimer ?</AlertDialogTitle>
+                        <AlertDialogTitle className="text-2xl md:text-3xl font-black uppercase tracking-tight italic text-red-600 leading-none pr-2">Supprimer ?</AlertDialogTitle>
                         <AlertDialogDescription className="text-muted-foreground font-bold text-sm md:text-base mt-4">
                             Supprimer le tuteur <span className="text-foreground font-black">{guardianToDelete?.firstName} {guardianToDelete?.lastName}</span> ? Cette action est irréversible.
                         </AlertDialogDescription>

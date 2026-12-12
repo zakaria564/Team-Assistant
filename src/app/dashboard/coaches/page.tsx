@@ -158,7 +158,7 @@ export default function CoachesPage() {
       <div className="flex flex-col items-center justify-center min-h-[500px] gap-6 text-center bg-card rounded-[40px] border-2 border-red-500/20 p-8">
           <AlertTriangle className="h-16 w-16 text-orange-400" />
           <div className="space-y-2">
-              <h2 className="text-2xl font-black uppercase italic tracking-tighter text-foreground">Indexation Firestore Nécessaire</h2>
+              <h2 className="text-2xl font-black uppercase italic tracking-tight text-foreground pr-2">Indexation Firestore Nécessaire</h2>
               <p className="text-slate-500 font-bold max-w-md">Firebase doit construire un index pour trier ces données. Cliquez sur le lien dans votre console.</p>
           </div>
           <Button onClick={() => fetchCoaches()} className="bg-primary text-primary-foreground font-black uppercase tracking-widest gap-3 h-14 px-10 rounded-2xl shadow-xl">
@@ -171,7 +171,7 @@ export default function CoachesPage() {
     <div className="space-y-10 animate-in fade-in duration-700">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
           <div className="space-y-2">
-            <h1 className="text-5xl font-black uppercase tracking-tighter italic text-foreground leading-none">Staff Technique</h1>
+            <h1 className="text-5xl font-black uppercase tracking-tight italic text-foreground leading-none pr-2">Staff Technique</h1>
             <div className="text-muted-foreground font-bold text-sm flex items-center gap-3">
                 <div className="h-2 w-2 rounded-full bg-primary" />
                 <span>Gestion administrative et technique des cadres du club.</span>
@@ -314,7 +314,7 @@ export default function CoachesPage() {
                           <TableCell colSpan={5} className="py-32 text-center text-slate-500 italic text-sm border-none">
                             <div className="flex flex-col items-center gap-6 opacity-20">
                                 <ClipboardList className="h-20 w-20 text-foreground" />
-                                <p className="text-xl font-black uppercase italic tracking-tighter text-foreground">{searchTerm ? "Aucun membre correspondant." : "Aucun entraîneur trouvé."}</p>
+                                <p className="text-xl font-black uppercase italic tracking-tight text-foreground pr-2">{searchTerm ? "Aucun membre correspondant." : "Aucun entraîneur trouvé."}</p>
                             </div>
                           </TableCell>
                         </TableRow>
@@ -327,7 +327,7 @@ export default function CoachesPage() {
        <AlertDialog open={!!coachToDelete} onOpenChange={(isOpen) => !isOpen && setCoachToDelete(null)}>
         <AlertDialogContent className="rounded-[40px] border-none shadow-2xl p-10 bg-card">
             <AlertDialogHeader>
-                <AlertDialogTitle className="text-3xl font-black uppercase tracking-tighter italic text-red-600">Confirmation Critique</AlertDialogTitle>
+                <AlertDialogTitle className="text-3xl font-black uppercase tracking-tight italic text-red-600 pr-2">Confirmation Critique</AlertDialogTitle>
                 <AlertDialogDescription className="text-muted-foreground font-bold text-base mt-4">
                   Cette action est irréversible. Toutes les données de <span className="text-foreground font-black">{toTitleCase(coachToDelete?.name || '')}</span> seront définitivement supprimées de la base.
                 </AlertDialogDescription>

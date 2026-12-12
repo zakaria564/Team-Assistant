@@ -169,7 +169,7 @@ export default function PlayersPage() {
         <div className="space-y-4 md:space-y-10 animate-in fade-in duration-700 px-1 md:px-0">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-8">
                 <div className="space-y-1 md:space-y-2">
-                    <h1 className="text-2xl md:text-5xl font-black uppercase tracking-tighter italic text-foreground leading-none">Effectifs Sportifs</h1>
+                    <h1 className="text-2xl md:text-5xl font-black uppercase tracking-tight italic text-foreground leading-none pr-2">Effectifs Sportifs</h1>
                     <div className="text-muted-foreground font-bold text-[8px] md:text-sm flex items-center gap-2 md:gap-3">
                         <div className="h-1.5 w-1.5 rounded-full bg-primary" />
                         <span>Pilotage technique du club.</span>
@@ -261,7 +261,7 @@ export default function PlayersPage() {
                                         </td>
                                     </tr>
                                 )) : (
-                                    <tr><td colSpan={5} className="h-64 text-center opacity-20"><Users className="h-20 w-20 mx-auto mb-4" /><p className="text-xl font-black uppercase italic tracking-tighter text-foreground">Aucun athlète</p></td></tr>
+                                    <tr><td colSpan={5} className="h-64 text-center opacity-20"><Users className="h-20 w-20 mx-auto mb-4" /><p className="text-xl font-black uppercase italic tracking-tight text-foreground pr-2">Aucun athlète</p></td></tr>
                                 )}
                             </tbody>
                         </table>
@@ -318,7 +318,7 @@ export default function PlayersPage() {
             <AlertDialog open={!!playerToDelete} onOpenChange={(o) => !o && setPlayerToDelete(null)}>
                 <AlertDialogContent className="rounded-2xl md:rounded-[32px] border-none shadow-2xl p-6 md:p-10 bg-card max-w-[90vw] md:max-w-lg mx-auto">
                     <AlertDialogHeader>
-                        <AlertDialogTitle className="text-xl md:text-3xl font-black uppercase tracking-tighter italic text-red-600 leading-none text-left">Supprimer ?</AlertDialogTitle>
+                        <AlertDialogTitle className="text-xl md:text-3xl font-black uppercase tracking-tight italic text-red-600 leading-none text-left pr-2">Supprimer ?</AlertDialogTitle>
                         <AlertDialogDescription className="text-muted-foreground font-bold text-[10px] md:text-base mt-2 md:mt-4 text-left leading-relaxed">Voulez-vous supprimer <span className="text-foreground font-black">{playerToDelete?.firstName} {playerToDelete?.name}</span> ? Cette action est irréversible.</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="mt-6 md:mt-10 gap-2 md:gap-3">
