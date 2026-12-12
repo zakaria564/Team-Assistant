@@ -63,7 +63,7 @@ export default function PaymentDetailPage(props: PageProps) {
           <ArrowLeft className="h-5 w-5 md:h-6 md:w-6" />
         </Button>
         <div className="min-w-0">
-          <h1 className="text-xl md:text-4xl font-black uppercase tracking-tighter italic text-foreground leading-none truncate">Détails Règlement</h1>
+          <h1 className="text-xl md:text-4xl font-black uppercase tracking-tight italic text-foreground leading-none truncate pr-2">Détails Règlement</h1>
           <div className="flex items-center gap-2 mt-1 md:mt-2 text-[8px] md:text-[10px] font-black uppercase tracking-widest text-slate-500">
               <div className="h-1.5 w-1.5 rounded-full bg-primary" />
               <span>Audit financier certifié</span>

@@ -109,11 +109,11 @@ export default function EventDetailPage(props: PageProps) {
     <div className="space-y-6 md:space-y-10 animate-in fade-in duration-500 max-w-6xl mx-auto pb-10">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3 md:gap-6">
-          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl md:rounded-2xl bg-card border border-border h-10 w-10 md:h-12 md:w-12 hover:bg-muted text-foreground shrink-0">
+          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl md:rounded-2xl bg-card border border-border h-10 w-10 md:h-12 md:w-12 hover:bg-muted text-foreground shrink-0 shadow-sm">
             <ArrowLeft className="h-5 w-5 md:h-6 md:w-6" />
           </Button>
           <div className="min-w-0">
-            <h1 className="text-xl md:text-4xl font-black uppercase tracking-tighter italic text-foreground leading-tight truncate">
+            <h1 className="text-xl md:text-4xl font-black uppercase tracking-tight italic text-foreground leading-tight truncate pr-2">
                 {isMatch ? `${event.teamHome} vs ${event.teamAway}` : event.type}
             </h1>
             <div className="flex items-center gap-2 mt-1 text-[7px] md:text-[10px] font-black uppercase tracking-widest text-slate-500">
@@ -233,7 +233,7 @@ export default function EventDetailPage(props: PageProps) {
             </div>
             <div className="bg-card p-6 md:p-10 rounded-3xl md:rounded-[40px] border border-border shadow-2xl">
                 <h3 className="text-[10px] md:text-sm font-black text-foreground uppercase tracking-widest italic flex items-center gap-3 mb-4 md:mb-6"><Users className="h-4 w-4 md:h-5 md:w-5 text-primary" /> Groupe</h3>
-                <div className="p-4 md:p-6 bg-background rounded-2xl md:rounded-[24px] border border-border text-center"><span className="text-xl md:text-3xl font-black italic text-primary tracking-tighter uppercase">{event.category}</span></div>
+                <div className="p-4 md:p-6 bg-background rounded-2xl md:rounded-[24px] border border-border text-center"><span className="text-xl md:text-3xl font-black italic text-primary tracking-tight uppercase">{event.category}</span></div>
             </div>
         </div>
       </div>

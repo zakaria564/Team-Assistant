@@ -119,7 +119,7 @@ export default function FamilyDetailPage(props: PageProps) {
                         <ArrowLeft className="h-4 w-4 md:h-6 md:w-6" />
                     </Button>
                     <div className="min-w-0">
-                        <h1 className="text-xl md:text-4xl font-black uppercase tracking-tighter italic text-foreground leading-none truncate">Dossier Familial</h1>
+                        <h1 className="text-xl md:text-4xl font-black uppercase tracking-tight italic text-foreground leading-none truncate pr-2">Dossier Familial</h1>
                         <div className="flex items-center gap-2 mt-1 md:mt-2 text-[8px] md:text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                             <div className="h-1.5 w-1.5 rounded-full bg-primary" />
                             <span>Réf : {guardian.id.substring(0, 8).toUpperCase()}</span>
@@ -141,7 +141,7 @@ export default function FamilyDetailPage(props: PageProps) {
                                 <User className="h-10 w-10 md:h-16 md:w-16 text-muted-foreground" />
                             </div>
                             <div className="text-center space-y-2 md:space-y-3 pb-8 md:pb-10">
-                                <h2 className="text-xl md:text-3xl font-black uppercase tracking-tighter italic text-foreground leading-tight px-4 truncate max-w-full">
+                                <h2 className="text-xl md:text-3xl font-black uppercase tracking-tight italic text-foreground leading-tight px-4 truncate max-w-full">
                                     {guardian.firstName} {guardian.lastName}
                                 </h2>
                                 <Badge className="bg-primary/10 text-primary border-none text-[7px] md:text-[10px] font-black tracking-widest uppercase py-1 px-4 md:px-6">
@@ -183,7 +183,7 @@ export default function FamilyDetailPage(props: PageProps) {
                                                 </div>
                                             </div>
                                             <div className="flex-1 min-w-0">
-                                                <h4 className="text-sm md:text-lg font-black uppercase tracking-tighter italic text-foreground group-hover:text-primary transition-colors truncate">
+                                                <h4 className="text-sm md:text-lg font-black uppercase tracking-tight italic text-foreground group-hover:text-primary transition-colors truncate">
                                                     {child.firstName} {child.name}
                                                 </h4>
                                                 <div className="flex items-center gap-1.5 md:gap-2 mt-1">

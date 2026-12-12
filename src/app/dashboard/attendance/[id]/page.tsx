@@ -121,11 +121,11 @@ export default function AttendanceDetailPage(props: PageProps) {
         <div className="space-y-6 md:space-y-10 animate-in fade-in duration-500 pb-10">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-3 md:gap-6">
-                    <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl md:rounded-2xl bg-card border border-border h-10 w-10 md:h-12 md:w-12 hover:bg-muted text-foreground shrink-0">
+                    <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl md:rounded-2xl bg-card border border-border h-10 w-10 md:h-12 md:w-12 hover:bg-muted text-foreground shrink-0 shadow-sm">
                         <ArrowLeft className="h-5 w-5 md:h-6 md:w-6" />
                     </Button>
                     <div className="min-w-0">
-                        <h1 className="text-xl md:text-4xl font-black uppercase tracking-tighter italic text-foreground leading-none truncate">Registre {format(sheet.date, "dd MMM", { locale: fr })}</h1>
+                        <h1 className="text-xl md:text-4xl font-black uppercase tracking-tight italic text-foreground leading-none truncate pr-2">Registre {format(sheet.date, "dd MMM", { locale: fr })}</h1>
                         <p className="text-[8px] md:text-[10px] font-black uppercase tracking-widest text-slate-500 mt-1 md:mt-2 flex items-center gap-2 truncate">
                             <Activity className="h-2.5 w-2.5" /> {sheet.category} • {sheet.type.toUpperCase()}
                         </p>
@@ -206,7 +206,7 @@ export default function AttendanceDetailPage(props: PageProps) {
                     <AlertDialogHeader>
                         <div className="flex items-center gap-3 text-red-600 mb-2 md:mb-4">
                             <AlertTriangle className="h-8 w-8 md:h-10 md:w-10" />
-                            <AlertDialogTitle className="text-xl md:text-3xl font-black uppercase tracking-tighter italic text-left">Suppression</AlertDialogTitle>
+                            <AlertDialogTitle className="text-xl md:text-3xl font-black uppercase tracking-tight italic text-left">Suppression</AlertDialogTitle>
                         </div>
                         <AlertDialogDescription className="text-muted-foreground font-bold text-xs md:text-base leading-relaxed text-left">
                             Voulez-vous supprimer cet enregistrement ? L'action sera archivée et l'athlète ne sera plus comptabilisé.
