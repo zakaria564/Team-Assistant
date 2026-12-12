@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, Suspense, useMemo } from "react";
-import { Loader2, DollarSign, ShieldCheck, History, CreditCard, Wallet, Calendar } from "lucide-react";
+import { Loader2, DollarSign, ShieldCheck, History, CreditCard, Wallet, Calendar, CheckCircle2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { collection, getDocs, query, doc, where, runTransaction, serverTimestamp, arrayUnion, getDoc } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
@@ -25,6 +25,7 @@ import { Separator } from "../ui/separator";
 interface Player {
   id: string;
   name: string;
+  firstName?: string;
   photoUrl?: string;
   category?: string;
   lastRegistrationRef?: string;
@@ -143,7 +144,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
             try {
                 const playersSnap = await getDocs(query(collection(db, "players"), where("userId", "==", user.uid)));
                 const playersData = playersSnap.docs.map(d => ({ id: d.id, ...d.data() } as Player));
-                setPlayers(playersData.sort((a,b) => a.name.localeCompare(b.name)));
+                setPlayers(playersData.sort((a,b) => (a.name || "").localeCompare(b.name || "")));
             } catch(e) { console.error(e); } finally { setLoadingPlayers(false); }
         };
         fetchInitialData();
@@ -218,7 +219,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                     </Avatar>
                     <div className="space-y-1">
                         <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest leading-none">Bénéficiaire du règlement</p>
-                        <h3 className="text-xl font-black uppercase italic tracking-tighter">{selectedPlayerInfo?.name || 'Veuillez sélectionner un joueur'}</h3>
+                        <h3 className="text-xl font-black uppercase italic tracking-tight pr-2">{selectedPlayerInfo ? `${selectedPlayerInfo.firstName} ${selectedPlayerInfo.name}` : 'Veuillez sélectionner un joueur'}</h3>
                         <div className="flex gap-2">
                             <Badge variant="outline" className="font-bold text-[10px] bg-background">{selectedPlayerInfo?.category || '---'}</Badge>
                             <Badge variant="outline" className="font-mono text-[9px] bg-background border-primary/20">INS: {form.watch('registrationRef') || '---'}</Badge>
@@ -233,7 +234,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                             <Select onValueChange={field.onChange} value={field.value || ""} disabled={isEditMode}>
                                 <FormControl><SelectTrigger className="h-12 rounded-xl bg-background border-border"><SelectValue placeholder="Rechercher..." /></SelectTrigger></FormControl>
                                 <SelectContent>
-                                    {players.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                                    {players.map(p => <SelectItem key={p.id} value={p.id}>{p.firstName} {p.name}</SelectItem>)}
                                 </SelectContent>
                             </Select>
                             <FormMessage />
@@ -341,7 +342,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                             {form.watch('status')}
                         </Badge>
                     </div>
-                    <Button type="submit" disabled={loading} className="h-14 px-10 rounded-2xl font-black uppercase text-[12px] tracking-widest bg-primary hover:bg-[#A7E635] text-[#101B2B] shadow-2xl transition-all active:scale-95">
+                    <Button type="submit" disabled={loading} className="h-14 px-10 rounded-2xl font-black uppercase text-[10px] tracking-widest bg-primary hover:bg-[#A7E635] text-[#101B2B] shadow-2xl transition-all active:scale-95">
                         {loading ? <Loader2 className="animate-spin h-6 w-6" /> : <><ShieldCheck className="mr-3 h-5 w-5" /> Enregistrer le dossier</>}
                     </Button>
                 </div>
