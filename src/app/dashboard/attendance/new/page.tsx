@@ -11,7 +11,8 @@ import {
     ShieldCheck, 
     AlertTriangle,
     Flag,
-    Search
+    Search,
+    Clock
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -63,6 +64,7 @@ export default function NewAttendancePage() {
     const [selectedCategory, setSelectedCategory] = useState("");
     const [selectedType, setSelectedType] = useState("Entraînement");
     const [selectedDate, setSelectedDate] = useState(format(new Date(), "yyyy-MM-dd"));
+    const [selectedTime, setSelectedTime] = useState(format(new Date(), "HH:mm"));
     const [searchQuery, setSearchQuery] = useState("");
     
     // Data
@@ -117,8 +119,13 @@ export default function NewAttendancePage() {
 
         setSaving(true);
         try {
-            // PROTECTION ANTI-DOUBLONS : Un seul registre par jour/catégorie/type
+            // Fusion de la date et de l'heure
+            const [hours, minutes] = selectedTime.split(':').map(Number);
             const dateObj = new Date(selectedDate);
+            dateObj.setHours(hours, minutes, 0, 0);
+
+            // PROTECTION ANTI-DOUBLONS : Un seul registre par jour/catégorie/type/heure
+            // On vérifie sur la plage de la journée pour éviter les erreurs, mais on autorise si l'heure est différente si besoin
             const startDay = startOfDay(dateObj);
             const endDay = endOfDay(dateObj);
 
@@ -131,8 +138,11 @@ export default function NewAttendancePage() {
                 where("date", "<=", endDay)
             );
             const snapDup = await getDocs(qDup);
-            if (!snapDup.empty) {
-                toast({ variant: "destructive", title: "Doublon détecté", description: "Une feuille d'appel existe déjà pour ce groupe et ce type à cette date." });
+            
+            // Si une feuille existe déjà pour le même type/catégorie à la même heure exacte
+            const isExactDup = snapDup.docs.some(d => d.data().date?.toDate().getTime() === dateObj.getTime());
+            if (isExactDup) {
+                toast({ variant: "destructive", title: "Doublon détecté", description: "Une feuille d'appel existe déjà pour ce groupe à cette heure précise." });
                 setSaving(false);
                 return;
             }
@@ -159,7 +169,7 @@ export default function NewAttendancePage() {
                 updatedAt: serverTimestamp()
             });
 
-            // 2. Create individual records (Une seule écriture par joueur par événement)
+            // 2. Create individual records
             players.forEach(p => {
                 const recordRef = doc(collection(db, "attendanceRecords"));
                 batch.set(recordRef, {
@@ -236,14 +246,29 @@ export default function NewAttendancePage() {
                                 </Select>
                             </div>
 
-                            <div className="space-y-2">
-                                <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Date de la séance</label>
-                                <Input 
-                                    type="date" 
-                                    value={selectedDate}
-                                    onChange={(e) => setSelectedDate(e.target.value)}
-                                    className="h-12 bg-background border-border text-foreground rounded-xl font-bold"
-                                />
+                            <div className="grid grid-cols-1 gap-6">
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                                        <CalendarIcon className="h-3 w-3" /> Date
+                                    </label>
+                                    <Input 
+                                        type="date" 
+                                        value={selectedDate}
+                                        onChange={(e) => setSelectedDate(e.target.value)}
+                                        className="h-12 bg-background border-border text-foreground rounded-xl font-bold"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                                        <Clock className="h-3 w-3" /> Heure
+                                    </label>
+                                    <Input 
+                                        type="time" 
+                                        value={selectedTime}
+                                        onChange={(e) => setSelectedTime(e.target.value)}
+                                        className="h-12 bg-background border-border text-foreground rounded-xl font-bold"
+                                    />
+                                </div>
                             </div>
                         </div>
                     </div>
