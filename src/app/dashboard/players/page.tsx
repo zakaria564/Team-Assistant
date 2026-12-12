@@ -205,7 +205,7 @@ export default function PlayersPage() {
                         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input 
                             placeholder="Rechercher athlète..." 
-                            className="pl-10 h-11 md:h-14 bg-card border-border rounded-xl md:rounded-2xl text-[10px] md:text-sm font-bold text-foreground shadow-xl" 
+                            className="pl-10 h-11 md:h-14 bg-card border-border rounded-xl md:rounded-2xl text-[10px] md:text-sm font-bold text-foreground shadow-sm" 
                             value={searchTerm} 
                             onChange={(e) => setSearchTerm(e.target.value)} 
                         />
@@ -283,13 +283,13 @@ export default function PlayersPage() {
                                     <div className="min-w-0">
                                         <h3 className="font-black text-foreground uppercase italic tracking-tighter truncate leading-none mb-0.5 md:mb-1 text-[11px] md:text-[13px]">{player.firstName} {player.name}</h3>
                                         <div className="flex items-center gap-1.5">
-                                            <Badge className="bg-muted text-primary border-none text-[6px] md:text-[8px] font-black h-4 md:h-5">{player.category}</Badge>
+                                            <Badge className="bg-secondary text-primary border-none text-[6px] md:text-[8px] font-black h-4 md:h-5">{player.category}</Badge>
                                             <span className="text-[6px] md:text-[8px] text-muted-foreground font-black uppercase tracking-widest truncate">{player.professionalId}</span>
                                         </div>
                                     </div>
                                 </div>
                                 <DropdownMenu>
-                                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 md:h-10 md:w-10 rounded-lg md:rounded-xl bg-muted/30 shrink-0"><MoreHorizontal className="h-4 w-4 text-muted-foreground" /></Button></DropdownMenuTrigger>
+                                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 md:h-10 md:w-10 rounded-lg md:rounded-xl bg-secondary shrink-0"><MoreHorizontal className="h-4 w-4 text-muted-foreground" /></Button></DropdownMenuTrigger>
                                     <DropdownMenuContent align="end" className="w-52 md:w-56 p-2 rounded-2xl bg-card border-border">
                                         <Link href={`/dashboard/players/${player.id}`} passHref><DropdownMenuItem className="h-10 md:h-12 rounded-lg md:rounded-xl gap-3 font-bold text-[10px] md:text-xs text-foreground focus:bg-primary focus:text-primary-foreground"><FileText className="h-4 w-4" /> Voir Profil</DropdownMenuItem></Link>
                                         <Link href={`/dashboard/players/${player.id}/edit`} passHref><DropdownMenuItem className="h-10 md:h-12 rounded-lg md:rounded-xl gap-3 font-bold text-[10px] md:text-xs text-foreground focus:bg-primary focus:text-primary-foreground"><Pencil className="h-4 w-4" /> Modifier</DropdownMenuItem></Link>
@@ -322,7 +322,7 @@ export default function PlayersPage() {
                         <AlertDialogDescription className="text-muted-foreground font-bold text-[10px] md:text-base mt-2 md:mt-4 text-left leading-relaxed">Voulez-vous supprimer <span className="text-foreground font-black">{playerToDelete?.firstName} {playerToDelete?.name}</span> ? Cette action est irréversible.</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="mt-6 md:mt-10 gap-2 md:gap-3">
-                        <AlertDialogCancel className="h-10 md:h-14 rounded-lg md:rounded-2xl px-4 md:px-8 font-black uppercase text-[8px] md:text-[10px] bg-muted text-foreground border-none hover:bg-muted/80">Annuler</AlertDialogCancel>
+                        <AlertDialogCancel className="h-10 md:h-14 rounded-lg md:rounded-2xl px-4 md:px-8 font-black uppercase text-[8px] md:text-[10px] bg-secondary text-foreground border-none hover:bg-muted/80">Annuler</AlertDialogCancel>
                         <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white h-10 md:h-14 rounded-lg md:rounded-2xl px-4 md:px-10 font-black uppercase text-[8px] md:text-[10px] border-none">Confirmer</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

@@ -135,7 +135,7 @@ export default function FamiliesPage() {
 
     if (loading) return (
         <div className="flex flex-col items-center justify-center min-h-[400px]">
-            <Loader2 className="h-10 w-10 animate-spin text-[#B8F34A]" />
+            <Loader2 className="h-10 w-10 animate-spin text-primary" />
         </div>
     );
 
@@ -143,13 +143,13 @@ export default function FamiliesPage() {
         <div className="space-y-6 md:space-y-10 animate-in fade-in duration-700">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 md:gap-8">
                 <div className="space-y-2">
-                    <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tighter italic text-white leading-none">Familles & Tuteurs</h1>
-                    <div className="text-[#64748B] font-bold text-[10px] md:text-sm flex items-center gap-2 md:gap-3">
-                        <div className="h-2 w-2 rounded-full bg-[#B8F34A]" />
+                    <h1 className="text-3xl md:text-5xl font-black uppercase tracking-tighter italic text-foreground leading-none">Familles & Tuteurs</h1>
+                    <div className="text-muted-foreground font-bold text-[10px] md:text-sm flex items-center gap-2 md:gap-3">
+                        <div className="h-2 w-2 rounded-full bg-primary" />
                         <span>Base de données des parents.</span>
                     </div>
                 </div>
-                <Button asChild className="bg-[#B8F34A] hover:bg-[#A7E635] text-[#101B2B] rounded-xl md:rounded-2xl h-12 md:h-14 px-6 md:px-10 font-black uppercase tracking-widest text-[9px] md:text-[10px] shadow-2xl shadow-[#B8F34A]/20">
+                <Button asChild className="bg-primary hover:bg-[#A7E635] text-primary-foreground rounded-xl md:rounded-2xl h-12 md:h-14 px-6 md:px-10 font-black uppercase tracking-widest text-[9px] md:text-[10px] shadow-2xl">
                     <Link href="/dashboard/players/add">
                         <PlusCircle className="mr-2 h-4 w-4" /> NOUVELLE FAMILLE
                     </Link>
@@ -159,10 +159,10 @@ export default function FamiliesPage() {
             <div className="flex flex-col md:flex-row items-center gap-4 md:gap-6">
                 <div className="w-full md:flex-[2]">
                     <Select value={selectedFamilyId} onValueChange={setSelectedFamilyId}>
-                        <SelectTrigger className="h-12 md:h-14 bg-[#111C2E] border-none rounded-xl md:rounded-2xl text-white font-bold shadow-xl">
+                        <SelectTrigger className="h-12 md:h-14 bg-card border-border rounded-xl md:rounded-2xl text-foreground font-bold shadow-sm">
                             <SelectValue placeholder="Choisir une famille..." />
                         </SelectTrigger>
-                        <SelectContent className="bg-[#111C2E] border-white/10 text-white max-h-[400px]">
+                        <SelectContent className="bg-card border-border text-foreground max-h-[400px]">
                             <SelectItem value="all" className="font-black italic">Toutes les familles ({guardians.length})</SelectItem>
                             {guardians
                                 .sort((a, b) => (a.lastName || "").localeCompare(b.lastName || ""))
@@ -176,10 +176,10 @@ export default function FamiliesPage() {
                 </div>
                 
                 <div className="w-full md:flex-1 relative">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                     <Input 
                         placeholder="Rechercher..." 
-                        className="pl-12 h-12 md:h-14 bg-[#111C2E] border-none rounded-xl md:rounded-2xl text-white font-bold shadow-xl"
+                        className="pl-12 h-12 md:h-14 bg-card border-border rounded-xl md:rounded-2xl text-foreground font-bold shadow-sm"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
@@ -190,41 +190,41 @@ export default function FamiliesPage() {
                 {displayedGuardians.length > 0 ? displayedGuardians.map((g) => (
                     <div key={g.id} className="relative group h-full">
                         <Link href={`/dashboard/families/${g.id}`} className="block h-full">
-                            <div className="bg-[#111C2E] p-6 md:p-8 rounded-[32px] md:rounded-[40px] border border-white/5 hover:border-[#B8F34A]/30 transition-all shadow-xl h-full flex flex-col">
+                            <div className="bg-card p-6 md:p-8 rounded-[32px] md:rounded-[40px] border border-border hover:border-primary/30 transition-all shadow-xl h-full flex flex-col">
                                 <div className="flex items-center gap-4 md:gap-6 mb-6 md:mb-8">
-                                    <Avatar className="h-12 w-12 md:h-16 md:w-16 border-2 border-white/5">
+                                    <Avatar className="h-12 w-12 md:h-16 md:w-16 border-2 border-border/50">
                                         <AvatarFallback className="bg-primary/10 text-primary font-black md:text-xl italic">
                                             {g.lastName?.charAt(0)}
                                         </AvatarFallback>
                                     </Avatar>
                                     <div className="min-w-0">
-                                        <h3 className="text-lg md:text-xl font-black uppercase tracking-tighter italic text-white leading-none mb-1 truncate group-hover:text-primary transition-colors">
+                                        <h3 className="text-lg md:text-xl font-black uppercase tracking-tighter italic text-foreground leading-none mb-1 truncate group-hover:text-primary transition-colors">
                                             {g.firstName} {g.lastName}
                                         </h3>
-                                        <Badge className="bg-white/5 text-slate-400 border-none text-[7px] md:text-[8px] font-black uppercase h-5">TUTEUR</Badge>
+                                        <Badge className="bg-secondary text-muted-foreground border-none text-[7px] md:text-[8px] font-black uppercase h-5">TUTEUR</Badge>
                                     </div>
                                 </div>
 
                                 <div className="space-y-3 md:space-y-4 flex-1">
-                                    <div className="flex items-center gap-3 text-slate-400">
+                                    <div className="flex items-center gap-3 text-muted-foreground">
                                         <Users className="h-4 w-4 text-primary shrink-0" />
                                         <span className="text-[10px] md:text-xs font-bold uppercase tracking-widest">
                                             {playersCountMap[g.id] || 0} Enfant(s)
                                         </span>
                                     </div>
-                                    <div className="flex items-center gap-3 text-slate-400">
+                                    <div className="flex items-center gap-3 text-muted-foreground">
                                         <Phone className="h-4 w-4 shrink-0" />
                                         <span className="text-[10px] md:text-xs font-mono font-bold truncate">{g.phone}</span>
                                     </div>
-                                    <div className="flex items-center gap-3 text-slate-400">
+                                    <div className="flex items-center gap-3 text-muted-foreground">
                                         <Fingerprint className="h-4 w-4 shrink-0" />
                                         <span className="text-[8px] md:text-[10px] font-black uppercase tracking-widest truncate">CIN : {g.cin}</span>
                                     </div>
                                 </div>
 
-                                <div className="mt-6 md:mt-8 pt-4 md:pt-6 border-t border-white/5 flex items-center justify-between">
-                                    <span className="text-[8px] md:text-[9px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] text-slate-500">DOSSIER COMPLET</span>
-                                    <div className="h-8 md:h-10 w-8 md:w-10 rounded-xl md:rounded-2xl bg-white/5 flex items-center justify-center text-slate-500 group-hover:bg-primary group-hover:text-[#0B1220] transition-all">
+                                <div className="mt-6 md:mt-8 pt-4 md:pt-6 border-t border-border flex items-center justify-between">
+                                    <span className="text-[8px] md:text-[9px] font-black uppercase tracking-[0.2em] md:tracking-[0.3em] text-muted-foreground">DOSSIER COMPLET</span>
+                                    <div className="h-8 md:h-10 w-8 md:w-10 rounded-xl md:rounded-2xl bg-secondary flex items-center justify-center text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-all">
                                         <ChevronRight className="h-4 md:h-5 w-4 md:w-5" />
                                     </div>
                                 </div>
@@ -244,21 +244,21 @@ export default function FamiliesPage() {
                 )) : (
                     <div className="col-span-full py-24 text-center opacity-20">
                         <Home className="h-16 w-16 mx-auto mb-4" />
-                        <p className="text-sm font-black uppercase tracking-widest">Aucune famille trouvée</p>
+                        <p className="text-sm font-black uppercase tracking-widest text-foreground">Aucune famille trouvée</p>
                     </div>
                 )}
             </div>
 
             <AlertDialog open={!!guardianToDelete} onOpenChange={(o) => !o && setGuardianToDelete(null)}>
-                <AlertDialogContent className="rounded-3xl border-none shadow-2xl p-8 md:p-10 bg-[#111C2E]">
+                <AlertDialogContent className="rounded-3xl border-none shadow-2xl p-8 md:p-10 bg-card">
                     <AlertDialogHeader>
                         <AlertDialogTitle className="text-2xl md:text-3xl font-black uppercase tracking-tighter italic text-red-600 leading-none">Supprimer ?</AlertDialogTitle>
-                        <AlertDialogDescription className="text-slate-400 font-bold text-sm md:text-base mt-4">
-                            Supprimer le tuteur <span className="text-white font-black">{guardianToDelete?.firstName} {guardianToDelete?.lastName}</span> ? 
+                        <AlertDialogDescription className="text-muted-foreground font-bold text-sm md:text-base mt-4">
+                            Supprimer le tuteur <span className="text-foreground font-black">{guardianToDelete?.firstName} {guardianToDelete?.lastName}</span> ? 
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="mt-8 md:mt-10 gap-3">
-                        <AlertDialogCancel className="h-12 md:h-14 rounded-xl md:rounded-2xl px-6 md:px-8 font-black uppercase text-[10px] bg-white/5 text-white border-none">Annuler</AlertDialogCancel>
+                        <AlertDialogCancel className="h-12 md:h-14 rounded-xl md:rounded-2xl px-6 md:px-8 font-black uppercase text-[10px] bg-secondary text-foreground border-none">Annuler</AlertDialogCancel>
                         <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white h-12 md:h-14 rounded-xl md:rounded-2xl px-8 md:px-10 font-black uppercase text-[10px] border-none">Confirmer</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

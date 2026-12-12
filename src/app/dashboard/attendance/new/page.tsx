@@ -8,7 +8,7 @@ import {
     Users, 
     Loader2, 
     Save, 
-    ShieldCheck,
+    ShieldCheck, 
     AlertTriangle,
     Flag,
     Search
@@ -18,7 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { db, auth } from "@/lib/firebase";
-import { collection, query, where, getDocs, doc, getDoc, writeBatch, Timestamp, serverTimestamp } from "firebase/firestore";
+import { collection, query, where, getDocs, doc, writeBatch, Timestamp, serverTimestamp } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useRouter } from "next/navigation";
 import { format, startOfDay, endOfDay } from "date-fns";
@@ -193,12 +193,12 @@ export default function NewAttendancePage() {
         <div className="space-y-10 animate-in fade-in duration-500 pb-20">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-6">
-                    <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-2xl bg-white/5 border border-white/5 h-12 w-12 hover:bg-white/10 text-white">
+                    <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-2xl bg-secondary border border-border h-12 w-12 hover:bg-muted text-foreground">
                         <ArrowLeft className="h-6 w-6" />
                     </Button>
                     <div>
-                        <h1 className="text-4xl font-black uppercase tracking-tighter italic text-white leading-none">Nouvel Appel</h1>
-                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 mt-2">Registre d'assiduité technique protégé</p>
+                        <h1 className="text-4xl font-black uppercase tracking-tighter italic text-foreground leading-none">Nouvel Appel</h1>
+                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground mt-2">Registre d'assiduité technique protégé</p>
                     </div>
                 </div>
             </div>
@@ -206,52 +206,52 @@ export default function NewAttendancePage() {
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">
                 {/* Configuration Panel */}
                 <div className="lg:col-span-1 space-y-6">
-                    <div className="bg-[#111C2E] p-8 rounded-[40px] border border-white/5 space-y-8 shadow-2xl">
+                    <div className="bg-card p-8 rounded-[40px] border border-border space-y-8 shadow-xl">
                         <h3 className="text-sm font-black text-primary uppercase tracking-[0.2em] italic flex items-center gap-3">
                             <CheckSquare className="h-5 w-5" /> Séance
                         </h3>
                         
                         <div className="space-y-6">
                             <div className="space-y-2">
-                                <label className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Catégorie</label>
+                                <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Catégorie</label>
                                 <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                                    <SelectTrigger className="h-12 bg-[#0B1220] border-white/5 text-white rounded-xl font-bold">
+                                    <SelectTrigger className="h-12 bg-background border-border text-foreground rounded-xl font-bold">
                                         <SelectValue placeholder="Sélectionner..." />
                                     </SelectTrigger>
-                                    <SelectContent className="bg-[#111C2E] border-white/10 text-white">
+                                    <SelectContent>
                                         {PLAYER_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Type d'activité</label>
+                                <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Type d'activité</label>
                                 <Select value={selectedType} onValueChange={setSelectedType}>
-                                    <SelectTrigger className="h-12 bg-[#0B1220] border-white/5 text-white rounded-xl font-bold">
+                                    <SelectTrigger className="h-12 bg-background border-border text-foreground rounded-xl font-bold">
                                         <SelectValue />
                                     </SelectTrigger>
-                                    <SelectContent className="bg-[#111C2E] border-white/10 text-white">
+                                    <SelectContent>
                                         {ATTENDANCE_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Date de la séance</label>
+                                <label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Date de la séance</label>
                                 <Input 
                                     type="date" 
                                     value={selectedDate}
                                     onChange={(e) => setSelectedDate(e.target.value)}
-                                    className="h-12 bg-[#0B1220] border-white/5 text-white rounded-xl font-bold"
+                                    className="h-12 bg-background border-border text-foreground rounded-xl font-bold"
                                 />
                             </div>
                         </div>
                     </div>
 
                     {selectedCategory && players.length > 0 && (
-                        <div className="bg-[#111C2E] p-8 rounded-[40px] border border-white/5 space-y-4 shadow-xl">
-                            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Résumé d'appel</p>
-                            <div className="flex justify-between items-center text-white">
+                        <div className="bg-card p-8 rounded-[40px] border border-border space-y-4 shadow-xl">
+                            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Résumé d'appel</p>
+                            <div className="flex justify-between items-center text-foreground">
                                 <span className="text-xs font-bold">Effectif convoqué</span>
                                 <span className="text-xl font-black italic">{players.length}</span>
                             </div>
@@ -266,51 +266,51 @@ export default function NewAttendancePage() {
                 {/* Main List */}
                 <div className="lg:col-span-3">
                     {!selectedCategory ? (
-                        <div className="h-full min-h-[400px] flex flex-col items-center justify-center bg-[#111C2E] rounded-[48px] border-4 border-dashed border-white/5 opacity-40">
-                            <Users className="h-20 w-20 text-slate-700 mb-6" />
-                            <p className="text-xl font-black uppercase italic tracking-tighter text-slate-500">Veuillez sélectionner une catégorie</p>
+                        <div className="h-full min-h-[400px] flex flex-col items-center justify-center bg-card rounded-[48px] border-4 border-dashed border-border opacity-40">
+                            <Users className="h-20 w-20 text-muted-foreground mb-6" />
+                            <p className="text-xl font-black uppercase italic tracking-tighter text-muted-foreground">Veuillez sélectionner une catégorie</p>
                         </div>
                     ) : loadingPlayers ? (
                         <div className="h-full min-h-[400px] flex flex-col items-center justify-center">
                             <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
-                            <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">Chargement de l'effectif...</p>
+                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Chargement de l'effectif...</p>
                         </div>
                     ) : players.length === 0 ? (
-                        <div className="h-full min-h-[400px] flex flex-col items-center justify-center bg-[#111C2E] rounded-[48px] border-4 border-dashed border-red-500/10">
+                        <div className="h-full min-h-[400px] flex flex-col items-center justify-center bg-card rounded-[48px] border-4 border-dashed border-red-500/10">
                             <AlertTriangle className="h-16 w-16 text-red-500/40 mb-6" />
-                            <p className="text-xl font-black uppercase italic tracking-tighter text-slate-500">Aucun joueur actif dans cette catégorie</p>
+                            <p className="text-xl font-black uppercase italic tracking-tighter text-muted-foreground">Aucun joueur actif dans cette catégorie</p>
                         </div>
                     ) : (
                         <div className="space-y-6">
-                            <div className="bg-[#111C2E] p-4 rounded-[32px] border border-white/5 mb-6">
+                            <div className="bg-card p-4 rounded-[32px] border border-border mb-6">
                                 <div className="relative">
-                                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
+                                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                                     <Input 
                                         placeholder="Filtrer l'effectif par nom..."
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
-                                        className="pl-12 h-14 bg-[#0B1220] border-none rounded-2xl text-white font-bold"
+                                        className="pl-12 h-14 bg-background border-border rounded-2xl text-foreground font-bold"
                                     />
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 gap-3">
                                 {filteredPlayers.map((player) => (
-                                    <div key={player.id} className="bg-[#111C2E] p-4 sm:p-6 rounded-[24px] border border-white/5 flex flex-col sm:flex-row items-center justify-between transition-all hover:bg-white/[0.02] gap-6">
+                                    <div key={player.id} className="bg-card p-4 sm:p-6 rounded-[24px] border border-border flex flex-col sm:flex-row items-center justify-between transition-all hover:bg-muted/30 gap-6">
                                         <div className="flex items-center gap-6 w-full sm:w-auto">
-                                            <Avatar className="h-14 w-14 border-4 border-[#17263A] ring-2 ring-white/5 shadow-xl">
+                                            <Avatar className="h-14 w-14 border-4 border-background ring-2 ring-border shadow-xl">
                                                 <AvatarImage src={player.photoUrl} className="object-cover" />
                                                 <AvatarFallback className="bg-primary/10 text-primary font-black text-xl italic">{player.name.charAt(0)}</AvatarFallback>
                                             </Avatar>
                                             <div className="min-w-0">
-                                                <h4 className="text-base font-black text-white uppercase italic tracking-tighter truncate">{player.firstName} {player.name}</h4>
-                                                <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mt-1 flex items-center gap-2">
+                                                <h4 className="text-base font-black text-foreground uppercase italic tracking-tighter truncate">{player.firstName} {player.name}</h4>
+                                                <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mt-1 flex items-center gap-2">
                                                     <Flag className="h-2 w-2 text-primary" /> LICENCE : {player.licenseNumber || '---'}
                                                 </p>
                                             </div>
                                         </div>
                                         
-                                        <div className="flex bg-[#0B1220] p-1.5 rounded-2xl border border-white/5 w-full sm:w-auto justify-center gap-1.5">
+                                        <div className="flex bg-background p-1.5 rounded-2xl border border-border w-full sm:w-auto justify-center gap-1.5">
                                             {STATUSES.map((s) => (
                                                 <button
                                                     key={s.code}
@@ -319,7 +319,7 @@ export default function NewAttendancePage() {
                                                         "flex-1 sm:flex-none h-11 min-w-[50px] px-3 rounded-xl flex flex-col items-center justify-center transition-all duration-300 border-2",
                                                         attendance[player.id] === s.code 
                                                             ? s.activeColor
-                                                            : "bg-transparent border-transparent text-slate-600 hover:text-slate-400"
+                                                            : "bg-transparent border-transparent text-muted-foreground hover:text-foreground"
                                                     )}
                                                     title={s.label}
                                                 >
@@ -336,7 +336,7 @@ export default function NewAttendancePage() {
                                 <Button 
                                     onClick={handleSave}
                                     disabled={saving}
-                                    className="w-full h-20 bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-[32px] font-black uppercase text-xl italic tracking-tighter shadow-2xl transition-all flex items-center justify-center gap-4"
+                                    className="w-full h-20 bg-primary hover:bg-[#A7E635] text-primary-foreground rounded-[32px] font-black uppercase text-xl italic tracking-tighter shadow-2xl transition-all flex items-center justify-center gap-4"
                                 >
                                     {saving ? <Loader2 className="h-8 w-8 animate-spin" /> : <><ShieldCheck className="h-8 w-8" /> CLÔTURER L'APPEL</>}
                                 </Button>
