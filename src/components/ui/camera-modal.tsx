@@ -8,8 +8,7 @@ import {
     Loader2, 
     ShieldAlert, 
     SwitchCamera,
-    ShieldCheck,
-    Shield
+    ShieldCheck
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -23,7 +22,7 @@ interface CameraModalProps {
 }
 
 export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo" }: CameraModalProps) {
-    // Changement : On commence par 'environment' (caméra arrière) par défaut
+    // Par défaut, on demande la caméra arrière pour photographier les joueurs
     const [facingMode, setFacingMode] = useState<'user' | 'environment'>('environment');
     const [capturedImage, setCapturedImage] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
@@ -49,15 +48,21 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
     const startCamera = useCallback(async () => {
         setIsLoading(true);
         setError(null);
+        
+        // 1. Arrêt complet du flux précédent (Crucial pour iOS)
         stopStream();
+        
+        // Petite pause pour laisser le matériel se libérer
+        await new Promise(resolve => setTimeout(resolve, 200));
 
-        // Séquence de tentatives de contraintes adaptées au mobile
+        // 2. Définition des stratégies de contraintes
+        // Stratégie 1 : Forcer le mode exact (le plus fiable pour éviter le selfie par défaut)
+        // Stratégie 2 : Mode ideal (plus souple)
+        // Stratégie 3 : Mode basique
         const constraintsList = [
-            // Tentative 1 : Qualité optimale avec le mode demandé
+            { video: { facingMode: { exact: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
             { video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
-            // Tentative 2 : Mode simple
             { video: { facingMode: facingMode }, audio: false },
-            // Tentative 3 : Basique
             { video: true, audio: false }
         ];
 
@@ -69,33 +74,63 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
                     videoRef.current.srcObject = newStream;
                     streamRef.current = newStream;
                     
-                    // Attente forcée pour l'initialisation matérielle (crucial sur iOS)
-                    await new Promise(resolve => setTimeout(resolve, 300));
-                    await videoRef.current.play();
+                    // Attente de la stabilisation du flux
+                    await new Promise(resolve => {
+                        if (videoRef.current) {
+                            videoRef.current.onloadedmetadata = () => resolve(true);
+                        } else resolve(true);
+                    });
                     
+                    await videoRef.current.play();
                     setIsLoading(false);
-                    return; // Succès
+                    return; // Succès !
                 }
             } catch (err) {
                 lastErr = err;
-                console.warn("Échec contrainte caméra, tentative suivante...", err);
+                console.warn("Échec contrainte caméra, tentative de secours...", err);
             }
         }
 
-        console.error("Camera access failed:", lastErr);
-        let msg = "Impossible d'accéder à la caméra.";
+        // Si tout échoue, on tente de trouver manuellement une caméra via enumerateDevices
+        try {
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const videoDevices = devices.filter(d => d.kind === 'videoinput');
+            
+            // On cherche une caméra dont le label suggère le mode demandé (back/front)
+            const targetDevice = videoDevices.find(d => 
+                facingMode === 'environment' 
+                    ? d.label.toLowerCase().includes('back') || d.label.toLowerCase().includes('rear')
+                    : d.label.toLowerCase().includes('front') || d.label.toLowerCase().includes('selfie')
+            ) || videoDevices[0];
+
+            if (targetDevice) {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { deviceId: { exact: targetDevice.deviceId } },
+                    audio: false 
+                });
+                if (videoRef.current) {
+                    videoRef.current.srcObject = stream;
+                    streamRef.current = stream;
+                    await videoRef.current.play();
+                    setIsLoading(false);
+                    return;
+                }
+            }
+        } catch (e) {
+            console.error("Échec total d'accès caméra:", e);
+        }
+
+        let msg = "Impossible d'accéder à la caméra arrière.";
         if (lastErr instanceof DOMException) {
-            if (lastErr.name === 'NotAllowedError') msg = "Permission refusée. Veuillez autoriser la caméra dans vos réglages.";
-            else if (lastErr.name === 'NotFoundError') msg = "Aucune caméra détectée sur cet appareil.";
+            if (lastErr.name === 'NotAllowedError') msg = "Permission refusée. Veuillez autoriser l'accès à la caméra.";
+            else if (lastErr.name === 'NotFoundError') msg = "Aucune caméra arrière détectée.";
         }
         setError(msg);
         setIsLoading(false);
     }, [facingMode, stopStream]);
 
-    // Détection initiale et gestion du cycle de vie
     useEffect(() => {
         if (isOpen) {
-            // Détecter si l'appareil a plusieurs caméras pour afficher le bouton switch
             navigator.mediaDevices.enumerateDevices()
                 .then(devices => {
                     const videoDevices = devices.filter(d => d.kind === 'videoinput');
@@ -112,7 +147,7 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
     }, [isOpen, startCamera, stopStream]);
 
     const handleSwitchCamera = () => {
-        // Inversion du mode
+        // Inversion de l'état
         setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
     };
 
@@ -125,11 +160,10 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
         
         if (!context) return;
 
-        // On utilise la résolution réelle du flux vidéo
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
 
-        // Effet miroir uniquement pour le selfie (user)
+        // Effet miroir uniquement pour le selfie
         if (facingMode === 'user') {
             context.translate(canvas.width, 0);
             context.scale(-1, 1);
@@ -156,8 +190,8 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="max-w-2xl p-0 overflow-hidden bg-[#090E1A] border-none rounded-[40px] shadow-2xl">
-                <DialogHeader className="p-6 md:p-8 pb-0 flex flex-row items-center justify-between text-white border-b border-white/5">
+            <DialogContent className="max-w-2xl p-0 overflow-hidden bg-[#090E1A] border-none rounded-[40px] shadow-2xl" hideCloseButton>
+                <DialogHeader className="p-6 md:p-8 pb-0 flex flex-row items-center justify-between text-white">
                     <DialogTitle className="text-xl md:text-2xl font-black uppercase italic tracking-tighter text-white">
                         {title}
                     </DialogTitle>
@@ -183,7 +217,7 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
                             {isLoading && (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 z-20">
                                     <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
-                                    <p className="text-[10px] font-black uppercase tracking-widest text-white">Initialisation Caméra...</p>
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-white">Activation du capteur...</p>
                                 </div>
                             )}
 
@@ -193,8 +227,8 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
                                     <h3 className="text-xl font-black text-white uppercase italic mb-2">Erreur Caméra</h3>
                                     <p className="text-slate-400 text-sm font-bold mb-8">{error}</p>
                                     <div className="flex flex-col gap-3 w-full">
-                                        <Button onClick={startCamera} className="bg-primary text-black font-black uppercase h-12 px-8 rounded-xl w-full">
-                                            Réessayer la connexion
+                                        <Button onClick={startCamera} className="bg-primary text-black font-black uppercase h-12 px-8 rounded-xl w-full shadow-lg">
+                                            Réessayer
                                         </Button>
                                         <Button onClick={onClose} variant="ghost" className="text-white uppercase font-bold text-[10px]">
                                             Fermer
@@ -241,7 +275,7 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
 
                     {capturedImage && (
                         <div className="w-full h-full relative flex flex-col items-center justify-center bg-[#090E1A]">
-                            <img src={capturedImage} className="w-full h-full object-contain" alt="Aperçu de la capture" />
+                            <img src={capturedImage} className="w-full h-full object-contain" alt="Aperçu" />
                             
                             <div className="absolute bottom-8 inset-x-0 flex items-center justify-center gap-4 z-50 px-6">
                                 <Button 
@@ -261,11 +295,9 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
                     )}
                 </div>
 
-                <canvas ref={canvasRef} className="hidden" />
-                
                 <div className="p-6 bg-[#111C2F] text-center">
                     <p className="text-[8px] font-black uppercase tracking-[0.3em] text-slate-500 flex items-center justify-center gap-2">
-                        <ShieldCheck className="h-3 w-3 text-primary" /> Système Élite Team Assistant Pro
+                        <ShieldCheck className="h-3 w-3 text-primary" /> Dossier Individuel Sécurisé Team Assistant
                     </p>
                 </div>
             </DialogContent>
