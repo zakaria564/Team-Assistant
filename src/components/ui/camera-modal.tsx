@@ -48,35 +48,26 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
         stopStream();
         
         // Attente pour libérer le matériel
-        await new Promise(resolve => setTimeout(resolve, 500));
+        await new Promise(resolve => setTimeout(resolve, 300));
 
         try {
-            // Tentative 1 : Contrainte exacte pour la caméra arrière
+            // Utilisation d'une contrainte plus souple pour maximiser la compatibilité
             const constraints = {
                 video: {
-                    facingMode: facingMode === 'environment' ? { exact: 'environment' } : 'user',
+                    facingMode: facingMode,
                     width: { ideal: 1280 },
-                    height: { ideal: 720 }
+                    height: { ideal: 960 }
                 },
                 audio: false
             };
 
-            let stream;
-            try {
-                stream = await navigator.mediaDevices.getUserMedia(constraints);
-            } catch (err) {
-                console.warn("Exact facingMode failed, falling back to ideal...", err);
-                // Tentative 2 : Contrainte idéale (plus permissive)
-                stream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: facingMode },
-                    audio: false
-                });
-            }
+            const stream = await navigator.mediaDevices.getUserMedia(constraints);
 
             if (videoRef.current) {
                 videoRef.current.srcObject = stream;
                 streamRef.current = stream;
                 
+                // Forcer le play pour éviter les écrans noirs sur certains navigateurs
                 try {
                     await videoRef.current.play();
                 } catch (playErr) {
@@ -84,10 +75,20 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
                 }
                 setIsLoading(false);
             }
-        } catch (err) {
+        } catch (err: any) {
             console.error("Camera access error:", err);
-            setError("Impossible d'activer la caméra arrière. Vérifiez les autorisations de votre navigateur.");
-            setIsLoading(false);
+            // Tentative de secours ultime sans contraintes
+            try {
+                const fallbackStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                if (videoRef.current) {
+                    videoRef.current.srcObject = fallbackStream;
+                    streamRef.current = fallbackStream;
+                    setIsLoading(false);
+                }
+            } catch (fallbackErr) {
+                setError("Accès caméra impossible. Vérifiez vos autorisations.");
+                setIsLoading(false);
+            }
         }
     }, [facingMode, stopStream]);
 
@@ -120,6 +121,7 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
         
         if (!context || video.readyState < 2) return;
 
+        // On capture à la résolution native pour la qualité
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
 
@@ -153,9 +155,9 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="max-w-2xl p-0 overflow-hidden bg-[#090E1A] border-none rounded-[40px] shadow-2xl" hideCloseButton>
+            <DialogContent className="max-w-md p-0 overflow-hidden bg-[#090E1A] border-none rounded-[40px] shadow-2xl" hideCloseButton>
                 <DialogHeader className="p-6 md:p-8 pb-0 flex flex-row items-center justify-between text-white">
-                    <DialogTitle className="text-xl md:text-2xl font-black uppercase italic tracking-tighter text-white">
+                    <DialogTitle className="text-xl font-black uppercase italic tracking-tighter text-white">
                         {title}
                     </DialogTitle>
                     <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full hover:bg-white/10 text-white">
@@ -163,7 +165,7 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
                     </Button>
                 </DialogHeader>
 
-                <div className="relative aspect-[3/4] md:aspect-video bg-black flex items-center justify-center overflow-hidden">
+                <div className="relative aspect-[4/5] bg-black flex items-center justify-center overflow-hidden">
                     {!capturedImage && (
                         <>
                             <video 
@@ -179,8 +181,8 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
                             
                             {isLoading && (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 z-20">
-                                    <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
-                                    <p className="text-[10px] font-black uppercase tracking-widest text-white">Initialisation du capteur...</p>
+                                    <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-white">Initialisation...</p>
                                 </div>
                             )}
 
@@ -192,9 +194,6 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
                                         <Button onClick={startCamera} className="bg-primary text-black font-black uppercase h-11 px-8 rounded-xl shadow-lg">
                                             Réessayer
                                         </Button>
-                                        <Button variant="outline" onClick={handleSwitchCamera} className="border-white text-white font-black uppercase h-11 px-8 rounded-xl">
-                                            Changer Caméra
-                                        </Button>
                                     </div>
                                 </div>
                             )}
@@ -204,10 +203,11 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
                                     <Button 
                                         variant="ghost" 
                                         size="icon" 
-                                        onClick={onClose}
+                                        onClick={handleSwitchCamera}
                                         className="h-12 w-12 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/20"
+                                        title="Changer Caméra"
                                     >
-                                        <X className="h-6 w-6" />
+                                        <SwitchCamera className="h-6 w-6" />
                                     </Button>
                                     
                                     <button 
@@ -219,17 +219,14 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
                                         </div>
                                     </button>
 
-                                    {hasMultipleCameras && (
-                                        <Button 
-                                            variant="ghost" 
-                                            size="icon" 
-                                            onClick={handleSwitchCamera}
-                                            className="h-12 w-12 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/20"
-                                            title="Basculer Caméra"
-                                        >
-                                            <SwitchCamera className="h-6 w-6" />
-                                        </Button>
-                                    )}
+                                    <Button 
+                                        variant="ghost" 
+                                        size="icon" 
+                                        onClick={onClose}
+                                        className="h-12 w-12 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/20"
+                                    >
+                                        <X className="h-6 w-6" />
+                                    </Button>
                                 </div>
                             )}
                         </>
@@ -237,7 +234,7 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
 
                     {capturedImage && (
                         <div className="w-full h-full relative flex flex-col items-center justify-center bg-[#090E1A]">
-                            <img src={capturedImage} className="w-full h-full object-contain" alt="Aperçu" />
+                            <img src={capturedImage} className="w-full h-full object-cover" alt="Aperçu" />
                             
                             <div className="absolute bottom-8 inset-x-0 flex items-center justify-center gap-4 z-50 px-6">
                                 <Button 
@@ -261,7 +258,7 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
 
                 <div className="p-6 bg-[#111C2F] text-center border-t border-white/5">
                     <p className="text-[8px] font-black uppercase tracking-[0.3em] text-slate-500 flex items-center justify-center gap-2">
-                        <ShieldCheck className="h-3 w-3 text-primary" /> Dossier Technique Élite Team Assistant
+                        <ShieldCheck className="h-3 w-3 text-primary" /> Système Élite Team Assistant Pro
                     </p>
                 </div>
             </DialogContent>
