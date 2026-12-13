@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, use } from "react";
@@ -53,9 +52,8 @@ export default function SalaryReceiptPage(props: PageProps) {
     const element = document.getElementById("printable-receipt");
     if (element) {
         try {
-            // Force temporary min-height for capture to include footer at the bottom
-            const originalMinHeight = element.style.minHeight;
-            element.style.minHeight = '842px';
+            const originalHeight = element.style.height;
+            element.style.height = '842px';
             
             const canvas = await html2canvas(element, { 
                 scale: 3, 
@@ -64,10 +62,10 @@ export default function SalaryReceiptPage(props: PageProps) {
                 backgroundColor: "#ffffff", 
                 logging: false,
                 windowWidth: 595,
+                windowHeight: 842
             });
 
-            // Restore original style
-            element.style.minHeight = originalMinHeight;
+            element.style.height = originalHeight;
 
             const pdf = new jspdf('p', 'pt', 'a4');
             const imgData = canvas.toDataURL('image/png', 1.0);
@@ -75,6 +73,8 @@ export default function SalaryReceiptPage(props: PageProps) {
             const imgHeight = (canvas.height * imgWidth) / canvas.width;
             pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
             pdf.save(`fiche_paie_${salary?.coachName.replace(/ /g, "_")}.pdf`);
+            
+            toast({ title: "Fiche de paie générée" });
         } catch (err) { 
             console.error(err); 
             toast({ variant: "destructive", title: "Erreur PDF" }); 
@@ -146,7 +146,7 @@ export default function SalaryReceiptPage(props: PageProps) {
                         </div>
                         
                         <div className="rounded-xl border-2 border-slate-300 overflow-hidden shadow-md bg-white">
-                            <table className="w-full text-left border-collapse">
+                            <table className="w-full text-left border-collapse bg-white">
                                 <thead className="bg-slate-200">
                                     <tr className="border-b-2 border-slate-300">
                                         <th className="px-4 font-black text-slate-950 uppercase tracking-widest text-[10px] h-10">Désignation</th>
@@ -155,9 +155,9 @@ export default function SalaryReceiptPage(props: PageProps) {
                                         <th className="text-right px-4 font-black text-slate-950 uppercase tracking-widest text-[10px] h-10">Montant</th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody className="bg-white">
                                     {salary.transactions?.map((t: any, i: number) => (
-                                        <tr key={i} className="border-b border-slate-200 last:border-0 h-12 bg-white">
+                                        <tr key={i} className="border-b border-slate-200 last:border-0 h-12 bg-white text-slate-950">
                                             <td className="px-4 py-2 font-black text-slate-950 text-[12px]">Versement Salaire N°{i+1}</td>
                                             <td className="py-2 text-slate-950 font-bold text-[11px]">{t.date?.seconds ? format(new Date(t.date.seconds * 1000), "dd/MM/yyyy") : 'N/A'}</td>
                                             <td className="py-2 text-slate-950 font-black italic text-[11px]">{t.method}</td>
