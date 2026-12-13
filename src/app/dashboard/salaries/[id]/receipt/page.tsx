@@ -53,7 +53,8 @@ export default function SalaryReceiptPage(props: PageProps) {
     const element = document.getElementById("printable-receipt");
     if (element) {
         try {
-            // Force temporary min-height for capture
+            // Force temporary min-height for capture to include footer at the bottom
+            const originalMinHeight = element.style.minHeight;
             element.style.minHeight = '842px';
             
             const canvas = await html2canvas(element, { 
@@ -66,7 +67,7 @@ export default function SalaryReceiptPage(props: PageProps) {
             });
 
             // Restore original style
-            element.style.minHeight = '';
+            element.style.minHeight = originalMinHeight;
 
             const pdf = new jspdf('p', 'pt', 'a4');
             const imgData = canvas.toDataURL('image/png', 1.0);
