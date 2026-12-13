@@ -23,7 +23,8 @@ interface CameraModalProps {
 }
 
 export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo" }: CameraModalProps) {
-    const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
+    // Changement : On commence par 'environment' (caméra arrière) par défaut
+    const [facingMode, setFacingMode] = useState<'user' | 'environment'>('environment');
     const [capturedImage, setCapturedImage] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -50,11 +51,13 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
         setError(null);
         stopStream();
 
-        // Séquence de tentatives de contraintes de la plus exigeante à la plus basique
+        // Séquence de tentatives de contraintes adaptées au mobile
         const constraintsList = [
-            { video: { facingMode: { ideal: facingMode }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+            // Tentative 1 : Qualité optimale avec le mode demandé
             { video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+            // Tentative 2 : Mode simple
             { video: { facingMode: facingMode }, audio: false },
+            // Tentative 3 : Basique
             { video: true, audio: false }
         ];
 
@@ -67,7 +70,7 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
                     streamRef.current = newStream;
                     
                     // Attente forcée pour l'initialisation matérielle (crucial sur iOS)
-                    await new Promise(resolve => setTimeout(resolve, 200));
+                    await new Promise(resolve => setTimeout(resolve, 300));
                     await videoRef.current.play();
                     
                     setIsLoading(false);
@@ -83,7 +86,7 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
         let msg = "Impossible d'accéder à la caméra.";
         if (lastErr instanceof DOMException) {
             if (lastErr.name === 'NotAllowedError') msg = "Permission refusée. Veuillez autoriser la caméra dans vos réglages.";
-            else if (lastErr.name === 'NotFoundError') msg = "Aucune caméra détectée.";
+            else if (lastErr.name === 'NotFoundError') msg = "Aucune caméra détectée sur cet appareil.";
         }
         setError(msg);
         setIsLoading(false);
@@ -92,13 +95,13 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
     // Détection initiale et gestion du cycle de vie
     useEffect(() => {
         if (isOpen) {
-            // Détecter si l'appareil a plusieurs caméras
+            // Détecter si l'appareil a plusieurs caméras pour afficher le bouton switch
             navigator.mediaDevices.enumerateDevices()
                 .then(devices => {
                     const videoDevices = devices.filter(d => d.kind === 'videoinput');
                     setHasMultipleCameras(videoDevices.length > 1);
                 })
-                .catch(() => setHasMultipleCameras(true)); // Par défaut on propose le bouton sur mobile
+                .catch(() => setHasMultipleCameras(true));
                 
             startCamera();
         } else {
@@ -109,8 +112,8 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
     }, [isOpen, startCamera, stopStream]);
 
     const handleSwitchCamera = () => {
+        // Inversion du mode
         setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
-        // Le changement de facingMode déclenchera startCamera via les dépendances du useCallback
     };
 
     const takePhoto = () => {
@@ -122,11 +125,11 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
         
         if (!context) return;
 
-        // Capture à la résolution native du flux
+        // On utilise la résolution réelle du flux vidéo
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
 
-        // Effet miroir uniquement pour le selfie
+        // Effet miroir uniquement pour le selfie (user)
         if (facingMode === 'user') {
             context.translate(canvas.width, 0);
             context.scale(-1, 1);
@@ -134,7 +137,7 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
 
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
         
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
         setCapturedImage(dataUrl);
         stopStream();
     };
@@ -180,18 +183,23 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
                             {isLoading && (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 z-20">
                                     <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
-                                    <p className="text-[10px] font-black uppercase tracking-widest text-white">Chargement du flux...</p>
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-white">Initialisation Caméra...</p>
                                 </div>
                             )}
 
                             {error && (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-30 p-10 text-center">
                                     <ShieldAlert className="h-16 w-16 text-red-500 mb-6" />
-                                    <h3 className="text-xl font-black text-white uppercase italic mb-2">Accès Caméra Échoué</h3>
+                                    <h3 className="text-xl font-black text-white uppercase italic mb-2">Erreur Caméra</h3>
                                     <p className="text-slate-400 text-sm font-bold mb-8">{error}</p>
-                                    <Button onClick={startCamera} className="bg-primary text-black font-black uppercase h-12 px-8 rounded-xl">
-                                        Réessayer la connexion
-                                    </Button>
+                                    <div className="flex flex-col gap-3 w-full">
+                                        <Button onClick={startCamera} className="bg-primary text-black font-black uppercase h-12 px-8 rounded-xl w-full">
+                                            Réessayer la connexion
+                                        </Button>
+                                        <Button onClick={onClose} variant="ghost" className="text-white uppercase font-bold text-[10px]">
+                                            Fermer
+                                        </Button>
+                                    </div>
                                 </div>
                             )}
 
@@ -221,7 +229,7 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
                                             size="icon" 
                                             onClick={handleSwitchCamera}
                                             className="h-12 w-12 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/20 sm:h-14 sm:w-14"
-                                            title={facingMode === 'user' ? "Caméra Arrière" : "Caméra Selfie"}
+                                            title={facingMode === 'user' ? "Passer à la caméra arrière" : "Passer à la caméra selfie"}
                                         >
                                             <SwitchCamera className="h-6 w-6" />
                                         </Button>
@@ -233,7 +241,7 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
 
                     {capturedImage && (
                         <div className="w-full h-full relative flex flex-col items-center justify-center bg-[#090E1A]">
-                            <img src={capturedImage} className="w-full h-full object-contain" alt="Capture" />
+                            <img src={capturedImage} className="w-full h-full object-contain" alt="Aperçu de la capture" />
                             
                             <div className="absolute bottom-8 inset-x-0 flex items-center justify-center gap-4 z-50 px-6">
                                 <Button 
@@ -257,7 +265,7 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
                 
                 <div className="p-6 bg-[#111C2F] text-center">
                     <p className="text-[8px] font-black uppercase tracking-[0.3em] text-slate-500 flex items-center justify-center gap-2">
-                        <ShieldCheck className="h-3 w-3 text-primary" /> Dossier Individuel Sécurisé Team Assistant
+                        <ShieldCheck className="h-3 w-3 text-primary" /> Système Élite Team Assistant Pro
                     </p>
                 </div>
             </DialogContent>
