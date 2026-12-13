@@ -122,6 +122,7 @@ export function AddCoachForm({ coach }: { coach?: any }) {
   const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const isEditMode = !!coach;
 
   const defaultValues = useMemo(() => {
@@ -133,6 +134,32 @@ export function AddCoachForm({ coach }: { coach?: any }) {
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "documents" });
 
   useEffect(() => { if (coach) form.reset(defaultValues); }, [coach, defaultValues, form]);
+
+  const handleFileImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    setLoading(true);
+    try {
+        const reader = new FileReader();
+        reader.onload = async (event) => {
+            const base64Data = event.target?.result as string;
+            if (isEditMode && coach?.id) {
+                const path = `users/${user.uid}/coaches/${coach.id}/profile_${Date.now()}.jpg`;
+                const downloadUrl = await uploadBase64Image(base64Data, path);
+                form.setValue('photoUrl', downloadUrl);
+                toast({ title: "Photo mise à jour" });
+            } else {
+                form.setValue('photoUrl', base64Data);
+                toast({ title: "Photo importée" });
+            }
+            setLoading(false);
+        };
+        reader.readAsDataURL(file);
+    } catch (e) {
+        toast({ variant: "destructive", title: "Erreur d'importation" });
+        setLoading(false);
+    }
+  };
 
   const handleCameraCapture = async (dataUrl: string) => {
     setLoading(true);
@@ -182,9 +209,15 @@ export function AddCoachForm({ coach }: { coach?: any }) {
                             </Button>
                         </div>
                   </div>
-                  <Button type="button" variant="outline" onClick={() => setIsCameraModalOpen(true)} className="w-full h-12 font-black uppercase text-[10px] bg-primary text-black hover:bg-[#A7E635] border-none shadow-xl">
-                      <Camera className="mr-2 h-4 w-4" /> OUVRIR CAMÉRA ÉLITE
-                  </Button>
+                  <div className="grid grid-cols-1 gap-2">
+                    <Button type="button" onClick={() => setIsCameraModalOpen(true)} className="h-12 font-black uppercase text-[10px] bg-primary text-black hover:bg-[#A7E635] border-none shadow-xl">
+                        <Camera className="mr-2 h-4 w-4" /> OUVRIR CAMÉRA ÉLITE
+                    </Button>
+                    <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-12 font-black uppercase text-[10px] bg-secondary border-none">
+                        <Upload className="mr-2 h-4 w-4" /> IMPORTER PHOTO
+                    </Button>
+                    <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileImport} />
+                  </div>
               </div>
 
               <div className="space-y-6">
