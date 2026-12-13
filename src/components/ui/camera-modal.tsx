@@ -22,6 +22,7 @@ interface CameraModalProps {
 }
 
 export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo" }: CameraModalProps) {
+    // On démarre par défaut sur la caméra arrière (environment) pour photographier les joueurs
     const [facingMode, setFacingMode] = useState<'user' | 'environment'>('environment');
     const [capturedImage, setCapturedImage] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
@@ -34,7 +35,10 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
 
     const stopStream = useCallback(() => {
         if (streamRef.current) {
-            streamRef.current.getTracks().forEach(track => track.stop());
+            streamRef.current.getTracks().forEach(track => {
+                track.stop();
+                console.log("Track stopped:", track.label);
+            });
             streamRef.current = null;
         }
         if (videoRef.current) {
@@ -47,58 +51,74 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
         setError(null);
         stopStream();
         
-        // Attente pour libérer le matériel
-        await new Promise(resolve => setTimeout(resolve, 300));
+        // Délai de sécurité pour libérer le matériel (crucial sur iOS)
+        await new Promise(resolve => setTimeout(resolve, 500));
 
         try {
-            // Utilisation d'une contrainte plus souple pour maximiser la compatibilité
-            const constraints = {
+            // 1. Détection des caméras réelles
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const videoDevices = devices.filter(d => d.kind === 'videoinput');
+            setHasMultipleCameras(videoDevices.length > 1);
+
+            // 2. Recherche d'un deviceId spécifique pour la caméra arrière si facingMode est 'environment'
+            let constraints: MediaStreamConstraints = {
+                audio: false,
                 video: {
-                    facingMode: facingMode,
+                    facingMode: { ideal: facingMode },
                     width: { ideal: 1280 },
                     height: { ideal: 960 }
-                },
-                audio: false
+                }
             };
 
-            const stream = await navigator.mediaDevices.getUserMedia(constraints);
+            // Tentative agressive pour forcer l'arrière si facingMode est environment
+            if (facingMode === 'environment') {
+                const backCamera = videoDevices.find(d => 
+                    d.label.toLowerCase().includes('back') || 
+                    d.label.toLowerCase().includes('arrière') ||
+                    d.label.toLowerCase().includes('rear')
+                );
+                
+                if (backCamera) {
+                    console.log("Forçage caméra arrière par ID:", backCamera.label);
+                    constraints.video = {
+                        deviceId: { exact: backCamera.deviceId },
+                        width: { ideal: 1280 },
+                        height: { ideal: 960 }
+                    };
+                }
+            }
+
+            let stream: MediaStream;
+            try {
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+            } catch (firstErr) {
+                console.warn("Échec contraintes idéales, passage en mode souple...", firstErr);
+                // Fallback 1: Retrait des contraintes de résolution
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: facingMode },
+                    audio: false
+                });
+            }
 
             if (videoRef.current) {
                 videoRef.current.srcObject = stream;
                 streamRef.current = stream;
                 
-                // Forcer le play pour éviter les écrans noirs sur certains navigateurs
-                try {
-                    await videoRef.current.play();
-                } catch (playErr) {
-                    console.error("Video play failed:", playErr);
-                }
-                setIsLoading(false);
+                // Attendre que les métadonnées soient chargées pour lancer la lecture
+                videoRef.current.onloadedmetadata = () => {
+                    videoRef.current?.play().catch(e => console.error("Play error:", e));
+                    setIsLoading(false);
+                };
             }
         } catch (err: any) {
-            console.error("Camera access error:", err);
-            // Tentative de secours ultime sans contraintes
-            try {
-                const fallbackStream = await navigator.mediaDevices.getUserMedia({ video: true });
-                if (videoRef.current) {
-                    videoRef.current.srcObject = fallbackStream;
-                    streamRef.current = fallbackStream;
-                    setIsLoading(false);
-                }
-            } catch (fallbackErr) {
-                setError("Accès caméra impossible. Vérifiez vos autorisations.");
-                setIsLoading(false);
-            }
+            console.error("Camera access final error:", err);
+            setError("Accès caméra impossible. Vérifiez les autorisations de votre navigateur.");
+            setIsLoading(false);
         }
     }, [facingMode, stopStream]);
 
     useEffect(() => {
         if (isOpen) {
-            navigator.mediaDevices.enumerateDevices()
-                .then(devices => {
-                    const videoDevices = devices.filter(d => d.kind === 'videoinput');
-                    setHasMultipleCameras(videoDevices.length > 1);
-                });
             startCamera();
         } else {
             stopStream();
@@ -108,7 +128,7 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
     }, [isOpen, startCamera, stopStream]);
 
     const handleSwitchCamera = () => {
-        setIsLoading(true);
+        if (isLoading) return;
         setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
     };
 
@@ -121,23 +141,56 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
         
         if (!context || video.readyState < 2) return;
 
-        // On capture à la résolution native pour la qualité
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
+        // On définit la taille de sortie cible (Format portrait 4/5 pour les licences)
+        const targetWidth = 800;
+        const targetHeight = 1000;
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
 
+        // CALCUL DU CROP (POUR ÉVITER LE CHANGEMENT DE ZOOM)
+        // On doit capturer exactement ce que l'utilisateur voit dans le cadre object-cover
+        const videoRatio = video.videoWidth / video.videoHeight;
+        const targetRatio = targetWidth / targetHeight;
+
+        let sourceWidth, sourceHeight, sourceX, sourceY;
+
+        if (videoRatio > targetRatio) {
+            // Vidéo trop large (paysage) : on coupe les côtés
+            sourceHeight = video.videoHeight;
+            sourceWidth = sourceHeight * targetRatio;
+            sourceX = (video.videoWidth - sourceWidth) / 2;
+            sourceY = 0;
+        } else {
+            // Vidéo trop haute (portrait étroit) : on coupe le haut/bas
+            sourceWidth = video.videoWidth;
+            sourceHeight = sourceWidth / targetRatio;
+            sourceX = 0;
+            sourceY = (video.videoHeight - sourceHeight) / 2;
+        }
+
+        context.save();
+        
+        // Effet miroir uniquement pour la caméra selfie
         if (facingMode === 'user') {
-            context.translate(canvas.width, 0);
+            context.translate(targetWidth, 0);
             context.scale(-1, 1);
         }
 
-        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        // On dessine uniquement la partie centrale recadrée
+        context.drawImage(
+            video, 
+            sourceX, sourceY, sourceWidth, sourceHeight, // Source
+            0, 0, targetWidth, targetHeight             // Destination
+        );
+        
+        context.restore();
         
         try {
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
             setCapturedImage(dataUrl);
             stopStream();
         } catch (e) {
-            console.error("Error capturing canvas:", e);
+            console.error("Error generating dataUrl:", e);
         }
     };
 
@@ -182,7 +235,7 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
                             {isLoading && (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 z-20">
                                     <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
-                                    <p className="text-[10px] font-black uppercase tracking-widest text-white">Initialisation...</p>
+                                    <p className="text-[10px] font-black uppercase tracking-widest text-white">Initialisation Caméra...</p>
                                 </div>
                             )}
 
@@ -190,29 +243,29 @@ export function CameraModal({ isOpen, onClose, onCapture, title = "Capture Photo
                                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-30 p-8 text-center">
                                     <ShieldAlert className="h-12 w-12 text-red-500 mb-4" />
                                     <p className="text-white text-xs font-bold mb-6">{error}</p>
-                                    <div className="flex gap-4">
-                                        <Button onClick={startCamera} className="bg-primary text-black font-black uppercase h-11 px-8 rounded-xl shadow-lg">
-                                            Réessayer
-                                        </Button>
-                                    </div>
+                                    <Button onClick={startCamera} className="bg-primary text-black font-black uppercase h-11 px-8 rounded-xl">
+                                        Réessayer
+                                    </Button>
                                 </div>
                             )}
 
                             {!isLoading && !error && (
                                 <div className="absolute bottom-8 inset-x-0 flex items-center justify-center gap-6 z-40 px-6">
-                                    <Button 
-                                        variant="ghost" 
-                                        size="icon" 
-                                        onClick={handleSwitchCamera}
-                                        className="h-12 w-12 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/20"
-                                        title="Changer Caméra"
-                                    >
-                                        <SwitchCamera className="h-6 w-6" />
-                                    </Button>
+                                    {hasMultipleCameras && (
+                                        <Button 
+                                            variant="ghost" 
+                                            size="icon" 
+                                            onClick={handleSwitchCamera}
+                                            className="h-12 w-12 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/20"
+                                            title="Changer de caméra"
+                                        >
+                                            <SwitchCamera className="h-6 w-6" />
+                                        </Button>
+                                    )}
                                     
                                     <button 
                                         onClick={takePhoto}
-                                        className="h-20 w-20 rounded-full bg-primary p-1 shadow-2xl active:scale-90 transition-transform group"
+                                        className="h-20 w-20 rounded-full bg-primary p-1 shadow-2xl active:scale-90 transition-transform flex items-center justify-center"
                                     >
                                         <div className="h-full w-full rounded-full border-4 border-black/20 flex items-center justify-center">
                                             <Camera className="h-8 w-8 text-black" />
