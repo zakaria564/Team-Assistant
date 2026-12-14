@@ -1,0 +1,95 @@
+
+{
+  "entities": {
+    "Club": {
+      "title": "Club",
+      "description": "Information about the club and its global settings.",
+      "type": "object",
+      "properties": {
+        "clubName": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "address": { "type": "string" },
+        "currentSeason": { "type": "string" },
+        "defaultRegistrationFee": { "type": "number" },
+        "defaultMonthlyFee": { "type": "number" }
+      }
+    },
+    "Player": {
+      "title": "Player",
+      "description": "Athletic and administrative record of a club member.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "firstName": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "category": { "type": "string" },
+        "gender": { "type": "string", "enum": ["Masculin", "Féminin"] },
+        "status": { "type": "string", "enum": ["Actif", "Inactif", "Suspendu", "En attente"] },
+        "birthDate": { "type": "string" },
+        "professionalId": { "type": "string" },
+        "licenseNumber": { "type": "string" },
+        "registrationDate": { "type": "string" },
+        "bloodGroup": { "type": "string" },
+        "heightCm": { "type": "number" },
+        "weightKg": { "type": "number" },
+        "allergies": { "type": "string" },
+        "emergencyContact": { "type": "string" },
+        "emergencyPhone": { "type": "string" }
+      }
+    },
+    "Event": {
+      "title": "Event",
+      "description": "Technical calendar item (match, training, meeting) with permanent history.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string" },
+        "category": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "location": { "type": "string" },
+        "status": { "type": "string", "enum": ["À venir", "En cours", "Terminé", "Annulé", "Archivé"] },
+        "description": { "type": "string" },
+        "scoreHome": { "type": "number" },
+        "scoreAway": { "type": "number" },
+        "teamHome": { "type": "string" },
+        "teamAway": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "AttendanceRecord": {
+      "title": "Attendance Record",
+      "description": "Individual presence tracking for an event.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string" },
+        "playerId": { "type": "string" },
+        "userId": { "type": "string" },
+        "status": { "type": "string", "enum": ["P", "A", "AJ", "R", "NR"] },
+        "date": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "auth": {
+    "providers": ["email"]
+  },
+  "firestore": {
+    "/clubs/{userId}": {
+      "schema": { "$ref": "#/backend/entities/Club" },
+      "description": "Club settings and identity."
+    },
+    "/players/{playerId}": {
+      "schema": { "$ref": "#/backend/entities/Player" },
+      "description": "Club members directory."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/backend/entities/Event" },
+      "description": "Permanent events calendar and results."
+    },
+    "/attendanceRecords/{recordId}": {
+      "schema": { "$ref": "#/backend/entities/AttendanceRecord" },
+      "description": "Presence tracking history."
+    }
+  }
+}

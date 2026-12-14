@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -9,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { Loader2, Calendar as CalendarIcon, Trophy, MapPin, Users, CheckSquare, Flag, Info, ShieldCheck, Search, CheckCircle2, XCircle, ShieldAlert } from "lucide-react";
+import { Loader2, Calendar as CalendarIcon, Trophy, MapPin, Users, CheckSquare, Flag, Info, ShieldCheck, Search, CheckCircle2, XCircle, ShieldAlert, MessageSquare } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { format, parse, isValid } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -21,6 +22,7 @@ import { cn, formatAppDate } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
+import { Textarea } from "@/components/ui/textarea";
 
 const eventTypes = [
     "Entraînement", 
@@ -35,7 +37,8 @@ const eventTypes = [
     "Sortie / Loisir", 
     "Événement Spécial"
 ] as const;
-const eventStatuses = ["Prévu", "En cours", "Terminé", "Annulé", "Reporté"] as const;
+
+const eventStatuses = ["À venir", "En cours", "Terminé", "Annulé", "Archivé"] as const;
 
 const PLAYER_CATEGORIES = [
     "Seniors", "Seniors F", "U19", "U19 F", "U18", "U18 F", "U17", "U17 F", "U16", "U16 F", 
@@ -54,12 +57,13 @@ const ATTENDANCE_STATUSES = [
 const formSchema = z.object({
   type: z.enum(eventTypes, { required_error: "Le type est requis." }),
   category: z.string({ required_error: "La catégorie est requise." }),
-  status: z.enum(eventStatuses).default("Prévu"),
+  status: z.enum(eventStatuses).default("À venir"),
   date: z.string({ required_error: "La date est requise." }),
   time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, "Format HH:mm."),
-  location: z.string().optional(),
-  teamHome: z.string().optional(),
-  teamAway: z.string().optional(),
+  location: z.string().optional().or(z.literal('')),
+  description: z.string().optional().or(z.literal('')),
+  teamHome: z.string().optional().or(z.literal('')),
+  teamAway: z.string().optional().or(z.literal('')),
 });
 
 const DateField = ({ label, field, disabled = false }: { label: string, field: any, disabled?: boolean }) => {
@@ -155,10 +159,11 @@ export function AddEventForm({ event }: { event?: any }) {
         defaultValues: { 
             type: "Entraînement", 
             category: "", 
-            status: "Prévu", 
+            status: "À venir", 
             date: "", 
             time: "", 
             location: "", 
+            description: "",
             teamHome: "", 
             teamAway: "" 
         }
@@ -188,10 +193,11 @@ export function AddEventForm({ event }: { event?: any }) {
             form.reset({
                 type: event.type, 
                 category: event.category, 
-                status: event.status || "Prévu",
+                status: event.status || "À venir",
                 date: event.date ? format(event.date, "yyyy-MM-dd") : "",
                 time: event.date ? format(event.date, "HH:mm") : "",
                 location: event.location || "", 
+                description: event.description || event.notes || "",
                 teamHome: event.teamHome || "", 
                 teamAway: event.teamAway || "",
             });
@@ -201,7 +207,6 @@ export function AddEventForm({ event }: { event?: any }) {
 
     const fetchExistingAttendance = async (eventId: string, userId: string) => {
         try {
-            // Requête filtrée par userId pour les permissions
             const q = query(
                 collection(db, "attendanceRecords"), 
                 where("userId", "==", userId),
@@ -239,8 +244,8 @@ export function AddEventForm({ event }: { event?: any }) {
     }, [watchCategory, user, isEditMode]);
 
     const handleStatusChange = (playerId: string, status: string) => {
-        if (existingAttendanceIds[playerId]) {
-            toast({ variant: "destructive", title: "Enregistrement Scellé", description: "Ce record est déjà archivé." });
+        if (existingAttendanceIds[playerId] && event?.status === 'Archivé') {
+            toast({ variant: "destructive", title: "Action impossible", description: "Le registre est scellé car l'événement est archivé." });
             return;
         }
         setAttendance(prev => ({ ...prev, [playerId]: status }));
@@ -269,7 +274,14 @@ export function AddEventForm({ event }: { event?: any }) {
             const eventRef = isEditMode ? doc(db, "events", event.id) : doc(collection(db, "events"));
             
             const eventData: any = { 
-                userId: user.uid, type: values.type, date: combinedDate, category: values.category, status: values.status, location: values.location || null, updatedAt: serverTimestamp()
+                userId: user.uid, 
+                type: values.type, 
+                date: combinedDate, 
+                category: values.category, 
+                status: values.status, 
+                location: values.location || null,
+                description: values.description || null,
+                updatedAt: serverTimestamp()
             };
             if (!isEditMode) eventData.createdAt = serverTimestamp();
             if (isMatch) { eventData.teamHome = values.teamHome || null; eventData.teamAway = values.teamAway || null; }
@@ -281,12 +293,24 @@ export function AddEventForm({ event }: { event?: any }) {
                 if (!existingAttendanceIds[p.id]) {
                     const recRef = doc(collection(db, "attendanceRecords"));
                     batch.set(recRef, {
-                        eventId: eventRef.id, playerId: p.id, userId: user.uid, status, date: combinedDate, category: values.category, type: values.type, gender: p.gender || (values.category.includes('F') ? 'Féminin' : 'Masculin'), createdAt: serverTimestamp()
+                        eventId: eventRef.id, 
+                        playerId: p.id, 
+                        userId: user.uid, 
+                        status, 
+                        date: combinedDate, 
+                        category: values.category, 
+                        type: values.type, 
+                        gender: p.gender || (values.category.includes('F') ? 'Féminin' : 'Masculin'), 
+                        createdAt: serverTimestamp()
                     });
+                } else if (isEditMode) {
+                    // Update existing attendance if needed
+                    const recRef = doc(db, "attendanceRecords", existingAttendanceIds[p.id]);
+                    batch.update(recRef, { status, updatedAt: serverTimestamp() });
                 }
             });
             await batch.commit();
-            toast({ title: isEditMode ? "Mise à jour effectuée" : "Événement créé", description: "Registre d'assiduité synchronisé." }); 
+            toast({ title: isEditMode ? "Mise à jour effectuée" : "Événement créé", description: "Historique et registre synchronisés." }); 
             router.push("/dashboard/events"); 
         } catch (error) { console.error(error); toast({ variant: "destructive", title: "Erreur technique" }); } finally { setLoading(false); }
     }
@@ -305,7 +329,7 @@ export function AddEventForm({ event }: { event?: any }) {
                                 <FormField control={form.control} name="type" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Nature</FormLabel>
-                                        <Select onValueChange={field.onChange} value={field.value}>
+                                        <Select onValueChange={field.onChange} value={field.value ?? ""}>
                                             <FormControl><SelectTrigger className="bg-background border-border h-11"><SelectValue /></SelectTrigger></FormControl>
                                             <SelectContent>{eventTypes.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
                                         </Select>
@@ -314,7 +338,7 @@ export function AddEventForm({ event }: { event?: any }) {
                                 <FormField control={form.control} name="status" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Statut</FormLabel>
-                                        <Select onValueChange={field.onChange} value={field.value}>
+                                        <Select onValueChange={field.onChange} value={field.value ?? ""}>
                                             <FormControl><SelectTrigger className="bg-background border-border h-11"><SelectValue /></SelectTrigger></FormControl>
                                             <SelectContent>{eventStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                                         </Select>
@@ -325,7 +349,7 @@ export function AddEventForm({ event }: { event?: any }) {
                             <FormField control={form.control} name="category" render={({ field }) => (
                                 <FormItem>
                                     <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Catégorie</FormLabel>
-                                    <Select onValueChange={field.onChange} value={field.value} disabled={isEditMode}>
+                                    <Select onValueChange={field.onChange} value={field.value ?? ""} disabled={isEditMode}>
                                         <FormControl><SelectTrigger className="bg-background border-border h-11"><SelectValue placeholder="Sélectionner..." /></SelectTrigger></FormControl>
                                         <SelectContent>{PLAYER_CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}</SelectContent>
                                     </Select>
@@ -338,7 +362,7 @@ export function AddEventForm({ event }: { event?: any }) {
                                 <FormField control={form.control} name="time" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel className="font-bold text-[10px] uppercase text-slate-500">Heure</FormLabel>
-                                        <Input type="time" {...field} className="bg-background border-border h-11 font-bold" />
+                                        <Input type="time" {...field} value={field.value ?? ""} className="bg-background border-border h-11 font-bold" />
                                     </FormItem>
                                 )} />
                             </div>
@@ -349,8 +373,26 @@ export function AddEventForm({ event }: { event?: any }) {
                                     <FormControl>
                                         <div className="relative">
                                             <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
-                                            <Input {...field} placeholder="Ex: Stade Municipal" className="pl-10 bg-background border-border h-11" />
+                                            <Input {...field} value={field.value ?? ""} placeholder="Ex: Stade Municipal" className="pl-10 bg-background border-border h-11" />
                                         </div>
+                                    </FormControl>
+                                </FormItem>
+                            )} />
+                        </div>
+
+                        <div className="bg-card p-6 md:p-8 rounded-3xl md:rounded-[40px] border border-border space-y-4 shadow-xl">
+                            <h3 className="font-black text-slate-500 uppercase text-[10px] tracking-widest flex items-center gap-3 italic pr-2">
+                                <MessageSquare className="h-4 w-4" /> Description & Compte rendu
+                            </h3>
+                            <FormField control={form.control} name="description" render={({ field }) => (
+                                <FormItem>
+                                    <FormControl>
+                                        <Textarea 
+                                            {...field} 
+                                            value={field.value ?? ""}
+                                            placeholder="Notes sur la séance, consignes ou bilan technique..."
+                                            className="min-h-[120px] bg-background border-border"
+                                        />
                                     </FormControl>
                                 </FormItem>
                             )} />
@@ -363,7 +405,7 @@ export function AddEventForm({ event }: { event?: any }) {
                                     <FormField control={form.control} name="teamHome" render={({ field }) => (
                                         <FormItem>
                                             <FormLabel className="font-black text-[10px] uppercase text-slate-500">Domicile</FormLabel>
-                                            <Select onValueChange={field.onChange} value={field.value || ''}>
+                                            <Select onValueChange={field.onChange} value={field.value ?? ""}>
                                                 <FormControl><SelectTrigger className="bg-background border-border h-11"><SelectValue placeholder="Choisir..." /></SelectTrigger></FormControl>
                                                 <SelectContent><SelectItem value={clubName}>{clubName}</SelectItem>{opponents.filter(opp => opp !== watchAway).map(opp => <SelectItem key={opp} value={opp}>{opp}</SelectItem>)}</SelectContent>
                                             </Select>
@@ -372,7 +414,7 @@ export function AddEventForm({ event }: { event?: any }) {
                                     <FormField control={form.control} name="teamAway" render={({ field }) => (
                                         <FormItem>
                                             <FormLabel className="font-black text-[10px] uppercase text-slate-500">Extérieur</FormLabel>
-                                            <Select onValueChange={field.onChange} value={field.value || ''}>
+                                            <Select onValueChange={field.onChange} value={field.value ?? ""}>
                                                 <FormControl><SelectTrigger className="bg-background border-border h-11"><SelectValue placeholder="Choisir..." /></SelectTrigger></FormControl>
                                                 <SelectContent><SelectItem value={clubName}>{clubName}</SelectItem>{opponents.filter(opp => opp !== watchHome).map(opp => <SelectItem key={opp} value={opp}>{opp}</SelectItem>)}</SelectContent>
                                             </Select>
@@ -410,7 +452,7 @@ export function AddEventForm({ event }: { event?: any }) {
                                     <div className="p-4 bg-muted/30 border-b border-border flex flex-col gap-3">
                                         <div className="relative">
                                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                                            <Input placeholder="Filtrer..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="h-9 pl-9 bg-background border-border text-[10px] font-bold" />
+                                            <Input placeholder="Filtrer..." value={searchQuery ?? ""} onChange={(e) => setSearchQuery(e.target.value)} className="h-9 pl-9 bg-background border-border text-[10px] font-bold" />
                                         </div>
                                         <Button type="button" variant="ghost" size="sm" onClick={() => handleBulkStatusChange('P')} className="w-full h-8 text-[8px] md:text-[9px] font-black uppercase text-emerald-500 bg-emerald-500/5 hover:bg-emerald-500/10 rounded-lg">MARQUER PRÉSENTS</Button>
                                     </div>
@@ -421,14 +463,14 @@ export function AddEventForm({ event }: { event?: any }) {
                                 ) : (
                                     <div className="flex-1 overflow-y-auto p-4 space-y-2 max-h-[400px] scrollbar-premium">
                                         {filteredPlayers.map((player) => {
-                                            const isSaved = !!existingAttendanceIds[player.id];
+                                            const isSaved = !!existingAttendanceIds[player.id] && event?.status === 'Archivé';
                                             return (
                                                 <div key={player.id} className={cn("p-3 rounded-xl border flex items-center justify-between transition-all", isSaved ? "bg-muted/50 border-border/50 opacity-80" : "bg-background border-border hover:border-primary/20")}>
                                                     <div className="flex items-center gap-3 min-w-0">
                                                         <Avatar className="h-8 w-8 border-2 border-border shadow-sm"><AvatarImage src={player.photoUrl} className="object-cover" /><AvatarFallback className="bg-primary/10 text-primary font-black italic text-[8px]">{player.name.charAt(0)}</AvatarFallback></Avatar>
                                                         <div className="min-w-0">
                                                             <h4 className="text-[10px] font-black text-foreground uppercase italic tracking-tight truncate pr-2">{player.firstName} {player.name}</h4>
-                                                            {isSaved && <span className="text-[6px] font-black text-emerald-500 uppercase">Enregistré</span>}
+                                                            {existingAttendanceIds[player.id] && <span className="text-[6px] font-black text-emerald-500 uppercase">Enregistré</span>}
                                                         </div>
                                                     </div>
                                                     <div className="flex gap-0.5">
@@ -448,7 +490,7 @@ export function AddEventForm({ event }: { event?: any }) {
 
                 <div className="pt-6">
                     <Button type="submit" disabled={loading} className="w-full h-14 md:h-20 bg-primary hover:bg-[#A7E635] text-primary-foreground rounded-2xl md:rounded-[32px] font-black uppercase text-base md:text-xl italic tracking-tight shadow-2xl transition-all flex items-center justify-center gap-4">
-                        {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : <><ShieldCheck className="h-6 w-6 md:h-8 md:w-8" /> VALIDER & SCELLER</>}
+                        {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : <><ShieldCheck className="h-6 w-6 md:h-8 md:w-8" /> VALIDER & ENREGISTRER</>}
                     </Button>
                 </div>
             </form>

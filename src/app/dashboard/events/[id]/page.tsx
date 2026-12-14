@@ -1,12 +1,30 @@
+
 "use client";
 
 import React, { useState, useEffect, useCallback, use } from "react";
 import { useRouter } from "next/navigation";
-import { doc, getDoc, collection, query, where, getDocs, updateDoc, writeBatch } from "firebase/firestore";
+import { doc, getDoc, collection, query, where, getDocs, updateDoc, writeBatch, serverTimestamp } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, ArrowLeft, Calendar as CalendarIcon, Clock, MapPin, Trophy, Users, CheckCircle2, CheckSquare, Flag, Edit } from "lucide-react";
+import { 
+  Loader2, 
+  ArrowLeft, 
+  Calendar as CalendarIcon, 
+  Clock, 
+  MapPin, 
+  Trophy, 
+  Users, 
+  CheckCircle2, 
+  CheckSquare, 
+  Flag, 
+  Edit, 
+  Archive, 
+  RefreshCcw, 
+  FileText, 
+  MessageSquare,
+  AlertTriangle
+} from "lucide-react";
 import { format, isPast, addHours } from "date-fns";
 import { fr } from "date-fns/locale";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +33,18 @@ import { AddScoreForm } from "@/components/events/add-score-form";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -33,9 +63,11 @@ export default function EventDetailPage(props: PageProps) {
   
   const router = useRouter();
   const [user] = useAuthState(auth);
+  const { toast } = useToast();
   const [event, setEvent] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [isScoreDialogOpen, setIsScoreDialogOpen] = useState(false);
+  const [archiving, setArchiving] = useState(false);
   
   const [attendance, setAttendance] = useState<any[]>([]);
   const [playersMap, setPlayersMap] = useState<Record<string, any>>({});
@@ -53,7 +85,6 @@ export default function EventDetailPage(props: PageProps) {
       const data = snap.data();
       setEvent({ id: snap.id, ...data, date: data.date.toDate() });
 
-      // Requête filtrée par userId pour les permissions
       const qAtt = query(
         collection(db, "attendanceRecords"), 
         where("userId", "==", user.uid),
@@ -66,7 +97,6 @@ export default function EventDetailPage(props: PageProps) {
       if (attData.length > 0) {
           const playerIds = attData.map(r => r.playerId);
           const pMap: Record<string, any> = {};
-          // Requête filtrée par userId pour les permissions
           const qPlayers = query(
             collection(db, "players"), 
             where("userId", "==", user.uid),
@@ -100,13 +130,50 @@ export default function EventDetailPage(props: PageProps) {
 
   useEffect(() => { fetchEventData(); }, [fetchEventData]);
 
+  const handleArchive = async () => {
+    if (!eventId || archiving) return;
+    setArchiving(true);
+    try {
+        await updateDoc(doc(db, "events", eventId), {
+            status: "Archivé",
+            updatedAt: serverTimestamp()
+        });
+        toast({ title: "Événement archivé", description: "Le dossier est maintenant scellé dans l'historique." });
+        fetchEventData();
+    } catch (e) {
+        console.error(e);
+        toast({ variant: "destructive", title: "Erreur d'archivage" });
+    } finally {
+        setArchiving(false);
+    }
+  };
+
+  const handleRestore = async () => {
+    if (!eventId || archiving) return;
+    setArchiving(true);
+    try {
+        await updateDoc(doc(db, "events", eventId), {
+            status: isPast(event.date) ? "Terminé" : "À venir",
+            updatedAt: serverTimestamp()
+        });
+        toast({ title: "Événement restauré", description: "Le dossier est de nouveau actif." });
+        fetchEventData();
+    } catch (e) {
+        console.error(e);
+        toast({ variant: "destructive", title: "Erreur de restauration" });
+    } finally {
+        setArchiving(false);
+    }
+  };
+
   if (loading) return <div className="flex flex-col items-center justify-center py-40"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
   if (!event) return null;
 
   const isMatch = event.type.includes("Match") || event.type.includes("Tournoi");
   const isFinished = event.status === 'Terminé' || event.scoreHome !== undefined;
+  const isArchived = event.status === 'Archivé';
   const finishExpectedTime = addHours(event.date, isMatch ? 2 : 1.5);
-  const canEnterScore = isMatch && !isFinished && isPast(finishExpectedTime);
+  const canEnterScore = isMatch && !isFinished && !isArchived && isPast(finishExpectedTime);
 
   const TeamLogo = ({ name, size = "large" }: { name: string, size?: "small" | "large" }) => {
     const trimmed = name?.trim();
@@ -138,9 +205,39 @@ export default function EventDetailPage(props: PageProps) {
           </div>
         </div>
         <div className="flex gap-2 w-full md:w-auto">
-            <Button variant="outline" className="flex-1 md:flex-none bg-card border-border rounded-xl md:rounded-2xl h-10 md:h-14 px-4 md:px-8 font-black uppercase tracking-widest text-[8px] md:text-[10px] text-foreground" onClick={() => router.push(`/dashboard/events/${event.id}/edit`)}>
-                <Edit className="mr-2 md:mr-3 h-3.5 w-3.5 md:h-5 md:w-5" /> MODIFIER
-            </Button>
+            {!isArchived ? (
+                <>
+                    <Button variant="outline" className="flex-1 md:flex-none bg-card border-border rounded-xl md:rounded-2xl h-10 md:h-14 px-4 md:px-8 font-black uppercase tracking-widest text-[8px] md:text-[10px] text-foreground" onClick={() => router.push(`/dashboard/events/${event.id}/edit`)}>
+                        <Edit className="mr-2 md:mr-3 h-3.5 w-3.5 md:h-5 md:w-5 text-primary" /> MODIFIER
+                    </Button>
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="ghost" className="flex-1 md:flex-none bg-secondary/50 rounded-xl md:rounded-2xl h-10 md:h-14 px-4 md:px-8 font-black uppercase tracking-widest text-[8px] md:text-[10px] text-slate-500">
+                                <Archive className="mr-2 h-3.5 w-3.5" /> ARCHIVER
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="rounded-3xl p-8 bg-card border-none shadow-2xl">
+                            <AlertDialogHeader>
+                                <AlertDialogTitle className="text-2xl font-black uppercase italic tracking-tighter text-foreground">Archiver l'événement ?</AlertDialogTitle>
+                                <AlertDialogDescription className="text-muted-foreground font-bold">
+                                    L'archivage scelle définitivement le dossier dans l'historique. Toute modification ultérieure nécessitera une restauration.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter className="mt-8 gap-3">
+                                <AlertDialogCancel className="bg-muted border-none rounded-xl font-bold h-12 uppercase text-[10px]">Annuler</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleArchive} disabled={archiving} className="bg-primary text-black hover:bg-[#A7E635] rounded-xl font-black h-12 uppercase text-[10px]">
+                                    {archiving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirmer l'Archivage"}
+                                </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                </>
+            ) : (
+                <Button onClick={handleRestore} disabled={archiving} className="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl md:rounded-2xl h-10 md:h-14 px-6 md:px-10 font-black uppercase tracking-widest text-[8px] md:text-[10px]">
+                    {archiving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCcw className="mr-2 h-4 w-4" />} RESTAURER
+                </Button>
+            )}
+            
             {canEnterScore && (
                 <Button onClick={() => setIsScoreDialogOpen(true)} className="flex-1 md:flex-none bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-xl md:rounded-2xl h-10 md:h-14 px-4 md:px-8 font-black uppercase tracking-widest text-[8px] md:text-[10px]">
                     <Trophy className="mr-2 md:mr-3 h-3.5 w-3.5 md:h-5 md:w-5" /> SCORE
@@ -148,6 +245,15 @@ export default function EventDetailPage(props: PageProps) {
             )}
         </div>
       </div>
+
+      {isArchived && (
+          <div className="flex items-center gap-3 p-4 bg-slate-900 border-2 border-slate-700 rounded-2xl md:rounded-[32px] animate-pulse">
+              <Archive className="h-6 w-6 text-slate-400 shrink-0" />
+              <p className="text-[10px] md:text-xs font-black text-slate-400 uppercase tracking-widest leading-none">
+                  Ce dossier est actuellement ARCHIVÉ et ne peut être modifié.
+              </p>
+          </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-10">
         <div className="lg:col-span-8 space-y-6 md:space-y-10">
@@ -203,6 +309,21 @@ export default function EventDetailPage(props: PageProps) {
                 </CardContent>
             </Card>
 
+            {(event.description || event.notes) && (
+                <Card className="bg-card border-none shadow-2xl rounded-3xl md:rounded-[48px] overflow-hidden">
+                    <CardHeader className="p-6 md:p-10 border-b border-border">
+                        <CardTitle className="text-lg md:text-xl font-black uppercase italic tracking-tighter text-foreground flex items-center gap-3">
+                            <MessageSquare className="h-6 w-6 text-primary" /> Compte rendu & Notes
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-6 md:p-10">
+                        <div className="prose dark:prose-invert max-w-none text-muted-foreground font-bold text-sm md:text-base whitespace-pre-line leading-relaxed">
+                            {event.description || event.notes || "Aucun compte rendu saisi."}
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
+
             <div className="bg-card rounded-3xl md:rounded-[48px] border border-border shadow-2xl overflow-hidden">
                 <div className="p-6 md:p-10 border-b border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
@@ -249,6 +370,20 @@ export default function EventDetailPage(props: PageProps) {
             <div className="bg-card p-6 md:p-10 rounded-3xl md:rounded-[40px] border border-border shadow-2xl">
                 <h3 className="text-[10px] md:text-sm font-black text-foreground uppercase tracking-widest italic flex items-center gap-3 mb-4 md:mb-6"><Users className="h-4 w-4 md:h-5 md:w-5 text-primary" /> Groupe</h3>
                 <div className="p-4 md:p-6 bg-background rounded-2xl md:rounded-[24px] border border-border text-center"><span className="text-xl md:text-3xl font-black italic text-primary tracking-tight uppercase">{event.category}</span></div>
+            </div>
+            
+            <div className="bg-card p-6 md:p-10 rounded-3xl md:rounded-[40px] border border-border shadow-2xl space-y-4">
+                <h3 className="text-[10px] md:text-sm font-black text-slate-500 uppercase tracking-widest italic flex items-center gap-3"><FileText className="h-4 w-4" /> Métadonnées</h3>
+                <div className="space-y-3">
+                    <div className="flex justify-between items-center text-[8px] md:text-[10px] font-bold">
+                        <span className="text-slate-400 uppercase">Créé le</span>
+                        <span className="text-foreground">{event.createdAt ? formatAppDate(event.createdAt) : "---"}</span>
+                    </div>
+                    <div className="flex justify-between items-center text-[8px] md:text-[10px] font-bold">
+                        <span className="text-slate-400 uppercase">Modifié le</span>
+                        <span className="text-foreground">{event.updatedAt ? formatAppDate(event.updatedAt) : "---"}</span>
+                    </div>
+                </div>
             </div>
         </div>
       </div>
