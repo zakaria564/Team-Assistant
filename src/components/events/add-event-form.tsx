@@ -184,7 +184,7 @@ export function AddEventForm({ event }: { event?: any }) {
     }, [user]);
 
     useEffect(() => {
-        if(isEditMode && event) {
+        if(isEditMode && event && user) {
             form.reset({
                 type: event.type, 
                 category: event.category, 
@@ -195,13 +195,18 @@ export function AddEventForm({ event }: { event?: any }) {
                 teamHome: event.teamHome || "", 
                 teamAway: event.teamAway || "",
             });
-            fetchExistingAttendance(event.id);
+            fetchExistingAttendance(event.id, user.uid);
         }
-    }, [event, isEditMode, form]);
+    }, [event, isEditMode, form, user]);
 
-    const fetchExistingAttendance = async (eventId: string) => {
+    const fetchExistingAttendance = async (eventId: string, userId: string) => {
         try {
-            const q = query(collection(db, "attendanceRecords"), where("eventId", "==", eventId));
+            // Requête filtrée par userId pour les permissions
+            const q = query(
+                collection(db, "attendanceRecords"), 
+                where("userId", "==", userId),
+                where("eventId", "==", eventId)
+            );
             const snap = await getDocs(q);
             const map: Record<string, string> = {};
             const idMap: Record<string, string> = {};
@@ -211,7 +216,7 @@ export function AddEventForm({ event }: { event?: any }) {
             });
             setAttendance(prev => ({ ...prev, ...map }));
             setExistingAttendanceIds(idMap);
-        } catch (e) { console.error(e); }
+        } catch (e) { console.error("Fetch Attendance Error:", e); }
     };
 
     useEffect(() => {

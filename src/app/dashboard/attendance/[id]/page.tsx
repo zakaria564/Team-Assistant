@@ -65,7 +65,7 @@ export default function AttendanceDetailPage(props: PageProps) {
         if (!sheetId || !user) return;
 
         const unsubSheet = onSnapshot(doc(db, "attendanceSheets", sheetId), (snap) => {
-            if (snap.exists()) {
+            if (snap.exists() && snap.data().userId === user.uid) {
                 setSheet({ id: snap.id, ...snap.data(), date: snap.data().date?.toDate() });
             } else {
                 router.push("/dashboard/attendance");
@@ -74,7 +74,12 @@ export default function AttendanceDetailPage(props: PageProps) {
 
         const fetchRecords = async () => {
             try {
-                const qRecords = query(collection(db, "attendanceRecords"), where("sheetId", "==", sheetId));
+                // Inclusion du userId pour les permissions
+                const qRecords = query(
+                    collection(db, "attendanceRecords"), 
+                    where("userId", "==", user.uid),
+                    where("sheetId", "==", sheetId)
+                );
                 const snapRecords = await getDocs(qRecords);
                 const recordsData = snapRecords.docs.map(d => ({ id: d.id, ...d.data() }));
                 setRecords(recordsData);
@@ -82,13 +87,21 @@ export default function AttendanceDetailPage(props: PageProps) {
                 const playerIds = recordsData.map(r => r.playerId);
                 if (playerIds.length > 0) {
                     const pMap: Record<string, any> = {};
-                    const qPlayers = query(collection(db, "players"), where("__name__", "in", playerIds.slice(0, 30)));
+                    // Utilisation de userId pour les permissions sur la liste de joueurs
+                    const qPlayers = query(
+                        collection(db, "players"), 
+                        where("userId", "==", user.uid),
+                        where("__name__", "in", playerIds.slice(0, 30))
+                    );
                     const snapPlayers = await getDocs(qPlayers);
                     snapPlayers.docs.forEach(d => pMap[d.id] = d.data());
                     setPlayers(pMap);
                 }
                 setLoading(false);
-            } catch (e) { console.error(e); setLoading(false); }
+            } catch (e) { 
+                console.error("Fetch Records Error:", e); 
+                setLoading(false); 
+            }
         };
 
         fetchRecords();
@@ -190,7 +203,7 @@ export default function AttendanceDetailPage(props: PageProps) {
                                         <Badge className={cn("h-7 md:h-10 px-3 md:px-6 rounded-lg md:rounded-xl font-black uppercase text-[7px] md:text-[10px] border", statusMeta.color)}>
                                             {statusMeta.label}
                                         </Badge>
-                                        <Button variant="ghost" size="icon" onClick={() => setDeletingId(record.id)} className="h-8 w-8 md:h-10 md:w-10 rounded-lg md:rounded-xl bg-red-500/5 text-red-500 hover:bg-red-500/10 border border-red-500/10 shrink-0">
+                                        <Button variant="ghost" size="icon" onClick={() => setDeletingId(record.id)} className="h-8 w-8 md:h-10 md:w-10 rounded-lg md:rounded-xl bg-red-50/5 text-red-500 hover:bg-red-500/10 border border-red-500/10 shrink-0">
                                             <Trash2 className="h-3.5 w-3.5 md:h-4 md:w-4" />
                                         </Button>
                                     </div>

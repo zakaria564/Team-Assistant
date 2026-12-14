@@ -46,11 +46,19 @@ export default function EventDetailPage(props: PageProps) {
     setLoading(true);
     try {
       const snap = await getDoc(doc(db, "events", eventId));
-      if (!snap.exists()) { router.push('/dashboard/events'); return; }
+      if (!snap.exists() || snap.data().userId !== user.uid) { 
+        router.push('/dashboard/events'); 
+        return; 
+      }
       const data = snap.data();
       setEvent({ id: snap.id, ...data, date: data.date.toDate() });
 
-      const qAtt = query(collection(db, "attendanceRecords"), where("eventId", "==", eventId));
+      // Requête filtrée par userId pour les permissions
+      const qAtt = query(
+        collection(db, "attendanceRecords"), 
+        where("userId", "==", user.uid),
+        where("eventId", "==", eventId)
+      );
       const attSnap = await getDocs(qAtt);
       const attData = attSnap.docs.map(d => ({ id: d.id, ...d.data() }));
       setAttendance(attData);
@@ -58,7 +66,12 @@ export default function EventDetailPage(props: PageProps) {
       if (attData.length > 0) {
           const playerIds = attData.map(r => r.playerId);
           const pMap: Record<string, any> = {};
-          const qPlayers = query(collection(db, "players"), where("__name__", "in", playerIds.slice(0, 30)));
+          // Requête filtrée par userId pour les permissions
+          const qPlayers = query(
+            collection(db, "players"), 
+            where("userId", "==", user.uid),
+            where("__name__", "in", playerIds.slice(0, 30))
+          );
           const pSnap = await getDocs(qPlayers);
           pSnap.docs.forEach(d => pMap[d.id] = d.data());
           setPlayersMap(pMap);
@@ -79,7 +92,9 @@ export default function EventDetailPage(props: PageProps) {
           }
           setTeamLogos(logos);
       }
-    } catch (e) { console.error(e); }
+    } catch (e) { 
+        console.error("Event Fetch Error:", e); 
+    }
     finally { setLoading(false); }
   }, [eventId, user, router]);
 
@@ -113,7 +128,7 @@ export default function EventDetailPage(props: PageProps) {
             <ArrowLeft className="h-5 w-5 md:h-6 md:w-6" />
           </Button>
           <div className="min-w-0">
-            <h1 className="text-xl md:text-4xl font-black uppercase tracking-tight italic text-foreground leading-tight truncate pr-2">
+            <h1 className="text-xl md:text-4xl font-black uppercase tracking-tight italic text-foreground leading-none truncate pr-2">
                 {isMatch ? `${event.teamHome} vs ${event.teamAway}` : event.type}
             </h1>
             <div className="flex items-center gap-2 mt-1 text-[7px] md:text-[10px] font-black uppercase tracking-widest text-slate-500">

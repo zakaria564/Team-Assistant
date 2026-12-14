@@ -28,7 +28,12 @@ export function DataMigrationCard() {
             let orphanedGuardians = 0;
             for (const gid of guardianIds as string[]) {
                 try {
-                    const gSnap = await getDocs(query(collection(db, "guardians"), where("__name__", "==", gid)));
+                    // Inclusion du userId pour les permissions
+                    const gSnap = await getDocs(query(
+                        collection(db, "guardians"), 
+                        where("userId", "==", user.uid),
+                        where("__name__", "==", gid)
+                    ));
                     if (gSnap.empty) orphanedGuardians++;
                 } catch (e) { orphanedGuardians++; }
             }

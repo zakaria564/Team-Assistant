@@ -99,8 +99,12 @@ export default function AttendancePage() {
         try {
             const batch = writeBatch(db);
 
-            // 1. Récupération de tous les enregistrements liés
-            const qRecords = query(collection(db, "attendanceRecords"), where("sheetId", "==", sheetToDelete.id));
+            // 1. Récupération de tous les enregistrements liés filtrés par userId pour les permissions
+            const qRecords = query(
+                collection(db, "attendanceRecords"), 
+                where("userId", "==", user.uid),
+                where("sheetId", "==", sheetToDelete.id)
+            );
             const snapRecords = await getDocs(qRecords);
 
             // 2. Archivage et suppression de chaque enregistrement
@@ -122,7 +126,7 @@ export default function AttendancePage() {
             await batch.commit();
             toast({ title: "Registre entièrement archivé" });
         } catch (e) {
-            console.error(e);
+            console.error("Delete Sheet Error:", e);
             toast({ variant: "destructive", title: "Erreur lors de la suppression" });
         } finally {
             setIsDeleting(false);
@@ -148,7 +152,7 @@ export default function AttendancePage() {
                 </div>
                 <Button asChild className="bg-primary hover:bg-[#A7E635] text-primary-foreground rounded-xl md:rounded-2xl h-12 md:h-14 px-6 md:px-10 font-black uppercase tracking-widest text-[9px] md:text-[10px] shadow-2xl">
                     <Link href="/dashboard/attendance/new">
-                        <PlusCircle className="mr-2 h-4 w-4" /> NOUVEL LE APPEL
+                        <PlusCircle className="mr-2 h-4 w-4" /> NOUVEL APPEL
                     </Link>
                 </Button>
             </div>
