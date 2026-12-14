@@ -84,7 +84,7 @@ export function SecuritySettingsForm() {
                         <FormItem>
                         <FormLabel className="text-[10px] font-black uppercase text-slate-500">Mot de passe actuel</FormLabel>
                         <FormControl>
-                            <Input type="password" placeholder="" {...field} className="bg-background border-border" />
+                            <Input type="password" placeholder="" {...field} value={field.value ?? ""} className="bg-background border-border" />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
@@ -97,7 +97,7 @@ export function SecuritySettingsForm() {
                         <FormItem>
                         <FormLabel className="text-[10px] font-black uppercase text-slate-500">Nouveau mot de passe</FormLabel>
                         <FormControl>
-                            <Input type="password" placeholder="" {...field} className="bg-background border-border" />
+                            <Input type="password" placeholder="" {...field} value={field.value ?? ""} className="bg-background border-border" />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
@@ -110,7 +110,7 @@ export function SecuritySettingsForm() {
                         <FormItem>
                         <FormLabel className="text-[10px] font-black uppercase text-slate-500">Confirmer nouveau mot de passe</FormLabel>
                         <FormControl>
-                            <Input type="password" placeholder="" {...field} className="bg-background border-border" />
+                            <Input type="password" placeholder="" {...field} value={field.value ?? ""} className="bg-background border-border" />
                         </FormControl>
                         <FormMessage />
                         </FormItem>

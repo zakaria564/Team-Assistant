@@ -87,7 +87,7 @@ export function ProfileSettingsForm() {
                         <FormItem>
                         <FormLabel className="text-[10px] font-black uppercase text-slate-500">Nom complet</FormLabel>
                         <FormControl>
-                            <Input placeholder="" {...field} className="bg-background border-border" />
+                            <Input placeholder="" {...field} value={field.value ?? ""} className="bg-background border-border" />
                         </FormControl>
                         <FormMessage />
                         </FormItem>
@@ -100,7 +100,7 @@ export function ProfileSettingsForm() {
                         <FormItem>
                         <FormLabel className="text-[10px] font-black uppercase text-slate-500">Email</FormLabel>
                         <FormControl>
-                            <Input type="email" placeholder="" {...field} disabled className="bg-background border-border opacity-50" />
+                            <Input type="email" placeholder="" {...field} value={field.value ?? ""} disabled className="bg-background border-border opacity-50" />
                         </FormControl>
                         <FormMessage />
                         </FormItem>

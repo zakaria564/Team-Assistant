@@ -76,7 +76,20 @@ export function ClubSettingsForm() {
         try {
             const clubDocRef = doc(db, "clubs", user.uid);
             const docSnap = await getDoc(clubDocRef);
-            if (docSnap.exists()) form.reset({ ...docSnap.data() });
+            if (docSnap.exists()) {
+              const data = docSnap.data();
+              form.reset({
+                clubName: data.clubName || "",
+                displayTitle: data.displayTitle || "",
+                logoUrl: data.logoUrl || "",
+                adminPhotoUrl: data.adminPhotoUrl || "",
+                contactEmail: data.contactEmail || "",
+                clubPhone: data.clubPhone || "",
+                address: data.address || "",
+                defaultRegistrationFee: data.defaultRegistrationFee || 0,
+                defaultMonthlyFee: data.defaultMonthlyFee || 0,
+              });
+            }
             else form.reset({ contactEmail: user.email || "" });
         } catch (error) { console.error(error); } finally { setLoadingData(false); }
     };
@@ -141,10 +154,10 @@ export function ClubSettingsForm() {
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                     <div className="grid sm:grid-cols-2 gap-6">
                         <FormField control={form.control} name="clubName" render={({ field }) => (
-                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Nom du club</FormLabel><FormControl><Input {...field} className="bg-background border-border" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Nom du club</FormLabel><FormControl><Input {...field} value={field.value ?? ""} className="bg-background border-border" /></FormControl></FormItem>
                         )} />
                         <FormField control={form.control} name="displayTitle" render={({ field }) => (
-                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Titre App</FormLabel><FormControl><Input {...field} className="bg-background border-border" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Titre App</FormLabel><FormControl><Input {...field} value={field.value ?? ""} className="bg-background border-border" /></FormControl></FormItem>
                         )} />
                     </div>
 
@@ -184,10 +197,10 @@ export function ClubSettingsForm() {
 
                     <div className="grid sm:grid-cols-2 gap-6">
                         <FormField control={form.control} name="defaultRegistrationFee" render={({ field }) => (
-                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Inscr. par défaut (DH)</FormLabel><FormControl><Input type="number" {...field} className="bg-background border-border font-black h-12 text-lg" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Inscr. par défaut (DH)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ""} className="bg-background border-border font-black h-12 text-lg" /></FormControl></FormItem>
                         )} />
                         <FormField control={form.control} name="defaultMonthlyFee" render={({ field }) => (
-                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Mensuel par défaut (DH)</FormLabel><FormControl><Input type="number" {...field} className="bg-background border-border font-black h-12 text-lg" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="text-[10px] font-black uppercase text-slate-500">Mensuel par défaut (DH)</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ""} className="bg-background border-border font-black h-12 text-lg" /></FormControl></FormItem>
                         )} />
                     </div>
 
