@@ -10,7 +10,7 @@ import { db, auth } from "@/lib/firebase";
 import { collection, query, where, getDocs, addDoc, serverTimestamp } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Users, Trophy, Info, X } from "lucide-react";
+import { Loader2, Users, Trophy, Info, X, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -19,7 +19,7 @@ const BONUS_TYPES = [
     "Prime de match nul",
     "Prime de performance",
     "Prime de meilleur joueur",
-    "Prime de buteur",
+    "Prime de meilleur buteur",
     "Prime de qualification",
     "Prime de tournoi",
     "Prime exceptionnelle",
