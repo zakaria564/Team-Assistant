@@ -1,7 +1,6 @@
-
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { 
     DollarSign, 
     HandCoins, 
@@ -15,7 +14,9 @@ import {
     Loader2,
     Calendar,
     ChevronRight,
-    Search
+    Search,
+    AlertTriangle,
+    RefreshCcw
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,28 +48,51 @@ export default function FinancialsDashboardPage() {
     const [bonuses, setBonuses] = useState<any[]>([]);
     const [movements, setMovements] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const [refreshKey, setRefreshKey] = useState(0);
 
-    useEffect(() => {
+    const fetchData = useCallback(() => {
         if (!user) return;
+        setLoading(true);
+        setError(null);
 
         const unsubAdvances = onSnapshot(
             query(collection(db, "advances"), where("userId", "==", user.uid)),
-            (snap) => setAdvances(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+            (snap) => setAdvances(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+            (err) => console.error("Advances fetch error:", err)
         );
 
         const unsubBonuses = onSnapshot(
             query(collection(db, "bonuses"), where("userId", "==", user.uid)),
-            (snap) => setBonuses(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+            (snap) => setBonuses(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+            (err) => console.error("Bonuses fetch error:", err)
         );
 
         const unsubMovements = onSnapshot(
             query(collection(db, "financialMovements"), where("userId", "==", user.uid), orderBy("date", "desc"), limit(10)),
-            (snap) => setMovements(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+            (snap) => {
+                setMovements(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+                setLoading(false);
+                setError(null);
+            },
+            (err: any) => {
+                console.error("Movements fetch error:", err);
+                setLoading(false);
+                if (err.code === 'failed-precondition') {
+                    setError("INDEX_REQUIRED");
+                } else {
+                    setError("Erreur de récupération des données.");
+                }
+            }
         );
 
-        setLoading(false);
         return () => { unsubAdvances(); unsubBonuses(); unsubMovements(); };
-    }, [user]);
+    }, [user, refreshKey]);
+
+    useEffect(() => {
+        const unsub = fetchData();
+        return () => { if (unsub) unsub(); };
+    }, [fetchData]);
 
     const stats = useMemo(() => {
         const totalAdvances = advances.reduce((sum, a) => sum + (a.amount || 0), 0);
@@ -100,7 +124,20 @@ export default function FinancialsDashboardPage() {
         return data;
     }, [stats]);
 
-    if (loading) return <div className="flex justify-center py-40"><Loader2 className="animate-spin h-10 w-10 text-primary" /></div>;
+    if (loading && refreshKey === 0) return <div className="flex justify-center py-40"><Loader2 className="animate-spin h-10 w-10 text-primary" /></div>;
+
+    if (error === "INDEX_REQUIRED") return (
+        <div className="flex flex-col items-center justify-center min-h-[400px] gap-6 text-center bg-card rounded-[40px] border-2 border-red-500/20 p-8">
+            <AlertTriangle className="h-16 w-16 text-orange-400" />
+            <div className="space-y-2">
+                <h2 className="text-2xl font-black uppercase italic tracking-tight text-foreground pr-2">Indexation Firestore Nécessaire</h2>
+                <p className="text-slate-500 font-bold max-w-md">Firebase prépare les index pour trier vos transactions. Cela peut prendre quelques minutes.</p>
+            </div>
+            <Button onClick={() => setRefreshKey(prev => prev + 1)} className="bg-primary text-primary-foreground font-black uppercase tracking-widest gap-3 h-14 px-10 rounded-2xl shadow-xl">
+                <RefreshCcw className="h-5 w-5" /> Réessayer
+            </Button>
+        </div>
+    );
 
     return (
         <div className="space-y-8 md:space-y-12 animate-in fade-in duration-700 pb-10">
@@ -235,9 +272,9 @@ export default function FinancialsDashboardPage() {
                         </div>
                     </Card>
 
-                    <div className="bg-primary p-10 rounded-3xl md:rounded-[48px] shadow-2xl space-y-6">
-                        <h3 className="text-xs font-black text-primary-foreground uppercase tracking-widest italic">Rapport Pro</h3>
-                        <p className="text-sm font-bold text-primary-foreground leading-relaxed">
+                    <div className="bg-primary p-10 rounded-3xl md:rounded-[48px] shadow-2xl space-y-6 text-primary-foreground">
+                        <h3 className="text-xs font-black uppercase tracking-widest italic">Rapport Pro</h3>
+                        <p className="text-sm font-bold leading-relaxed">
                             Générez un rapport complet des avances et primes de la saison pour la direction.
                         </p>
                         <Button className="w-full bg-white text-primary hover:bg-slate-50 rounded-2xl h-14 font-black uppercase text-[10px] tracking-widest shadow-xl">

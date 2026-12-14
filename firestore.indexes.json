@@ -2,6 +2,7 @@
   "indexes": [
     {
       "collectionGroup": "notifications",
+      "order": "ASCENDING" },
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "userId", "order": "ASCENDING" },

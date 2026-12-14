@@ -1,7 +1,6 @@
-
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { 
     DollarSign, 
     PlusCircle, 
@@ -16,7 +15,9 @@ import {
     MoreHorizontal,
     FileText,
     Download,
-    History
+    History,
+    AlertTriangle,
+    RefreshCcw
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,19 +38,44 @@ export default function AdvancesPage() {
     const { toast } = useToast();
     const [advances, setAdvances] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
     const [searchTerm, setSearchTerm] = useState("");
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [selectedAdvance, setSelectedAdvance] = useState<any>(null);
+    const [refreshKey, setRefreshKey] = useState(0);
 
-    useEffect(() => {
+    const fetchAdvances = useCallback(() => {
         if (!user) return;
-        const q = query(collection(db, "advances"), where("userId", "==", user.uid), orderBy("date", "desc"));
+        setLoading(true);
+        setError(null);
+
+        const q = query(
+            collection(db, "advances"), 
+            where("userId", "==", user.uid), 
+            orderBy("date", "desc")
+        );
+
         const unsub = onSnapshot(q, (snap) => {
             setAdvances(snap.docs.map(d => ({ id: d.id, ...d.data() })));
             setLoading(false);
+            setError(null);
+        }, (err: any) => {
+            console.error("Firestore Error (Advances):", err);
+            setLoading(false);
+            if (err.code === 'failed-precondition') {
+                setError("INDEX_REQUIRED");
+            } else {
+                setError("Erreur de récupération.");
+            }
         });
+
         return () => unsub();
-    }, [user]);
+    }, [user, refreshKey]);
+
+    useEffect(() => {
+        const unsub = fetchAdvances();
+        return () => { if (unsub) unsub(); };
+    }, [fetchAdvances]);
 
     const filteredAdvances = useMemo(() => {
         return advances.filter(a => 
@@ -78,7 +104,20 @@ export default function AdvancesPage() {
         } catch (e) { toast({ variant: "destructive", title: "Erreur" }); }
     };
 
-    if (loading) return <div className="flex justify-center py-40"><Loader2 className="animate-spin h-10 w-10 text-primary" /></div>;
+    if (loading && refreshKey === 0) return <div className="flex justify-center py-40"><Loader2 className="animate-spin h-10 w-10 text-primary" /></div>;
+
+    if (error === "INDEX_REQUIRED") return (
+        <div className="flex flex-col items-center justify-center min-h-[500px] gap-6 text-center bg-card rounded-[40px] border-2 border-red-500/20 p-8">
+            <AlertTriangle className="h-16 w-16 text-orange-400" />
+            <div className="space-y-2">
+                <h2 className="text-2xl font-black uppercase italic tracking-tight text-foreground pr-2">Indexation Firestore Nécessaire</h2>
+                <p className="text-slate-500 font-bold max-w-md">Un index est en cours de création pour trier vos dossiers. Merci de patienter quelques instants.</p>
+            </div>
+            <Button onClick={() => setRefreshKey(prev => prev + 1)} className="bg-primary text-primary-foreground font-black uppercase tracking-widest gap-3 h-14 px-10 rounded-2xl shadow-xl">
+                <RefreshCcw className="h-5 w-5" /> Réessayer
+            </Button>
+        </div>
+    );
 
     return (
         <div className="space-y-10 animate-in fade-in duration-500 pb-20">
