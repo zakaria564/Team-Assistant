@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
@@ -18,7 +17,10 @@ import {
   Trophy,
   Users,
   MapPin,
-  CalendarDays
+  CalendarDays,
+  MoreHorizontal,
+  Pencil,
+  Trash2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,7 +29,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { db, auth } from "@/lib/firebase";
-import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { collection, query, where, onSnapshot, updateDoc, doc, serverTimestamp } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { format, isPast, isFuture, getYear, getMonth, compareDesc } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -35,6 +37,25 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { KpiCard } from "@/components/kpi-card";
 import { cn, formatAppDate } from "@/lib/utils";
+import { 
+  DropdownMenu, 
+  DropdownMenuTrigger, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuLabel, 
+  DropdownMenuSeparator 
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useToast } from "@/hooks/use-toast";
 
 const CATEGORIES = [
   "Seniors", "Seniors F", "U19", "U19 F", "U18", "U18 F", "U17", "U17 F", "U16", "U16 F", 
@@ -50,8 +71,10 @@ const MONTHS = [
 export default function EventsHistoryPage() {
   const [user] = useAuthState(auth);
   const router = useRouter();
+  const { toast } = useToast();
   const [events, setEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [eventToDelete, setEventToDelete] = useState<any>(null);
   
   // Filters
   const [searchTerm, setSearchTerm] = useState("");
@@ -62,18 +85,20 @@ export default function EventsHistoryPage() {
   useEffect(() => {
     if (!user) return;
 
-    // Requête simplifiée sans orderBy pour éviter le besoin d'un index composite
+    // Requête simplifiée : on récupère tout et on filtre client-side
     const q = query(
       collection(db, "events"),
       where("userId", "==", user.uid)
     );
 
     const unsubscribe = onSnapshot(q, (snap) => {
-      const data = snap.docs.map(d => ({ 
-        id: d.id, 
-        ...d.data(), 
-        date: d.data().date?.toDate() || new Date() 
-      }));
+      const data = snap.docs
+        .map(d => ({ 
+          id: d.id, 
+          ...d.data(), 
+          date: d.data().date?.toDate() || new Date() 
+        }))
+        .filter(e => !e.isDeleted); // Exclure les supprimés de l'historique actif
 
       // Tri chronologique inverse côté client (plus récent en premier)
       data.sort((a, b) => compareDesc(a.date, b.date));
@@ -118,6 +143,23 @@ export default function EventsHistoryPage() {
     };
   }, [events]);
 
+  const handleSoftDelete = async () => {
+      if (!eventToDelete || !user) return;
+      try {
+          await updateDoc(doc(db, "events", eventToDelete.id), {
+              isDeleted: true,
+              deletedAt: serverTimestamp(),
+              deletedBy: user.uid
+          });
+          toast({ title: "Événement déplacé dans la corbeille" });
+      } catch (e) {
+          console.error(e);
+          toast({ variant: "destructive", title: "Erreur lors de la suppression" });
+      } finally {
+          setEventToDelete(null);
+      }
+  };
+
   if (loading) return (
     <div className="flex flex-col items-center justify-center py-40">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
@@ -139,6 +181,9 @@ export default function EventsHistoryPage() {
             </p>
           </div>
         </div>
+        <Button asChild variant="outline" className="rounded-xl h-10 px-6 font-black uppercase text-[10px]">
+            <Link href="/dashboard/events/trash"><Trash2 className="mr-2 h-4 w-4" /> Corbeille</Link>
+        </Button>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
@@ -209,25 +254,42 @@ export default function EventsHistoryPage() {
                 </TabsList>
 
                 <TabsContent value="all" className="space-y-3">
-                    <EventList events={filteredEvents} />
+                    <EventList events={filteredEvents} onDelete={setEventToDelete} />
                 </TabsContent>
                 <TabsContent value="upcoming" className="space-y-3">
-                    <EventList events={filteredEvents.filter(e => e.status !== 'Archivé' && (e.status === 'À venir' || e.status === 'Prévu'))} />
+                    <EventList events={filteredEvents.filter(e => e.status !== 'Archivé' && (e.status === 'À venir' || e.status === 'Prévu'))} onDelete={setEventToDelete} />
                 </TabsContent>
                 <TabsContent value="past" className="space-y-3">
-                    <EventList events={filteredEvents.filter(e => e.status !== 'Archivé' && (e.status === 'Terminé' || e.status === 'Annulé' || isPast(e.date)))} />
+                    <EventList events={filteredEvents.filter(e => e.status !== 'Archivé' && (e.status === 'Terminé' || e.status === 'Annulé' || isPast(e.date)))} onDelete={setEventToDelete} />
                 </TabsContent>
                 <TabsContent value="archived" className="space-y-3">
-                    <EventList events={filteredEvents.filter(e => e.status === 'Archivé')} />
+                    <EventList events={filteredEvents.filter(e => e.status === 'Archivé')} onDelete={setEventToDelete} />
                 </TabsContent>
             </Tabs>
         </div>
       </Card>
+
+      <AlertDialog open={!!eventToDelete} onOpenChange={(o) => !o && setEventToDelete(null)}>
+        <AlertDialogContent className="rounded-3xl p-8 bg-card border-none shadow-2xl">
+            <AlertDialogHeader>
+                <AlertDialogTitle className="text-2xl font-black uppercase italic text-red-600">Déplacer vers la corbeille ?</AlertDialogTitle>
+                <AlertDialogDescription className="text-muted-foreground font-bold">
+                    L'événement sera déplacé dans la corbeille. Vous pourrez le restaurer ultérieurement.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="mt-8 gap-3">
+                <AlertDialogCancel className="bg-muted border-none rounded-xl font-bold h-12 uppercase text-[10px]">Annuler</AlertDialogCancel>
+                <AlertDialogAction onClick={handleSoftDelete} className="bg-red-600 text-white hover:bg-red-700 rounded-xl font-black h-12 uppercase text-[10px]">
+                    Confirmer
+                </AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
 
-function EventList({ events }: { events: any[] }) {
+function EventList({ events, onDelete }: { events: any[], onDelete: (e: any) => void }) {
     if (events.length === 0) {
         return (
             <div className="py-20 text-center opacity-30">
@@ -240,11 +302,11 @@ function EventList({ events }: { events: any[] }) {
     return (
         <div className="grid grid-cols-1 gap-3">
             {events.map((e) => (
-                <Link key={e.id} href={`/dashboard/events/${e.id}`}>
-                    <div className={cn(
-                        "p-4 md:p-6 bg-muted/20 border border-border rounded-2xl md:rounded-3xl hover:bg-muted/40 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4",
-                        e.status === 'Archivé' && "opacity-60 grayscale"
-                    )}>
+                <div key={e.id} className={cn(
+                    "p-4 md:p-6 bg-muted/20 border border-border rounded-2xl md:rounded-3xl hover:bg-muted/40 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4",
+                    e.status === 'Archivé' && "opacity-60 grayscale"
+                )}>
+                    <Link href={`/dashboard/events/${e.id}`} className="flex-1 min-w-0">
                         <div className="flex items-center gap-4 md:gap-6 min-w-0">
                             <div className="h-12 w-12 md:h-14 md:w-14 rounded-xl bg-card border border-border flex flex-col items-center justify-center shrink-0">
                                 <span className="text-[10px] font-black uppercase text-primary leading-none">{format(e.date, "MMM", { locale: fr })}</span>
@@ -264,23 +326,43 @@ function EventList({ events }: { events: any[] }) {
                                 </div>
                             </div>
                         </div>
-                        <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0 border-t sm:border-none pt-3 sm:pt-0">
-                            <div className="flex flex-col items-end gap-1">
-                                {e.scoreHome !== undefined && (
-                                    <span className="text-lg font-black italic text-foreground leading-none">{e.scoreHome} - {e.scoreAway}</span>
-                                )}
-                                <div className="flex items-center gap-2">
-                                    {e.status === 'Terminé' && <CheckCircle2 className="h-3 w-3 text-emerald-500" />}
-                                    {e.status === 'Archivé' && <Archive className="h-3 w-3 text-slate-400" />}
-                                    <span className="text-[8px] font-black uppercase tracking-widest text-slate-500">{e.status}</span>
-                                </div>
-                            </div>
-                            <div className="h-8 w-8 md:h-10 md:w-10 rounded-xl bg-card border border-border flex items-center justify-center text-primary">
-                                <ChevronRight className="h-5 w-5" />
+                    </Link>
+                    <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0 border-t sm:border-none pt-3 sm:pt-0">
+                        <div className="flex flex-col items-end gap-1">
+                            {e.scoreHome !== undefined && (
+                                <span className="text-lg font-black italic text-foreground leading-none">{e.scoreHome} - {e.scoreAway}</span>
+                            )}
+                            <div className="flex items-center gap-2">
+                                {e.status === 'Terminé' && <CheckCircle2 className="h-3 w-3 text-emerald-500" />}
+                                {e.status === 'Archivé' && <Archive className="h-3 w-3 text-slate-400" />}
+                                <span className="text-[8px] font-black uppercase tracking-widest text-slate-500">{e.status}</span>
                             </div>
                         </div>
+                        <div className="flex items-center gap-2">
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl hover:bg-card">
+                                        <MoreHorizontal className="h-5 w-5 text-slate-500" />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-52 p-2 rounded-2xl bg-card border-border shadow-2xl">
+                                    <DropdownMenuItem asChild>
+                                        <Link href={`/dashboard/events/${e.id}/edit`} className="cursor-pointer rounded-xl h-11 gap-3 font-bold text-xs">
+                                            <Pencil className="h-4 w-4" /> Modifier
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem onClick={() => onDelete(e)} className="text-red-500 cursor-pointer rounded-xl h-11 gap-3 font-black text-xs focus:bg-red-500/10">
+                                        <Trash2 className="h-4 w-4" /> Supprimer
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                            <Link href={`/dashboard/events/${e.id}`} className="h-8 w-8 md:h-10 md:w-10 rounded-xl bg-card border border-border flex items-center justify-center text-primary">
+                                <ChevronRight className="h-5 w-5" />
+                            </Link>
+                        </div>
                     </div>
-                </Link>
+                </div>
             ))}
         </div>
     );

@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useCallback, use } from "react";
@@ -23,7 +22,8 @@ import {
   RefreshCcw, 
   FileText, 
   MessageSquare,
-  AlertTriangle
+  AlertTriangle,
+  Trash2
 } from "lucide-react";
 import { format, isPast, addHours } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -68,6 +68,7 @@ export default function EventDetailPage(props: PageProps) {
   const [loading, setLoading] = useState(true);
   const [isScoreDialogOpen, setIsScoreDialogOpen] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   
   const [attendance, setAttendance] = useState<any[]>([]);
   const [playersMap, setPlayersMap] = useState<Record<string, any>>({});
@@ -83,6 +84,10 @@ export default function EventDetailPage(props: PageProps) {
         return; 
       }
       const data = snap.data();
+      if (data.isDeleted) {
+          router.push('/dashboard/events/trash');
+          return;
+      }
       setEvent({ id: snap.id, ...data, date: data.date.toDate() });
 
       const qAtt = query(
@@ -166,6 +171,24 @@ export default function EventDetailPage(props: PageProps) {
     }
   };
 
+  const handleSoftDelete = async () => {
+      if (!eventId || deleting || !user) return;
+      setDeleting(true);
+      try {
+          await updateDoc(doc(db, "events", eventId), {
+              isDeleted: true,
+              deletedAt: serverTimestamp(),
+              deletedBy: user.uid
+          });
+          toast({ title: "Événement déplacé dans la corbeille" });
+          router.push('/dashboard/events');
+      } catch (e) {
+          console.error(e);
+          toast({ variant: "destructive", title: "Erreur de suppression" });
+          setDeleting(false);
+      }
+  };
+
   if (loading) return <div className="flex flex-col items-center justify-center py-40"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
   if (!event) return null;
 
@@ -227,6 +250,27 @@ export default function EventDetailPage(props: PageProps) {
                                 <AlertDialogCancel className="bg-muted border-none rounded-xl font-bold h-12 uppercase text-[10px]">Annuler</AlertDialogCancel>
                                 <AlertDialogAction onClick={handleArchive} disabled={archiving} className="bg-primary text-black hover:bg-[#A7E635] rounded-xl font-black h-12 uppercase text-[10px]">
                                     {archiving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirmer l'Archivage"}
+                                </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="ghost" className="flex-1 md:flex-none bg-red-500/10 rounded-xl md:rounded-2xl h-10 md:h-14 px-4 md:px-8 font-black uppercase tracking-widest text-[8px] md:text-[10px] text-red-500">
+                                <Trash2 className="mr-2 h-3.5 w-3.5" /> SUPPRIMER
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="rounded-3xl p-8 bg-card border-none shadow-2xl">
+                            <AlertDialogHeader>
+                                <AlertDialogTitle className="text-2xl font-black uppercase italic tracking-tighter text-red-600">Déplacer vers la corbeille ?</AlertDialogTitle>
+                                <AlertDialogDescription className="text-muted-foreground font-bold">
+                                    L'événement ne sera plus visible dans le calendrier ni dans l'historique actif. Vous pourrez le restaurer depuis la corbeille.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter className="mt-8 gap-3">
+                                <AlertDialogCancel className="bg-muted border-none rounded-xl font-bold h-12 uppercase text-[10px]">Annuler</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleSoftDelete} disabled={deleting} className="bg-red-600 text-white hover:bg-red-700 rounded-xl font-black h-12 uppercase text-[10px]">
+                                    {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Supprimer"}
                                 </AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>

@@ -17,7 +17,8 @@ import {
     ChevronDown,
     Home,
     Printer,
-    CheckSquare
+    CheckSquare,
+    Trash2
 } from "lucide-react";
 import { useState, useEffect } from "react";
 
@@ -43,6 +44,7 @@ export function SidebarNav({ onLinkClick }: SidebarNavProps) {
         { href: "/dashboard/attendance", label: "Présences", icon: CheckSquare },
         { href: "/dashboard/coaches", label: "Entraîneurs", icon: ClipboardList },
         { href: "/dashboard/events", label: "Événements", icon: Calendar },
+        { href: "/dashboard/events/trash", label: "Corbeille", icon: Trash2 },
         { href: "/dashboard/opponents", label: "Adversaires", icon: Shield },
         { href: "/dashboard/rankings", label: "Classements", icon: Trophy },
       ]

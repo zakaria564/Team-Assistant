@@ -1,4 +1,3 @@
-
 "use client";
 
 import React from "react";
@@ -10,7 +9,7 @@ import { PlusCircle, Clock, MapPin, Users, Loader2, ArrowLeft, Pencil, MoreHoriz
 import Link from "next/link";
 import { format, isSameDay, isToday, compareAsc, addHours, isPast } from "date-fns";
 import { fr } from "date-fns/locale";
-import { collection, query, onSnapshot, doc, deleteDoc, where, orderBy } from "firebase/firestore";
+import { collection, query, onSnapshot, doc, updateDoc, where, orderBy, serverTimestamp } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
@@ -50,6 +49,7 @@ interface Event {
     teamAway?: string;
     scoreHome?: number;
     scoreAway?: number;
+    isDeleted?: boolean;
 }
 
 export default function EventsPage() {
@@ -81,8 +81,8 @@ export default function EventsPage() {
                 date: data.date?.toDate() || new Date()
             } as Event;
         })
-        // On filtre les archivés côté client pour éviter le besoin d'un index composite
-        .filter(event => event.status !== "Archivé");
+        // On filtre les archivés et les supprimés côté client pour éviter le besoin d'un index composite
+        .filter(event => event.status !== "Archivé" && !event.isDeleted);
 
       // Tri chronologique côté client
       eventsData.sort((a, b) => compareAsc(a.date, b.date));
@@ -124,12 +124,17 @@ export default function EventsPage() {
   };
 
   const handleDeleteEvent = async () => {
-    if (!eventToDelete) return;
+    if (!eventToDelete || !user) return;
     try {
-      await deleteDoc(doc(db, "events", eventToDelete.id));
-      toast({ title: "Événement supprimé définitivement" });
+      await updateDoc(doc(db, "events", eventToDelete.id), {
+          isDeleted: true,
+          deletedAt: serverTimestamp(),
+          deletedBy: user.uid
+      });
+      toast({ title: "Événement déplacé dans la corbeille" });
     } catch (error) {
       console.error(error);
+      toast({ variant: "destructive", title: "Erreur lors de la suppression" });
     } finally {
         setEventToDelete(null);
     }
@@ -156,6 +161,11 @@ export default function EventsPage() {
             <Button asChild variant="outline" className="flex-1 md:flex-none border-border rounded-xl h-12 md:h-14 px-4 md:px-8 font-black uppercase tracking-widest text-[9px] md:text-[10px]">
                 <Link href="/dashboard/events/history">
                     <History className="mr-2 h-4 w-4 text-primary" /> HISTORIQUE
+                </Link>
+            </Button>
+            <Button asChild variant="outline" className="flex-1 md:flex-none border-border rounded-xl h-12 md:h-14 px-4 md:px-8 font-black uppercase tracking-widest text-[9px] md:text-[10px]">
+                <Link href="/dashboard/events/trash">
+                    <Trash2 className="mr-2 h-4 w-4 text-slate-500" /> CORBEILLE
                 </Link>
             </Button>
             <Button asChild className="flex-1 md:flex-none bg-primary hover:bg-[#A7E635] text-primary-foreground rounded-xl md:rounded-2xl h-12 md:h-14 px-6 md:px-10 font-black uppercase tracking-widest text-[9px] md:text-[10px] shadow-2xl">
@@ -281,9 +291,9 @@ export default function EventsPage() {
       <AlertDialog open={!!eventToDelete} onOpenChange={(o) => !o && setEventToDelete(null)}>
         <AlertDialogContent className="rounded-3xl border-none shadow-2xl p-6 md:p-10 bg-card">
             <AlertDialogHeader>
-                <AlertDialogTitle className="text-xl md:text-3xl font-black uppercase tracking-tight italic text-red-600 leading-none pr-2">Suppression Définitive</AlertDialogTitle>
+                <AlertDialogTitle className="text-xl md:text-3xl font-black uppercase tracking-tight italic text-red-600 leading-none pr-2">Suppression Temporaire</AlertDialogTitle>
                 <AlertDialogDescription className="text-muted-foreground font-bold text-xs md:text-base mt-4">
-                  Cette action supprimera l'événement ainsi que toutes les statistiques associées de manière irréversible. Pour conserver une trace, préférez l'archivage.
+                  L'événement sera déplacé vers la corbeille. Vous pourrez le restaurer ultérieurement si nécessaire.
                 </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter className="mt-8 md:mt-10 gap-2 md:gap-4">
