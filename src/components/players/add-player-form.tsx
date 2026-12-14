@@ -55,7 +55,7 @@ const compressForFirestore = (dataUrl: string, maxWidth: number = 300): Promise<
       let width = img.width;
       let height = img.height;
       if (width > height) { if (width > maxWidth) { height *= maxWidth / width; width = maxWidth; } }
-      else { if (height > maxWidth) { width *= maxWidth / height; height = maxSize; } }
+      else { if (height > maxWidth) { width *= maxWidth / height; height = maxWidth; } }
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
@@ -419,16 +419,17 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                           <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Email</FormLabel><FormControl><Input type="email" {...field} value={field.value ?? ""} className="h-10 text-xs bg-background border-border" /></FormControl></FormItem>)} />
                           <FormField control={form.control} name="city" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Ville</FormLabel><FormControl><Input {...field} value={field.value ?? ""} className="h-10 text-xs bg-background border-border" /></FormControl></FormItem>)} />
                       </div>
-                      <FormField control={form.control} name="address" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Adresse Résidentielle</FormLabel><FormControl><Textarea {...field} value={field.value ?? ""} className="min-h-[60px] text-xs bg-background border-border" /></FormControl></FormItem>)} />
+                      <FormField control={form.control} name="address" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Adresse Résidentielle</FormLabel><FormControl><Textarea {...field} value={field.value ?? ""} className="min-h-[80px] text-xs bg-background border-border" /></FormControl></FormItem>)} />
                   </div>
 
                   {/* IV. Profil Sportif */}
                   <div className="space-y-4 md:space-y-6">
                       <div className="flex items-center gap-3"><div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><Shirt className="h-4 w-4" /></div><h3 className="text-sm font-black uppercase italic text-foreground">IV. Profil Sportif</h3></div>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                           <FormField control={form.control} name="category" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Catégorie</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-10 text-xs bg-background border-border font-black text-primary"><SelectValue placeholder="Sélectionner..." /></SelectTrigger></FormControl><SelectContent>{playerCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>)} />
                           <FormField control={form.control} name="status" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Statut</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-10 text-xs bg-background border-border"><SelectValue /></SelectTrigger></FormControl><SelectContent>{playerStatuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent></Select></FormItem>)} />
                           <FormField control={form.control} name="positionMain" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Poste Principal</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-10 text-xs bg-background border-border"><SelectValue /></SelectTrigger></FormControl><SelectContent>{playerPositions.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                          <FormField control={form.control} name="positionSecondary" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Poste Secondaire</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-10 text-xs bg-background border-border"><SelectValue placeholder="Choisir..." /></SelectTrigger></FormControl><SelectContent>{playerPositions.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent></Select></FormItem>)} />
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                           <FormField control={form.control} name="number" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground"># Maillot</FormLabel><FormControl><Input type="number" {...field} value={field.value ?? ""} className="h-10 text-xs bg-background border-border font-black text-primary" /></FormControl></FormItem>)} />
