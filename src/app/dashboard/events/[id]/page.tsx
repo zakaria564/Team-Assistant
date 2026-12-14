@@ -32,7 +32,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { AddScoreForm } from "@/components/events/add-score-form";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { cn } from "@/lib/utils";
+import { cn, formatAppDate } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import {
   AlertDialog,
@@ -182,7 +182,7 @@ export default function EventDetailPage(props: PageProps) {
             "bg-card shadow-xl rounded-xl flex items-center justify-center border border-border overflow-hidden p-1.5 shrink-0",
             size === "large" ? "h-12 w-12 md:h-20 md:w-20" : "h-8 w-8"
         )}>
-            {teamLogos[trimmed] ? (<img src={teamLogos[trimmed]!} alt={name} className="h-full w-full object-contain" />) : (<Trophy className={cn("text-slate-700 dark:text-slate-500", size === "large" ? "h-6 w-6 md:h-8 md:w-8" : "h-3 w-3")} />)}
+            {teamLogos[trimmed] ? (<img src={teamLogos[trimmed]!} alt={name} className="h-full w-full object-contain p-1" />) : (<Trophy className={cn("text-slate-700 dark:text-slate-500", size === "large" ? "h-6 w-6 md:h-8 md:w-8" : "h-3 w-3")} />)}
         </div>
     );
   };
@@ -360,7 +360,7 @@ export default function EventDetailPage(props: PageProps) {
 
         <div className="lg:col-span-4 space-y-6">
             <div className="bg-card p-6 md:p-10 rounded-3xl md:rounded-[40px] border border-border space-y-6 md:space-y-8 shadow-2xl">
-                <h3 className="text-[10px] md:text-sm font-black text-primary uppercase tracking-widest italic flex items-center gap-3"><Flag className="h-4 w-4 md:h-5 md:w-5" /> Bilan Technique</h3>
+                <h3 className="text-[10px] md:sm font-black text-primary uppercase tracking-widest italic flex items-center gap-3"><Flag className="h-4 w-4 md:h-5 md:w-5" /> Bilan Technique</h3>
                 <div className="space-y-4 md:space-y-6">
                     <div className="flex justify-between items-end border-b border-border pb-3 md:pb-4"><span className="text-[8px] md:text-[10px] font-bold text-slate-500 uppercase">Présents</span><span className="text-lg md:text-2xl font-black text-emerald-500 italic">{attendance.filter(r => r.status === 'P' || r.status === 'R').length}</span></div>
                     <div className="flex justify-between items-end border-b border-border pb-3 md:pb-4"><span className="text-[8px] md:text-[10px] font-bold text-slate-500 uppercase">Absents</span><span className="text-lg md:text-2xl font-black text-red-500 italic">{attendance.filter(r => r.status === 'A' || r.status === 'AJ').length}</span></div>
@@ -368,12 +368,12 @@ export default function EventDetailPage(props: PageProps) {
                 </div>
             </div>
             <div className="bg-card p-6 md:p-10 rounded-3xl md:rounded-[40px] border border-border shadow-2xl">
-                <h3 className="text-[10px] md:text-sm font-black text-foreground uppercase tracking-widest italic flex items-center gap-3 mb-4 md:mb-6"><Users className="h-4 w-4 md:h-5 md:w-5 text-primary" /> Groupe</h3>
+                <h3 className="text-[10px] md:sm font-black text-foreground uppercase tracking-widest italic flex items-center gap-3 mb-4 md:mb-6"><Users className="h-4 w-4 md:h-5 md:w-5 text-primary" /> Groupe</h3>
                 <div className="p-4 md:p-6 bg-background rounded-2xl md:rounded-[24px] border border-border text-center"><span className="text-xl md:text-3xl font-black italic text-primary tracking-tight uppercase">{event.category}</span></div>
             </div>
             
             <div className="bg-card p-6 md:p-10 rounded-3xl md:rounded-[40px] border border-border shadow-2xl space-y-4">
-                <h3 className="text-[10px] md:text-sm font-black text-slate-500 uppercase tracking-widest italic flex items-center gap-3"><FileText className="h-4 w-4" /> Métadonnées</h3>
+                <h3 className="text-[10px] md:sm font-black text-slate-500 uppercase tracking-widest italic flex items-center gap-3"><FileText className="h-4 w-4" /> Métadonnées</h3>
                 <div className="space-y-3">
                     <div className="flex justify-between items-center text-[8px] md:text-[10px] font-bold">
                         <span className="text-slate-400 uppercase">Créé le</span>
