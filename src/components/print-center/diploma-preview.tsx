@@ -130,33 +130,33 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                     ) : (
                         <div className="absolute inset-0 bg-[#FDFBF7] border-[40px] border-double border-[#D4AF37] flex flex-col items-center justify-center">
                             <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: 'radial-gradient(#D4AF37 1px, transparent 0)', backgroundSize: '20px 20px' }}></div>
-                            <div className="absolute top-4 left-1/2 -translate-x-1/2 p-4 opacity-15">
-                                <Trophy className="h-40 w-40 text-[#D4AF37]" />
+                            <div className="absolute top-2 left-1/2 -translate-x-1/2 p-4 opacity-15">
+                                <Trophy className="h-32 w-32 text-[#D4AF37]" />
                             </div>
                             <div className="absolute bottom-4 right-4 p-8 opacity-20"><Award className="h-40 w-40 text-[#D4AF37]" /></div>
                         </div>
                     )}
                     
-                    <div className="absolute inset-0 flex flex-col items-center p-20 z-10">
-                        <header className="w-full flex justify-between items-center mb-6">
+                    <div className="absolute inset-0 flex flex-col items-center p-12 md:p-16 z-10">
+                        <header className="w-full flex justify-between items-center mb-4">
                             <div className="flex items-center gap-6">
-                                <div className="h-32 w-32 bg-white rounded-[32px] p-2.5 border-4 border-[#D4AF37] shadow-xl overflow-hidden flex items-center justify-center rotate-3">
+                                <div className="h-28 w-28 bg-white rounded-[32px] p-2.5 border-4 border-[#D4AF37] shadow-xl overflow-hidden flex items-center justify-center rotate-3">
                                     {club?.logoUrl ? <img src={club.logoUrl} className="h-full w-full object-contain" alt="Club Logo" /> : <span className="text-4xl font-black text-[#0B1220]">{club?.clubName?.charAt(0) || 'C'}</span>}
                                 </div>
                                 <div className="text-left">
-                                    <h1 className="text-xl font-black uppercase tracking-[0.2em] text-[#0B1220] leading-none mb-1">{club?.clubName || "VOTRE CLUB FC"}</h1>
-                                    <p className="text-[9px] font-bold text-[#D4AF37] uppercase tracking-[0.4em]">Académie de Football d'Excellence</p>
+                                    <h1 className="text-lg font-black uppercase tracking-[0.2em] text-[#0B1220] leading-none mb-1">{club?.clubName || "VOTRE CLUB FC"}</h1>
+                                    <p className="text-[8px] font-bold text-[#D4AF37] uppercase tracking-[0.4em]">Académie de Football d'Excellence</p>
                                 </div>
                             </div>
                             
                             <div className="flex items-center gap-6">
                                 <div className="text-right">
-                                    <div className="bg-[#0B1220] text-white px-6 py-2 rounded-xl font-black italic tracking-tighter shadow-lg mb-2">
+                                    <div className="bg-[#0B1220] text-white px-5 py-1.5 rounded-xl font-black italic tracking-tighter shadow-lg mb-1.5">
                                         SAISON {currentSeason}
                                     </div>
                                     <p className="text-[7px] font-black uppercase text-slate-400 tracking-widest">Certification Élite</p>
                                 </div>
-                                <div className="h-28 w-28 bg-white rounded-2xl p-2 border-4 border-[#D4AF37] shadow-xl overflow-hidden flex items-center justify-center -rotate-3">
+                                <div className="h-24 w-24 bg-white rounded-2xl p-2 border-4 border-[#D4AF37] shadow-xl overflow-hidden flex items-center justify-center -rotate-3">
                                     {club?.adminPhotoUrl ? (
                                         <img src={club.adminPhotoUrl} className="h-full w-full object-cover" alt="Admin Photo" />
                                     ) : (
@@ -168,78 +168,78 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                             </div>
                         </header>
 
-                        <main className="flex-grow flex flex-col items-center text-center w-full">
-                            <div className="flex flex-col items-center mb-6">
-                                <h2 className="text-8xl font-black uppercase tracking-[0.1em] text-[#0B1220] leading-[1.1]">
+                        <main className="flex-grow flex flex-col items-center text-center w-full min-h-0">
+                            <div className="flex flex-col items-center mb-4">
+                                <h2 className="text-7xl font-black uppercase tracking-[0.1em] text-[#0B1220] leading-none">
                                     DIPLÔME
                                 </h2>
                                 
-                                <div className="h-1.5 w-64 bg-[#D4AF37] rounded-full mt-12 mb-6"></div>
+                                <div className="h-1 w-64 bg-[#D4AF37] rounded-full mt-8 mb-4"></div>
                                 
-                                <p className="text-4xl font-black uppercase italic tracking-tighter text-[#D4AF37]">
+                                <p className="text-3xl font-black uppercase italic tracking-tighter text-[#D4AF37]">
                                     {awardSubTitle}
                                 </p>
                             </div>
 
-                            <div className="flex items-center justify-center gap-16 py-8 w-full max-w-4xl bg-white/50 backdrop-blur-sm rounded-[60px] border-2 border-[#D4AF37]/20 shadow-inner">
+                            <div className="flex items-center justify-center gap-12 py-6 w-full max-w-4xl bg-white/50 backdrop-blur-sm rounded-[60px] border-2 border-[#D4AF37]/20 shadow-inner">
                                 <div className="relative">
-                                    <div className="h-48 w-48 border-8 border-white rounded-[40px] overflow-hidden bg-slate-100 shadow-2xl rotate-[-3deg]">
+                                    <div className="h-40 w-40 border-8 border-white rounded-[40px] overflow-hidden bg-slate-100 shadow-2xl rotate-[-3deg]">
                                         {player.photoUrl ? (
                                             <img src={player.photoUrl} className="h-full w-full object-cover" alt={player.name} />
                                         ) : (
                                             <div className="h-full w-full flex items-center justify-center bg-slate-200 text-slate-400">
-                                                <User className="h-24 w-24" />
+                                                <User className="h-20 w-20" />
                                             </div>
                                         )}
                                     </div>
-                                    <div className="absolute -bottom-4 -right-4 bg-[#0B1220] text-white h-16 w-16 rounded-2xl flex items-center justify-center font-black text-2xl italic border-4 border-[#D4AF37] shadow-xl rotate-[10deg]">
+                                    <div className="absolute -bottom-2 -right-2 bg-[#0B1220] text-white h-14 w-14 rounded-2xl flex items-center justify-center font-black text-xl italic border-4 border-[#D4AF37] shadow-xl rotate-[10deg]">
                                         #{player.number || '--'}
                                     </div>
                                 </div>
 
-                                <div className="text-left space-y-4">
-                                    <div className="space-y-1">
-                                        <p className="text-sm font-black italic text-slate-500 uppercase tracking-[0.2em] mb-1">
+                                <div className="text-left space-y-3">
+                                    <div className="space-y-0.5">
+                                        <p className="text-xs font-black italic text-slate-500 uppercase tracking-[0.2em] mb-1">
                                             {isFemale ? 'Le club félicite Madame' : 'Le club félicite Monsieur'}
                                         </p>
-                                        <p className="text-xl font-medium text-[#D4AF37] uppercase tracking-widest">Décerné à l'athlète :</p>
-                                        <h3 className="text-6xl font-black uppercase tracking-tight text-[#0B1220] italic leading-tight">{player.firstName} {player.name}</h3>
+                                        <p className="text-lg font-medium text-[#D4AF37] uppercase tracking-widest">Décerné à l'athlète :</p>
+                                        <h3 className="text-5xl font-black uppercase tracking-tight text-[#0B1220] italic leading-tight">{player.firstName} {player.name}</h3>
                                     </div>
                                     
                                     <div className="flex items-center gap-6">
-                                        <span className="px-8 py-3 bg-[#0B1220] text-white font-black uppercase tracking-[0.2em] rounded-2xl text-xs shadow-xl">
+                                        <span className="px-6 py-2 bg-[#0B1220] text-white font-black uppercase tracking-[0.2em] rounded-2xl text-[10px] shadow-xl">
                                             CATÉGORIE {player.category}
                                         </span>
                                         {statValue && (
-                                            <div className="flex items-center gap-3 text-[#D4AF37]">
-                                                <Sparkles className="h-6 w-6" />
-                                                <span className="text-2xl font-black uppercase italic tracking-tighter">{statValue}</span>
+                                            <div className="flex items-center gap-2 text-[#D4AF37]">
+                                                <Sparkles className="h-5 w-5" />
+                                                <span className="text-xl font-black uppercase italic tracking-tighter">{statValue}</span>
                                             </div>
                                         )}
                                     </div>
                                 </div>
                             </div>
 
-                            <p className="mt-12 text-2xl font-bold text-slate-500 max-w-4xl leading-relaxed italic text-center">
+                            <p className="mt-8 text-xl font-bold text-slate-600 max-w-4xl leading-relaxed italic text-center">
                                 « En reconnaissance de son talent exceptionnel, de sa détermination sans faille et de son esprit sportif exemplaire ayant contribué au rayonnement du club. »
                             </p>
                         </main>
 
-                        <footer className="mt-auto w-full flex justify-between items-end border-t-2 border-slate-100 pt-6">
-                            <div className="text-left space-y-4">
+                        <footer className="mt-auto w-full flex justify-between items-end border-t-2 border-slate-100 pt-4">
+                            <div className="text-left space-y-3">
                                 <div className="flex items-center gap-2 text-[#D4AF37]">
-                                    <ShieldCheck className="h-6 w-6" />
-                                    <span className="text-[10px] font-black uppercase tracking-[0.3em]">Certification Team Assistant Pro</span>
+                                    <ShieldCheck className="h-5 w-5" />
+                                    <span className="text-[9px] font-black uppercase tracking-[0.3em]">Certification Team Assistant Pro</span>
                                 </div>
-                                <div className="space-y-1">
-                                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest leading-none">Date de délivrance</p>
-                                    <p className="text-xl font-black uppercase italic text-[#0B1220]">{dateStr}</p>
+                                <div className="space-y-0.5">
+                                    <p className="text-[9px] font-black uppercase text-slate-400 tracking-widest leading-none">Date de délivrance</p>
+                                    <p className="text-lg font-black uppercase italic text-[#0B1220]">{dateStr}</p>
                                 </div>
                             </div>
 
-                            <div className="text-center min-w-[280px] space-y-6">
-                                <p className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-400 italic mb-8">Cachet & Signature de la Direction</p>
-                                <div className="w-full border-b-4 border-[#D4AF37] opacity-30"></div>
+                            <div className="text-center min-w-[280px] space-y-4">
+                                <p className="text-[9px] font-black uppercase tracking-[0.4em] text-slate-400 italic mb-4">Cachet & Signature de la Direction</p>
+                                <div className="w-full border-b-4 border-[#D4AF37] opacity-40"></div>
                             </div>
                         </footer>
                     </div>
