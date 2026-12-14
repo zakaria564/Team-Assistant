@@ -201,32 +201,45 @@ export default function BonusesPage() {
 
     // Collective Report Calculations
     const collectiveData = useMemo(() => {
+        // Initial Filter on Bonus Status
         let results = bonuses.filter(b => b.status !== 'Annulée');
-        if (collReportFilters.type !== 'all') results = results.filter(b => b.beneficiaryType === collReportFilters.type);
-        if (collReportFilters.category !== 'all') results = results.filter(b => b.categoryName === collReportFilters.category);
         
-        // Group by Beneficiary
+        // Filter by Type (Player/Coach)
+        if (collReportFilters.type !== 'all') {
+            results = results.filter(b => b.beneficiaryType === collReportFilters.type);
+        }
+        
+        // Group by Beneficiary and apply Team Category Filter
         const membersMap: Record<string, any> = {};
         results.forEach(b => {
             (b.beneficiaryIds || []).forEach((bid: string) => {
-                const member = b.beneficiaryType === 'player' ? players.find(p => p.id === bid) : coaches.find(c => c.id === bid);
+                const member = b.beneficiaryType === 'player' 
+                    ? players.find(p => p.id === bid) 
+                    : coaches.find(c => c.id === bid);
+                
+                if (!member) return;
+
+                // TEAM CATEGORY FILTER
+                if (collReportFilters.category !== 'all' && member.category !== collReportFilters.category) {
+                    return;
+                }
+
                 if (!membersMap[bid]) {
                     membersMap[bid] = {
                         id: bid,
-                        name: member ? (member.firstName ? `${member.firstName} ${member.name}` : member.name) : "Membre inconnu",
+                        name: member.firstName ? `${member.firstName} ${member.name}` : member.name,
                         type: b.beneficiaryType,
-                        category: member?.category || "---",
+                        category: member.category || "---",
                         total: 0,
                         paid: 0,
                         count: 0
                     };
                 }
-                // Si la prime est collective, on divise le montant ? 
-                // Dans votre app, le montant semble être le montant GLOBAL de la prime.
-                // On va considérer que le montant enregistré est le montant par bénéficiaire pour simplifier ici, 
-                // ou s'adapter si c'est un montant global partagé.
-                membersMap[bid].total += b.amount;
-                membersMap[bid].paid += b.paidAmount;
+
+                // If collective, split amount by total beneficiaries in the record
+                const splitFactor = b.beneficiaryIds?.length || 1;
+                membersMap[bid].total += (b.amount || 0) / splitFactor;
+                membersMap[bid].paid += (b.paidAmount || 0) / splitFactor;
                 membersMap[bid].count++;
             });
         });
@@ -273,10 +286,10 @@ export default function BonusesPage() {
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8">
-                <KpiCard title="TOTAL JOUEURS" value={`${stats.playerStats.total} DH`} icon={Users} description={`${stats.playerStats.count} athlètes récompensés`} />
-                <KpiCard title="TOTAL STAFF" value={`${stats.coachStats.total} DH`} icon={ClipboardList} description={`${stats.coachStats.count} membres du staff`} />
-                <KpiCard title="TOTAL GÉNÉRAL" value={`${stats.totalAmount} DH`} icon={TrendingUp} description="Engagement financier total" />
-                <KpiCard title="RESTE À PAYER" value={`${stats.totalRemaining} DH`} icon={Clock} description="Primes en attente de versement" extra={<Badge className="bg-red-500/10 text-red-500 text-[8px] font-black">SOLDE</Badge>} />
+                <KpiCard title="TOTAL JOUEURS" value={`${stats.playerStats.total.toFixed(0)} DH`} icon={Users} description={`${stats.playerStats.count} athlètes récompensés`} />
+                <KpiCard title="TOTAL STAFF" value={`${stats.coachStats.total.toFixed(0)} DH`} icon={ClipboardList} description={`${stats.coachStats.count} membres du staff`} />
+                <KpiCard title="TOTAL GÉNÉRAL" value={`${stats.totalAmount.toFixed(0)} DH`} icon={TrendingUp} description="Engagement financier total" />
+                <KpiCard title="RESTE À PAYER" value={`${stats.totalRemaining.toFixed(0)} DH`} icon={Clock} description="Primes en attente de versement" extra={<Badge className="bg-red-500/10 text-red-500 text-[8px] font-black">SOLDE</Badge>} />
             </div>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -319,7 +332,7 @@ export default function BonusesPage() {
                                                 <Pie data={stats.chartData} innerRadius={60} outerRadius={100} paddingAngle={5} dataKey="value">
                                                     {stats.chartData.map((entry, index) => <Cell key={`cell-${index}`} fill={['#B8F34A', '#263449', '#64748B', '#F59E0B'][index % 4]} stroke="none" />)}
                                                 </Pie>
-                                                <Tooltip contentStyle={{ borderRadius: '20px', border: 'none', boxShadow: '0 20px 50px rgba(0,0,0,0.1)' }} formatter={(value: any) => `${value} DH`} />
+                                                <Tooltip contentStyle={{ borderRadius: '20px', border: 'none', boxShadow: '0 20px 50px rgba(0,0,0,0.1)' }} formatter={(value: any) => `${value.toFixed(0)} DH`} />
                                                 <Legend verticalAlign="bottom" wrapperStyle={{ paddingTop: '20px' }} />
                                             </PieChart>
                                         </ResponsiveContainer>
@@ -366,7 +379,7 @@ export default function BonusesPage() {
                                 {reportTarget && (
                                     <div className="p-6 bg-secondary/50 rounded-[32px] border border-border flex items-center gap-6 animate-in slide-in-from-bottom-4">
                                         <div className="h-16 w-16 rounded-[24px] bg-white border border-border overflow-hidden shadow-sm flex items-center justify-center shrink-0">
-                                            {reportTarget.photoUrl ? <img src={reportTarget.photoUrl} className="h-full w-full object-cover" /> : <User className="h-8 w-8 text-slate-300" />}
+                                            {reportTarget.photoUrl ? <img src={reportTarget.photoUrl} className="h-full w-full object-cover" alt="Portrait" /> : <User className="h-8 w-8 text-slate-300" />}
                                         </div>
                                         <div className="flex-1 min-w-0">
                                             <h4 className="text-lg font-black uppercase italic truncate">{reportTarget.firstName ? `${reportTarget.firstName} ${reportTarget.name}` : reportTarget.name}</h4>
@@ -443,7 +456,7 @@ export default function BonusesPage() {
                     <div className="flex justify-between items-start border-b-4 border-black pb-10 mb-10">
                         <div className="flex items-center gap-8">
                             <div className="h-24 w-24 border-4 border-primary p-2 bg-white flex items-center justify-center overflow-hidden">
-                                {clubInfo?.logoUrl ? <img src={clubInfo.logoUrl} className="h-full w-full object-contain" /> : <div className="text-4xl font-black">C</div>}
+                                {clubInfo?.logoUrl ? <img src={clubInfo.logoUrl} className="h-full w-full object-contain" alt="Logo" /> : <div className="text-4xl font-black">C</div>}
                             </div>
                             <div>
                                 <h1 className="text-3xl font-black uppercase italic tracking-tighter">{clubInfo?.clubName || "CLUB SPORTIF"}</h1>
@@ -459,7 +472,7 @@ export default function BonusesPage() {
                         <div className="grid grid-cols-2 gap-10 mb-16 bg-slate-50 p-10 rounded-[40px]">
                             <div className="flex items-center gap-8">
                                 <div className="h-28 w-28 rounded-[24px] border-4 border-white shadow-xl overflow-hidden bg-slate-200">
-                                    {reportTarget.photoUrl ? <img src={reportTarget.photoUrl} className="h-full w-full object-cover" /> : <User className="h-16 w-16 text-slate-400" />}
+                                    {reportTarget.photoUrl ? <img src={reportTarget.photoUrl} className="h-full w-full object-cover" alt="Portrait" /> : <User className="h-16 w-16 text-slate-400" />}
                                 </div>
                                 <div>
                                     <h2 className="text-3xl font-black uppercase italic text-black leading-none">{reportTarget.firstName ? `${reportTarget.firstName} ${reportTarget.name}` : reportTarget.name}</h2>
@@ -473,11 +486,11 @@ export default function BonusesPage() {
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="bg-white p-4 border border-slate-200 rounded-2xl">
                                     <p className="text-[9px] font-black text-slate-400 uppercase mb-1">Total Attribué</p>
-                                    <p className="text-2xl font-black">{bonuses.filter(b => b.beneficiaryIds?.includes(reportTarget.id) && b.status !== 'Annulée').reduce((sum, b) => sum + b.amount, 0)} DH</p>
+                                    <p className="text-2xl font-black">{bonuses.filter(b => b.beneficiaryIds?.includes(reportTarget.id) && b.status !== 'Annulée').reduce((sum, b) => sum + (b.amount / b.beneficiaryIds.length), 0).toFixed(0)} DH</p>
                                 </div>
                                 <div className="bg-white p-4 border border-slate-200 rounded-2xl">
                                     <p className="text-[9px] font-black text-slate-400 uppercase mb-1">Reste à payer</p>
-                                    <p className="text-2xl font-black text-red-500">{bonuses.filter(b => b.beneficiaryIds?.includes(reportTarget.id) && b.status !== 'Annulée').reduce((sum, b) => sum + (b.amount - b.paidAmount), 0)} DH</p>
+                                    <p className="text-2xl font-black text-red-500">{bonuses.filter(b => b.beneficiaryIds?.includes(reportTarget.id) && b.status !== 'Annulée').reduce((sum, b) => sum + ((b.amount - b.paidAmount) / b.beneficiaryIds.length), 0).toFixed(0)} DH</p>
                                 </div>
                             </div>
                         </div>
@@ -493,14 +506,17 @@ export default function BonusesPage() {
                             </tr>
                         </thead>
                         <tbody>
-                            {reportTarget && bonuses.filter(b => b.beneficiaryIds?.includes(reportTarget.id) && b.status !== 'Annulée').map((b, i) => (
-                                <tr key={i} className="border-b border-slate-200">
-                                    <td className="p-4 text-xs font-bold">{formatAppDate(b.date)}</td>
-                                    <td className="p-4"><p className="text-xs font-black uppercase italic">{b.name}</p><p className="text-[9px] font-bold text-slate-400">{b.categoryName}</p></td>
-                                    <td className="p-4 text-xs font-black">{b.amount} DH</td>
-                                    <td className="p-4 text-right"><span className="text-[9px] font-black uppercase italic">{b.status}</span></td>
-                                </tr>
-                            ))}
+                            {reportTarget && bonuses.filter(b => b.beneficiaryIds?.includes(reportTarget.id) && b.status !== 'Annulée').map((b, i) => {
+                                const individualAmount = b.amount / b.beneficiaryIds.length;
+                                return (
+                                    <tr key={i} className="border-b border-slate-200">
+                                        <td className="p-4 text-xs font-bold">{formatAppDate(b.date)}</td>
+                                        <td className="p-4"><p className="text-xs font-black uppercase italic">{b.name}</p><p className="text-[9px] font-bold text-slate-400">{b.categoryName}</p></td>
+                                        <td className="p-4 text-xs font-black">{individualAmount.toFixed(0)} DH</td>
+                                        <td className="p-4 text-right"><span className="text-[9px] font-black uppercase italic">{b.status}</span></td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
 
@@ -530,15 +546,15 @@ export default function BonusesPage() {
                     <div className="grid grid-cols-3 gap-10 mb-16">
                         <div className="p-8 bg-slate-900 text-white rounded-[40px] text-center shadow-xl">
                             <p className="text-[10px] font-black uppercase opacity-60 mb-2">Total Attribué</p>
-                            <p className="text-3xl font-black italic">{collectiveData.reduce((sum, m) => sum + m.total, 0)} DH</p>
+                            <p className="text-3xl font-black italic">{collectiveData.reduce((sum, m) => sum + m.total, 0).toFixed(0)} DH</p>
                         </div>
                         <div className="p-8 bg-primary text-black rounded-[40px] text-center shadow-xl">
                             <p className="text-[10px] font-black uppercase opacity-60 mb-2">Total Versé</p>
-                            <p className="text-3xl font-black italic">{collectiveData.reduce((sum, m) => sum + m.paid, 0)} DH</p>
+                            <p className="text-3xl font-black italic">{collectiveData.reduce((sum, m) => sum + m.paid, 0).toFixed(0)} DH</p>
                         </div>
                         <div className="p-8 border-4 border-slate-100 rounded-[40px] text-center">
                             <p className="text-[10px] font-black uppercase text-slate-400 mb-2">Solde Restant</p>
-                            <p className="text-3xl font-black italic text-red-500">{collectiveData.reduce((sum, m) => sum + (m.total - m.paid), 0)} DH</p>
+                            <p className="text-3xl font-black italic text-red-500">{collectiveData.reduce((sum, m) => sum + (m.total - m.paid), 0).toFixed(0)} DH</p>
                         </div>
                     </div>
 
@@ -557,9 +573,9 @@ export default function BonusesPage() {
                                 <tr key={i} className="border-b border-slate-100 h-14">
                                     <td className="p-4"><p className="text-xs font-black uppercase italic">{m.name}</p><p className="text-[8px] font-bold text-slate-400">{m.category}</p></td>
                                     <td className="p-4 text-center font-bold text-xs">{m.count}</td>
-                                    <td className="p-4 text-xs font-black">{m.total} DH</td>
-                                    <td className="p-4 text-xs font-bold text-emerald-600">{m.paid} DH</td>
-                                    <td className="p-4 text-right text-xs font-black text-red-500">{m.total - m.paid} DH</td>
+                                    <td className="p-4 text-xs font-black">{m.total.toFixed(0)} DH</td>
+                                    <td className="p-4 text-xs font-bold text-emerald-600">{m.paid.toFixed(0)} DH</td>
+                                    <td className="p-4 text-right text-xs font-black text-red-500">{(m.total - m.paid).toFixed(0)} DH</td>
                                 </tr>
                             ))}
                         </tbody>
