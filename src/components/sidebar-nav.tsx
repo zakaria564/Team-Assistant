@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -18,7 +19,9 @@ import {
     Home,
     Printer,
     CheckSquare,
-    Trash2
+    Trash2,
+    DollarSign,
+    Gift
 } from "lucide-react";
 import { useState, useEffect } from "react";
 
@@ -44,15 +47,15 @@ export function SidebarNav({ onLinkClick }: SidebarNavProps) {
         { href: "/dashboard/attendance", label: "Présences", icon: CheckSquare },
         { href: "/dashboard/coaches", label: "Entraîneurs", icon: ClipboardList },
         { href: "/dashboard/events", label: "Événements", icon: Calendar },
-        { href: "/dashboard/events/trash", label: "Corbeille", icon: Trash2 },
         { href: "/dashboard/opponents", label: "Adversaires", icon: Shield },
         { href: "/dashboard/rankings", label: "Classements", icon: Trophy },
       ]
     },
     {
-      title: "FINANCES",
+      title: "FINANCES PRO",
       links: [
-        { href: "/dashboard/payments", label: "Paiements Joueurs", icon: CreditCard },
+        { href: "/dashboard/financials", label: "Avances & Primes", icon: DollarSign },
+        { href: "/dashboard/payments", label: "Cotisations Joueurs", icon: CreditCard },
         { href: "/dashboard/salaries", label: "Staff Technique", icon: Banknote },
         { href: "/dashboard/print-center", label: "Centre d'Impression", icon: Printer },
         { href: "/dashboard/reports", label: "Rapports", icon: FileText },
@@ -78,7 +81,7 @@ export function SidebarNav({ onLinkClick }: SidebarNavProps) {
           </div>
           <div className="space-y-1">
             {group.links.map((link) => {
-              const isActive = mounted && pathname === link.href;
+              const isActive = mounted && pathname.startsWith(link.href) && (link.href !== "/dashboard" || pathname === "/dashboard");
               return (
                 <Link
                   key={link.href}

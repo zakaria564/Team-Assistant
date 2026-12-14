@@ -38,6 +38,19 @@
         "emergencyPhone": { "type": "string" }
       }
     },
+    "Coach": {
+      "title": "Coach",
+      "description": "Technical staff record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "specialty": { "type": "string" },
+        "category": { "type": "string" },
+        "status": { "type": "string" },
+        "photoUrl": { "type": "string" }
+      }
+    },
     "Event": {
       "title": "Event",
       "description": "Technical calendar item (match, training, meeting) with permanent history.",
@@ -58,16 +71,51 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       }
     },
-    "AttendanceRecord": {
-      "title": "Attendance Record",
-      "description": "Individual presence tracking for an event.",
+    "Advance": {
+      "title": "Advance",
+      "description": "Cash advance granted to a member.",
       "type": "object",
       "properties": {
-        "eventId": { "type": "string" },
-        "playerId": { "type": "string" },
         "userId": { "type": "string" },
-        "status": { "type": "string", "enum": ["P", "A", "AJ", "R", "NR"] },
-        "date": { "type": "string", "format": "date-time" }
+        "beneficiaryId": { "type": "string" },
+        "beneficiaryName": { "type": "string" },
+        "beneficiaryType": { "type": "string", "enum": ["player", "coach"] },
+        "amount": { "type": "number" },
+        "repaidAmount": { "type": "number" },
+        "date": { "type": "string", "format": "date-time" },
+        "reason": { "type": "string" },
+        "status": { "type": "string", "enum": ["En attente", "Accordée", "Partiellement remboursée", "Remboursée", "Annulée"] },
+        "method": { "type": "string" }
+      }
+    },
+    "Bonus": {
+      "title": "Bonus",
+      "description": "Financial reward for performance.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string" },
+        "name": { "type": "string" },
+        "amount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "date": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["Brouillon", "En attente", "Validée", "Partiellement payée", "Payée", "Annulée"] },
+        "beneficiaryIds": { "type": "array" }
+      }
+    },
+    "FinancialMovement": {
+      "title": "Financial Movement",
+      "description": "Individual payment or repayment transaction.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "relatedId": { "type": "string" },
+        "beneficiaryId": { "type": "string" },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "format": "date-time" },
+        "type": { "type": "string", "enum": ["payment", "repayment"] },
+        "method": { "type": "string" },
+        "reference": { "type": "string" }
       }
     }
   },
@@ -83,13 +131,25 @@
       "schema": { "$ref": "#/backend/entities/Player" },
       "description": "Club members directory."
     },
+    "/coaches/{coachId}": {
+      "schema": { "$ref": "#/backend/entities/Coach" },
+      "description": "Club staff."
+    },
     "/events/{eventId}": {
       "schema": { "$ref": "#/backend/entities/Event" },
       "description": "Permanent events calendar and results."
     },
-    "/attendanceRecords/{recordId}": {
-      "schema": { "$ref": "#/backend/entities/AttendanceRecord" },
-      "description": "Presence tracking history."
+    "/advances/{id}": {
+      "schema": { "$ref": "#/backend/entities/Advance" },
+      "description": "Financial advances records."
+    },
+    "/bonuses/{id}": {
+      "schema": { "$ref": "#/backend/entities/Bonus" },
+      "description": "Bonuses records."
+    },
+    "/financialMovements/{id}": {
+      "schema": { "$ref": "#/backend/entities/FinancialMovement" },
+      "description": "Detailed cash movements."
     }
   }
 }
