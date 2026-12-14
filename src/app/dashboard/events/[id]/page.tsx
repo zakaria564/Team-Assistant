@@ -59,7 +59,8 @@ const ATTENDANCE_STATUSES = [
 ];
 
 export default function EventDetailPage(props: PageProps) {
-  const { id: eventId } = use(props.params);
+  const params = use(props.params);
+  const eventId = params.id;
   
   const router = useRouter();
   const [user] = useAuthState(auth);
@@ -211,7 +212,7 @@ export default function EventDetailPage(props: PageProps) {
   };
 
   return (
-    <div className="space-y-6 md:space-y-10 animate-in fade-in duration-500 max-w-6xl mx-auto pb-10">
+    <div className="space-y-6 md:space-y-10 animate-in fade-in duration-500 max-w-6xl auto pb-10">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3 md:gap-6">
           <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl md:rounded-2xl bg-card border border-border h-10 w-10 md:h-12 md:w-12 hover:bg-muted text-foreground shrink-0 shadow-sm">

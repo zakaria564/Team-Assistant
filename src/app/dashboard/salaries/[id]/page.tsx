@@ -18,7 +18,9 @@ type PageProps = {
 };
 
 export default function SalaryDetailPage(props: PageProps) {
-  const { id: salaryId } = use(props.params);
+  const params = use(props.params);
+  const salaryId = params.id;
+  
   const router = useRouter();
   const [salary, setSalary] = useState<any>(null);
   const [loading, setLoading] = useState(true);

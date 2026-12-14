@@ -19,7 +19,8 @@ type PageProps = {
 };
 
 export default function EditPlayerPage(props: PageProps) {
-  const { id: playerId } = use(props.params);
+  const params = use(props.params);
+  const playerId = params.id;
   
   const router = useRouter();
   const [player, setPlayer] = useState<any>(null);

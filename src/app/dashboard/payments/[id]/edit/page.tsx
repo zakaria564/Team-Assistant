@@ -11,10 +11,13 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
 export default function EditPaymentPage(props: PageProps) {
-  const { id: paymentId } = use(props.params);
+  const params = use(props.params);
+  const searchParams = use(props.searchParams);
+  const paymentId = params.id;
   
   const router = useRouter();
   const [payment, setPayment] = useState<any>(null);

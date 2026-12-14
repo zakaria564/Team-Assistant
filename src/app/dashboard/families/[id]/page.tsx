@@ -62,7 +62,8 @@ const DetailItem = ({ icon: Icon, label, value, href }: { icon: any, label: stri
 );
 
 export default function FamilyDetailPage(props: PageProps) {
-    const { id: familyId } = use(props.params);
+    const params = use(props.params);
+    const familyId = params.id;
     
     const [user, loadingUser] = useAuthState(auth);
     const router = useRouter();

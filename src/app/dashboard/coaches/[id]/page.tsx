@@ -33,7 +33,9 @@ type PageProps = {
 };
 
 export default function CoachDetailPage(props: PageProps) {
-  const { id: coachId } = use(props.params);
+  const params = use(props.params);
+  const coachId = params.id;
+  
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
   const [coach, setCoach] = useState<any>(null);

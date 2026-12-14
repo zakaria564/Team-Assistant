@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, use } from "react";
@@ -42,7 +41,9 @@ type PageProps = {
 };
 
 export default function PlayerDetailsPdfPage(props: PageProps) {
-  const { id: playerId } = use(props.params);
+  const params = use(props.params);
+  const playerId = params.id;
+  
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
   const { toast } = useToast();
@@ -95,7 +96,6 @@ export default function PlayerDetailsPdfPage(props: PageProps) {
     const element = document.getElementById("printable-details");
     if (element) {
         try {
-            // Force temporary min-height for capture to include footer at the bottom
             const originalMinHeight = element.style.minHeight;
             element.style.minHeight = '842px';
             
@@ -108,7 +108,6 @@ export default function PlayerDetailsPdfPage(props: PageProps) {
                 windowWidth: 595,
             });
             
-            // Restore original style
             element.style.minHeight = originalMinHeight;
             
             const pdf = new jspdf({ orientation: 'portrait', unit: 'pt', format: 'a4' });

@@ -17,7 +17,8 @@ type PageProps = {
 };
 
 export default function EditEventPage(props: PageProps) {
-  const { id: eventId } = use(props.params);
+  const params = use(props.params);
+  const eventId = params.id;
   
   const router = useRouter();
   const [event, setEvent] = useState<any>(null);

@@ -20,7 +20,8 @@ type PageProps = {
 };
 
 export default function EditCoachPage(props: PageProps) {
-  const { id: coachId } = use(props.params);
+  const params = use(props.params);
+  const coachId = params.id;
   
   const router = useRouter();
   const [coach, setCoach] = useState<any>(null);

@@ -118,7 +118,9 @@ const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { i
 );
 
 export default function PlayerDetailPage(props: PageProps) {
-  const { id: playerId } = use(props.params);
+  const params = use(props.params);
+  const playerId = params.id;
+  
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
   const { toast } = useToast();

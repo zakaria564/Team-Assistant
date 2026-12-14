@@ -19,7 +19,9 @@ type PageProps = {
 };
 
 export default function SalaryReceiptPage(props: PageProps) {
-  const { id: salaryId } = use(props.params);
+  const params = use(props.params);
+  const salaryId = params.id;
+  
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
   const { toast } = useToast();

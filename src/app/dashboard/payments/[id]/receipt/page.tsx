@@ -19,7 +19,9 @@ type PageProps = {
 };
 
 export default function PaymentReceiptPage(props: PageProps) {
-  const { id: paymentId } = use(props.params);
+  const params = use(props.params);
+  const paymentId = params.id;
+  
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
   const { toast } = useToast();
@@ -98,7 +100,7 @@ export default function PaymentReceiptPage(props: PageProps) {
   const amountPaid = payment.transactions?.reduce((sum: number, t: any) => sum + (parseFloat(t.amount?.toString() || "0")), 0) || 0;
   const remaining = payment.totalAmount - amountPaid;
   const clubInitial = clubInfo?.clubName?.charAt(0)?.toUpperCase() || "C";
-  const receiptRef = `RC-${payment.playerRegistrationRef.split('-').pop() || '0000'}-${payment.id.substring(0, 4).toUpperCase()}`;
+  const receiptRef = `RC-${payment.playerRegistrationRef?.split('-').pop() || '0000'}-${payment.id.substring(0, 4).toUpperCase()}`;
 
   return (
     <div className="flex flex-col items-center w-full">

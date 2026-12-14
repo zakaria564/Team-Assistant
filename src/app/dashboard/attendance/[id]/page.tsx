@@ -49,7 +49,8 @@ const STATUSES_MAP: Record<string, any> = {
 };
 
 export default function AttendanceDetailPage(props: PageProps) {
-    const { id: sheetId } = use(props.params);
+    const params = use(props.params);
+    const sheetId = params.id;
     const [user] = useAuthState(auth);
     const router = useRouter();
     const { toast } = useToast();
@@ -74,7 +75,6 @@ export default function AttendanceDetailPage(props: PageProps) {
 
         const fetchRecords = async () => {
             try {
-                // Inclusion du userId pour les permissions
                 const qRecords = query(
                     collection(db, "attendanceRecords"), 
                     where("userId", "==", user.uid),
@@ -87,7 +87,6 @@ export default function AttendanceDetailPage(props: PageProps) {
                 const playerIds = recordsData.map(r => r.playerId);
                 if (playerIds.length > 0) {
                     const pMap: Record<string, any> = {};
-                    // Utilisation de userId pour les permissions sur la liste de joueurs
                     const qPlayers = query(
                         collection(db, "players"), 
                         where("userId", "==", user.uid),

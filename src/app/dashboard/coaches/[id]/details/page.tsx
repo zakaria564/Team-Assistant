@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, use } from "react";
@@ -42,7 +41,9 @@ type PageProps = {
 };
 
 export default function CoachDetailsPdfPage(props: PageProps) {
-  const { id: coachId } = use(props.params);
+  const params = use(props.params);
+  const searchParams = use(props.searchParams);
+  const coachId = params.id;
   
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
@@ -83,7 +84,6 @@ export default function CoachDetailsPdfPage(props: PageProps) {
     const element = document.getElementById("printable-details");
     if (element) {
         try {
-            // Force temporary min-height for capture to include footer at the bottom
             const originalMinHeight = element.style.minHeight;
             element.style.minHeight = '842px';
             
@@ -96,7 +96,6 @@ export default function CoachDetailsPdfPage(props: PageProps) {
                 windowWidth: 595,
             });
             
-            // Restore original style
             element.style.minHeight = originalMinHeight;
             
             const pdf = new jspdf({ orientation: 'portrait', unit: 'pt', format: 'a4' });

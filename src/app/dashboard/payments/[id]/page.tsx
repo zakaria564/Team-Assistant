@@ -19,7 +19,9 @@ type PageProps = {
 };
 
 export default function PaymentDetailPage(props: PageProps) {
-  const { id: paymentId } = use(props.params);
+  const params = use(props.params);
+  const paymentId = params.id;
+  
   const router = useRouter();
   const [user, loadingUser] = useAuthState(auth);
   const [payment, setPayment] = useState<any>(null);
