@@ -123,6 +123,22 @@
         { "fieldPath": "firstName", "order": "ASCENDING" },
         { "fieldPath": "birthDate", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "financialMovements",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "date", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "advances",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "date", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []
