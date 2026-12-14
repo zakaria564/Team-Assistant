@@ -14,6 +14,7 @@ import { useAuthState } from "react-firebase-hooks/auth";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { uploadBase64Image } from "@/lib/storage-utils";
 
 type Step = 1 | 2 | 3;
 
@@ -87,6 +88,15 @@ export function RegistrationWizard() {
         try {
             const currentYear = new Date().getFullYear().toString();
             
+            // 1. First, upload the photo to Storage if it's a data URL
+            let finalPhotoUrl = playerData.photoUrl;
+            if (finalPhotoUrl && finalPhotoUrl.startsWith('data:image')) {
+                const tempId = Math.random().toString(36).substring(7);
+                const path = `users/${user.uid}/players/new_${tempId}_${Date.now()}.jpg`;
+                finalPhotoUrl = await uploadBase64Image(playerData.photoUrl, path);
+            }
+
+            // 2. Start Firestore transaction
             const result = await runTransaction(db, async (transaction) => {
                 const countersRef = doc(db, "clubs", user.uid, "internal", "counters");
                 const countersSnap = await transaction.get(countersRef);
@@ -145,6 +155,7 @@ export function RegistrationWizard() {
 
                 transaction.set(playerRef, {
                     ...sanitizedPlayerData,
+                    photoUrl: finalPhotoUrl, // Store the uploaded URL, not the base64
                     userId: user.uid,
                     guardianId: finalGuardianId,
                     tutorPhone: finalGuardianPhone,
@@ -202,9 +213,9 @@ export function RegistrationWizard() {
             
             toast({ title: "Inscription validée", description: "L'athlète et son dossier financier sont créés." });
             router.push(`/dashboard/families/${result.finalGuardianId}`);
-        } catch (e) {
+        } catch (e: any) {
             console.error("Transaction Error:", e);
-            toast({ variant: "destructive", title: "Erreur de sécurité", description: "L'opération a été annulée." });
+            toast({ variant: "destructive", title: "Erreur d'inscription", description: e.message || "L'opération a été annulée par le système." });
         } finally {
             setLoading(false);
         }

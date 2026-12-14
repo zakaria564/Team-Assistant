@@ -143,6 +143,7 @@ export function AddCoachForm({ coach }: { coach?: any }) {
         const reader = new FileReader();
         reader.onload = async (event) => {
             const base64Data = event.target?.result as string;
+            // Always keep base64 in form during draft, upload only on save or explicitly if edit
             if (isEditMode && coach?.id) {
                 const path = `users/${user.uid}/coaches/${coach.id}/profile_${Date.now()}.jpg`;
                 const downloadUrl = await uploadBase64Image(base64Data, path);
@@ -155,8 +156,8 @@ export function AddCoachForm({ coach }: { coach?: any }) {
             setLoading(false);
         };
         reader.readAsDataURL(file);
-    } catch (e) {
-        toast({ variant: "destructive", title: "Erreur d'importation" });
+    } catch (e: any) {
+        toast({ variant: "destructive", title: "Erreur d'importation", description: e.message });
         setLoading(false);
     }
   };
@@ -172,8 +173,8 @@ export function AddCoachForm({ coach }: { coach?: any }) {
         } else {
             form.setValue('photoUrl', dataUrl);
         }
-    } catch (e) {
-        toast({ variant: "destructive", title: "Erreur traitement photo" });
+    } catch (e: any) {
+        toast({ variant: "destructive", title: "Erreur traitement photo", description: e.message });
     } finally {
         setLoading(false);
     }
@@ -183,12 +184,29 @@ export function AddCoachForm({ coach }: { coach?: any }) {
     if (!user) return;
     setLoading(true);
     try {
-        const data = { ...values, userId: user.uid, professionalId: values.professionalId || `CH-${format(new Date(), "yyyyMM")}-${Math.random().toString(36).substring(2, 6).toUpperCase()}` };
+        let finalPhotoUrl = values.photoUrl;
+        
+        // Upload photo to storage if it's still a base64 string
+        if (finalPhotoUrl && finalPhotoUrl.startsWith('data:image')) {
+            const path = `users/${user.uid}/coaches/profile_${Date.now()}.jpg`;
+            finalPhotoUrl = await uploadBase64Image(finalPhotoUrl, path);
+        }
+
+        const data = { 
+            ...values, 
+            photoUrl: finalPhotoUrl,
+            userId: user.uid, 
+            professionalId: values.professionalId || `CH-${format(new Date(), "yyyyMM")}-${Math.random().toString(36).substring(2, 6).toUpperCase()}` 
+        };
+
         if (isEditMode) await updateDoc(doc(db, "coaches", coach.id), data);
         else await addDoc(collection(db, "coaches"), { ...data, createdAt: new Date() });
+        
         toast({ title: "Staff enregistré avec succès" }); 
         router.push("/dashboard/coaches");
-    } catch (e) { toast({ variant: "destructive", title: "Erreur technique" }); } finally { setLoading(false); }
+    } catch (e: any) { 
+        toast({ variant: "destructive", title: "Erreur technique", description: e.message }); 
+    } finally { setLoading(false); }
   };
 
   return (
@@ -204,9 +222,9 @@ export function AddCoachForm({ coach }: { coach?: any }) {
                             <User className="h-20 w-20 text-slate-300 opacity-20" />
                         )}
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm">
-                            <Button type="button" onClick={() => setIsCameraModalOpen(true)} variant="secondary" className="rounded-full h-16 w-16 bg-primary text-black">
+                            <button type="button" onClick={() => setIsCameraModalOpen(true)} className="rounded-full h-16 w-16 bg-primary text-black flex items-center justify-center hover:scale-110 transition-transform">
                                 <Camera className="h-8 w-8" />
-                            </Button>
+                            </button>
                         </div>
                   </div>
                   <div className="grid grid-cols-1 gap-2">
@@ -304,7 +322,18 @@ function DocumentPickerItem({ index, remove, form }: { index: number, remove: an
             <div className="flex gap-2">
                 <Button type="button" variant="outline" className={cn("flex-1 h-10 font-black uppercase text-[10px]", url ? "border-green-500 text-green-600 bg-green-50" : "bg-background border-border border-dashed")} onClick={() => fileRef.current?.click()} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : url ? <><ShieldCheck className="mr-2 h-4 w-4" />Document Chargé</> : <><Upload className="mr-2 h-4 w-4" />Choisir fichier</>}</Button>
                 {url && (<Dialog><DialogTrigger asChild><Button type="button" variant="secondary" size="icon" className="h-10 w-10 bg-background border-border"><Eye className="h-4 w-4" /></Button></DialogTrigger><DialogContent className="max-w-3xl"><DialogHeader><DialogTitle>Aperçu Document</DialogTitle></DialogHeader><div className="mt-4 flex justify-center bg-muted/10 rounded-xl overflow-hidden border border-border"><img src={url} alt="Document" className="max-w-full h-auto max-h-[70vh] object-contain" /></div></DialogContent></Dialog>)}
-                <input type="file" ref={fileRef} className="hidden" accept="image/*" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { setLoading(true); const reader = new FileReader(); reader.onload = async (ev) => { const compressed = await fetch(ev.target?.result as string).then(r => r.blob()).then(b => URL.createObjectURL(b)); form.setValue(`documents.${index}.url`, ev.target?.result as string); setLoading(false); }; reader.readAsDataURL(f); } }} />
+                <input type="file" ref={fileRef} className="hidden" accept="image/*" onChange={async (e) => { 
+                    const f = e.target.files?.[0]; 
+                    if (f) { 
+                        setLoading(true); 
+                        const reader = new FileReader(); 
+                        reader.onload = async (ev) => { 
+                            form.setValue(`documents.${index}.url`, ev.target?.result as string); 
+                            setLoading(false); 
+                        }; 
+                        reader.readAsDataURL(f); 
+                    } 
+                }} />
             </div>
         </div>
     );
