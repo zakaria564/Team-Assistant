@@ -292,7 +292,7 @@ export default function BonusesPage() {
                         <Button className="w-full bg-primary text-black hover:bg-[#A7E635] rounded-2xl h-14 font-black uppercase text-[10px] tracking-widest shadow-xl border-none">
                             TÉLÉCHARGER LE BILAN (PDF)
                         </Button>
-                    </div>
+                    </Card>
                 </div>
             </div>
 
