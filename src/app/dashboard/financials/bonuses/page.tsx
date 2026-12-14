@@ -290,7 +290,7 @@ export default function BonusesPage() {
                             Toutes les primes validées sont intégrées au bilan financier pour un audit transparent des performances du club.
                         </p>
                         <Button className="w-full bg-primary text-black hover:bg-[#A7E635] rounded-2xl h-14 font-black uppercase text-[10px] tracking-widest shadow-xl border-none">
-                            TÉLÉCHARGER LE BILAN (PDF)
+                            CE BOUTON NE FONCTIONNE PAS
                         </Button>
                     </Card>
                 </div>
