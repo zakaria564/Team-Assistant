@@ -27,7 +27,6 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
         if (!printRef.current) return;
         setGenerating(true);
         try {
-            // Utilisation d'un scale élevé pour la netteté du texte
             const canvas = await html2canvas(printRef.current, {
                 scale: 4, 
                 useCORS: true,
@@ -80,20 +79,17 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
         }
     };
 
-    // Calcul de la saison en temps réel
     const currentSeason = useMemo(() => {
         if (club?.currentSeason) return club.currentSeason;
         const now = new Date();
         const year = now.getFullYear();
-        const month = now.getMonth(); // 0-11
-        // Si on est après Juillet (7), la saison est Année/Année+1
+        const month = now.getMonth();
         return month >= 7 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
     }, [club]);
 
     const dateStr = format(new Date(), 'dd MMMM yyyy', { locale: fr });
     const isFemale = player.gender === 'Féminin';
     
-    // Extraire uniquement l'intitulé sans le mot "DIPLÔME" pour le sous-titre
     const awardSubTitle = type.label
         .replace(/^DIPLÔME (DU |DE LA |DES |D')?/i, '')
         .toUpperCase();
@@ -129,27 +125,19 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                     className="bg-white text-black shadow-2xl relative flex shrink-0 overflow-hidden"
                     style={{ width: '842pt', height: '595pt', minWidth: '842pt' }} 
                 >
-                    {/* Fond personnalisé ou Design par défaut */}
                     {importedImage ? (
                         <img src={importedImage} className="absolute inset-0 w-full h-full object-fill" alt="Background" />
                     ) : (
                         <div className="absolute inset-0 bg-[#FDFBF7] border-[40px] border-double border-[#D4AF37] flex flex-col items-center justify-center">
-                            {/* Texture de fond subtile */}
                             <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: 'radial-gradient(#D4AF37 1px, transparent 0)', backgroundSize: '20px 20px' }}></div>
-                            
-                            {/* Ornements : Trophée au milieu en haut */}
                             <div className="absolute top-4 left-1/2 -translate-x-1/2 p-4 opacity-15">
                                 <Trophy className="h-40 w-40 text-[#D4AF37]" />
                             </div>
-                            
-                            {/* Badge de fond en bas à droite */}
                             <div className="absolute bottom-4 right-4 p-8 opacity-20"><Award className="h-40 w-40 text-[#D4AF37]" /></div>
                         </div>
                     )}
                     
-                    {/* Contenu du Diplôme */}
                     <div className="absolute inset-0 flex flex-col items-center p-20 z-10">
-                        {/* Header avec Logo Club Agrandi et Logo Admin à droite */}
                         <header className="w-full flex justify-between items-center mb-6">
                             <div className="flex items-center gap-6">
                                 <div className="h-32 w-32 bg-white rounded-[32px] p-2.5 border-4 border-[#D4AF37] shadow-xl overflow-hidden flex items-center justify-center rotate-3">
@@ -161,7 +149,6 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                                 </div>
                             </div>
                             
-                            {/* Deuxième logo (Admin) en haut à droite */}
                             <div className="flex items-center gap-6">
                                 <div className="text-right">
                                     <div className="bg-[#0B1220] text-white px-6 py-2 rounded-xl font-black italic tracking-tighter shadow-lg mb-2">
@@ -181,7 +168,6 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                             </div>
                         </header>
 
-                        {/* Titre Principal */}
                         <main className="flex-grow flex flex-col items-center text-center w-full">
                             <div className="flex flex-col items-center mb-6">
                                 <h2 className="text-8xl font-black uppercase tracking-[0.1em] text-[#0B1220] leading-[1.1]">
@@ -195,7 +181,6 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                                 </p>
                             </div>
 
-                            {/* Section Joueur avec Photo */}
                             <div className="flex items-center justify-center gap-16 py-8 w-full max-w-4xl bg-white/50 backdrop-blur-sm rounded-[60px] border-2 border-[#D4AF37]/20 shadow-inner">
                                 <div className="relative">
                                     <div className="h-48 w-48 border-8 border-white rounded-[40px] overflow-hidden bg-slate-100 shadow-2xl rotate-[-3deg]">
@@ -235,12 +220,11 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                                 </div>
                             </div>
 
-                            <p className="mt-8 text-lg font-bold text-slate-400 max-w-3xl leading-relaxed italic">
+                            <p className="mt-12 text-2xl font-bold text-slate-500 max-w-4xl leading-relaxed italic text-center">
                                 « En reconnaissance de son talent exceptionnel, de sa détermination sans faille et de son esprit sportif exemplaire ayant contribué au rayonnement du club. »
                             </p>
                         </main>
 
-                        {/* Footer avec Signatures et Certification */}
                         <footer className="mt-auto w-full flex justify-between items-end border-t-2 border-slate-100 pt-6">
                             <div className="text-left space-y-4">
                                 <div className="flex items-center gap-2 text-[#D4AF37]">
