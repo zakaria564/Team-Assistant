@@ -17,7 +17,8 @@ import {
     Search,
     AlertTriangle,
     RefreshCcw,
-    Database
+    Database,
+    ShieldCheck
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,9 +37,9 @@ import {
     CartesianGrid, 
     Tooltip, 
     ResponsiveContainer,
-    PieChart,
-    Pie,
-    Cell,
+    PieChart, 
+    Pie, 
+    Cell, 
     Legend
 } from "recharts";
 import { Badge } from "@/components/ui/badge";
@@ -75,7 +76,7 @@ export default function FinancialsDashboardPage() {
             (err) => console.error("Bonuses fetch error:", err)
         );
 
-        // Listener for Movements (The one triggering the index error)
+        // Listener for Movements
         const unsubMovements = onSnapshot(
             query(
                 collection(db, "financialMovements"), 
@@ -135,8 +136,8 @@ export default function FinancialsDashboardPage() {
 
     const chartData = useMemo(() => {
         const data = [
-            { name: "Avances", value: stats.totalAdvances || 1, fill: "#B8F34A" },
-            { name: "Primes", value: stats.totalBonuses || 1, fill: "#263449" }
+            { name: "Avances", value: stats.totalAdvances || 0.1, fill: "#B8F34A" },
+            { name: "Primes", value: stats.totalBonuses || 0.1, fill: "#263449" }
         ];
         return data;
     }, [stats]);
@@ -272,7 +273,7 @@ export default function FinancialsDashboardPage() {
                                 <Pie 
                                     data={[
                                         { name: 'Remboursé', value: stats.repaidAdvances },
-                                        { name: 'Restant', value: stats.pendingAdvances || 1 }
+                                        { name: 'Restant', value: stats.pendingAdvances || 0.1 }
                                     ]} 
                                     innerRadius={30} 
                                     outerRadius={50} 
