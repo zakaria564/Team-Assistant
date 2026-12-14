@@ -1,5 +1,5 @@
-
-"use client";
+'use server';
+'use client';
 
 import React, { useState, useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -157,12 +157,12 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                                     </div>
                                     <p className="text-[7px] font-black uppercase text-slate-400 tracking-widest">Certification Élite</p>
                                 </div>
-                                <div className="h-24 w-24 bg-white rounded-2xl p-2 border-4 border-[#D4AF37] shadow-xl overflow-hidden flex items-center justify-center -rotate-3">
+                                <div className="h-32 w-32 bg-white rounded-[32px] p-2.5 border-4 border-[#D4AF37] shadow-xl overflow-hidden flex items-center justify-center -rotate-3">
                                     {club?.adminPhotoUrl ? (
                                         <img src={club.adminPhotoUrl} className="h-full w-full object-cover" alt="Admin Photo" />
                                     ) : (
                                         <div className="h-full w-full bg-slate-100 flex items-center justify-center text-slate-300">
-                                            <ShieldCheck className="h-10 w-10" />
+                                            <ShieldCheck className="h-14 w-14" />
                                         </div>
                                     )}
                                 </div>
@@ -175,7 +175,7 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                                     DIPLÔME
                                 </h2>
                                 
-                                <div className="h-1 w-64 bg-[#D4AF37] rounded-full mt-12 mb-4"></div>
+                                <div className="h-1 w-64 bg-[#D4AF37] rounded-full mt-8 mb-4"></div>
                                 
                                 <p className="text-3xl font-black uppercase italic tracking-tighter text-[#D4AF37]">
                                     {awardSubTitle}
@@ -221,7 +221,7 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                                 </div>
                             </div>
 
-                            <p className="mt-8 text-xl font-bold text-slate-600 max-w-3xl leading-relaxed italic text-center px-4">
+                            <p className="mt-8 text-2xl font-bold text-slate-600 max-w-3xl leading-relaxed italic text-center px-4">
                                 « En reconnaissance de son talent exceptionnel, de sa détermination sans faille et de son esprit sportif exemplaire ayant contribué au rayonnement du club. »
                             </p>
                         </main>
@@ -249,4 +249,3 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
         </div>
     );
 }
-
