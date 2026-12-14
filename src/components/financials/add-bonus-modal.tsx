@@ -13,16 +13,20 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, Users, Trophy, Info, X, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
 
 const BONUS_TYPES = [
     "Prime de victoire",
     "Prime de match nul",
     "Prime de performance",
     "Prime de meilleur joueur",
+    "Prime de meilleure joueuse",
     "Prime de meilleur buteur",
+    "Prime de meilleure buteuse",
     "Prime de qualification",
     "Prime de tournoi",
     "Prime exceptionnelle",
+    "Prime collective",
     "Prime de participation"
 ];
 
