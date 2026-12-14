@@ -1,9 +1,9 @@
 import { storage } from "./firebase";
-import { ref, uploadString, getDownloadURL, deleteObject } from "firebase/storage";
+import { ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 
 /**
  * Uploads a base64 or DataURL image to Firebase Storage and returns the download URL
- * Uses uploadString which is more robust for data_url strings
+ * Uses uploadBytes with a Blob for maximum compatibility with all browsers and Firebase versions
  */
 export async function uploadBase64Image(base64Data: string, path: string): Promise<string> {
     try {
@@ -11,28 +11,45 @@ export async function uploadBase64Image(base64Data: string, path: string): Promi
             return base64Data; // Already a URL or empty
         }
 
+        // Convert base64 DataURL to a real Blob object
+        // This is more reliable for Firebase Storage than uploadString
+        const response = await fetch(base64Data);
+        const blob = await response.blob();
+
         const storageRef = ref(storage, path);
         
-        // uploadString with 'data_url' is the most robust way to handle base64 images in Firebase
-        const snapshot = await uploadString(storageRef, base64Data, 'data_url');
+        // Define metadata with the correct content type
+        const metadata = {
+            contentType: blob.type || 'image/jpeg',
+            customMetadata: {
+                'uploadedAt': new Date().toISOString()
+            }
+        };
 
+        // Standard byte-based upload
+        const snapshot = await uploadBytes(storageRef, blob, metadata);
+
+        // Retrieve the final permanent URL
         const downloadURL = await getDownloadURL(snapshot.ref);
         return downloadURL;
     } catch (error: any) {
-        console.error("Firebase Storage Upload Error:", error);
+        console.error("Firebase Storage Detailed Error:", error);
         
-        // Handle specific Firebase error codes
+        // Detailed handling of common storage errors
         if (error.code === 'storage/unauthorized') {
-            throw new Error("Accès refusé : Vérifiez vos autorisations Firebase Storage.");
+            throw new Error("Accès refusé : Vérifiez que l'utilisateur est bien authentifié et que les règles Storage autorisent l'écriture.");
         }
         if (error.code === 'storage/unknown') {
-            throw new Error("Erreur de connexion au serveur de stockage. Vérifiez que le service est activé.");
+            throw new Error("Erreur de connexion. Veuillez vérifier que le service Cloud Storage est activé dans votre console Firebase (onglet Storage -> Commencer).");
         }
         if (error.code === 'storage/retry-limit-exceeded') {
             throw new Error("Temps d'attente dépassé. Vérifiez votre connexion internet.");
         }
+        if (error.code === 'storage/object-not-found') {
+            throw new Error("Fichier introuvable sur le serveur.");
+        }
         
-        throw new Error("Échec de l'enregistrement de l'image sur le serveur.");
+        throw new Error(`Échec de l'enregistrement de l'image : ${error.message || 'Erreur inconnue'}`);
     }
 }
 
