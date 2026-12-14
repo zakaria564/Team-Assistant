@@ -156,13 +156,14 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
 
                         {/* Titre Principal Restructuré */}
                         <main className="flex-grow flex flex-col items-center text-center w-full">
-                            <div className="space-y-2 mb-6">
+                            <div className="flex flex-col items-center mb-8">
                                 {/* GRAND TITRE : DIPLÔME */}
-                                <h2 className="text-8xl font-black uppercase tracking-[0.1em] text-[#0B1220] drop-shadow-xl" style={{ textShadow: '4px 4px 0px rgba(212, 175, 55, 0.1)' }}>
+                                <h2 className="text-8xl font-black uppercase tracking-[0.1em] text-[#0B1220] drop-shadow-xl leading-none" style={{ textShadow: '4px 4px 0px rgba(212, 175, 55, 0.1)' }}>
                                     DIPLÔME
                                 </h2>
                                 
-                                <div className="h-1.5 w-64 bg-[#D4AF37] mx-auto rounded-full mb-2"></div>
+                                {/* Trait de séparation - Correction du positionnement pour éviter le chevauchement */}
+                                <div className="h-1.5 w-64 bg-[#D4AF37] rounded-full mt-6 mb-4"></div>
                                 
                                 {/* SOUS-TITRE : INTITULÉ DE LA RÉCOMPENSE */}
                                 <p className="text-4xl font-black uppercase italic tracking-tighter text-[#D4AF37] drop-shadow-sm">
