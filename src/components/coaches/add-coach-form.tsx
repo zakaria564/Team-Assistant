@@ -248,7 +248,7 @@ export function AddCoachForm({ coach }: { coach?: any }) {
                         <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Spécialité</FormLabel><Select onValueChange={field.onChange} value={field.value || ''}><FormControl><SelectTrigger className="rounded-lg bg-background border-border"><SelectValue placeholder="Choisir..." /></SelectTrigger></FormControl><SelectContent>{coachSpecialties.map(spec => <SelectItem key={spec} value={spec}>{spec}</SelectItem>)}</SelectContent></Select></FormItem>
                       )} />
                       <FormField control={form.control} name="professionalId" render={({ field }) => (
-                        <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">ID Unique</FormLabel><FormControl><Input {...field} readOnly disabled className="cursor-not-allowed opacity-70 font-mono text-xs bg-background border-border" /></FormControl></FormItem>
+                        <FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">ID Unique</FormLabel><FormControl><Input {...field} value={field.value ?? ""} readOnly disabled className="cursor-not-allowed opacity-70 font-mono text-xs bg-background border-border" /></FormControl></FormItem>
                       )} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -261,16 +261,16 @@ export function AddCoachForm({ coach }: { coach?: any }) {
           <div className="space-y-8">
               <div className="space-y-6">
                   <h3 className="text-lg font-black uppercase tracking-tighter flex items-center gap-3 text-primary"><User className="h-6 w-6" />État Civil & Contact</h3>
-                  <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Nom complet</FormLabel><FormControl><Input {...field} className="bg-background border-border font-black uppercase" /></FormControl><FormMessage /></FormItem>)} />
+                  <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Nom complet</FormLabel><FormControl><Input {...field} value={field.value ?? ""} className="bg-background border-border font-black uppercase" /></FormControl><FormMessage /></FormItem>)} />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                       <FormField control={form.control} name="nationality" render={({ field }) => (<FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Nationalité</FormLabel><Select onValueChange={field.onChange} value={field.value || ''}><FormControl><SelectTrigger className="bg-background border-border"><SelectValue /></SelectTrigger></FormControl><SelectContent><ScrollArea className="h-80">{nationalities.map(nat => <SelectItem key={nat} value={nat}>{nat}</SelectItem>)}</ScrollArea></SelectContent></Select></FormItem>)} />
-                      <FormField control={form.control} name="cin" render={({ field }) => (<FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">CIN / ID Personnel</FormLabel><FormControl><Input {...field} className="bg-background border-border" /></FormControl></FormItem>)} />
+                      <FormField control={form.control} name="cin" render={({ field }) => (<FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">CIN / ID Personnel</FormLabel><FormControl><Input {...field} value={field.value ?? ""} className="bg-background border-border" /></FormControl></FormItem>)} />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                      <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Email</FormLabel><FormControl><Input type="email" {...field} className="bg-background border-border" /></FormControl><FormMessage /></FormItem>)} />
-                      <FormField control={form.control} name="phone" render={({ field }) => (<FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Téléphone</FormLabel><FormControl><Input type="tel" {...field} className="bg-background border-border" /></FormControl><FormMessage /></FormItem>)} />
+                      <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Email</FormLabel><FormControl><Input type="email" {...field} value={field.value ?? ""} className="bg-background border-border" /></FormControl><FormMessage /></FormItem>)} />
+                      <FormField control={form.control} name="phone" render={({ field }) => (<FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Téléphone</FormLabel><FormControl><Input type="tel" {...field} value={field.value ?? ""} className="bg-background border-border" /></FormControl><FormMessage /></FormItem>)} />
                   </div>
-                  <FormField control={form.control} name="address" render={({ field }) => (<FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Adresse Résidentielle</FormLabel><FormControl><Textarea {...field} className="min-h-[80px] bg-background border-border" /></FormControl></FormItem>)} />
+                  <FormField control={form.control} name="address" render={({ field }) => (<FormItem><FormLabel className="font-bold text-xs uppercase text-muted-foreground">Adresse Résidentielle</FormLabel><FormControl><Textarea {...field} value={field.value ?? ""} className="min-h-[80px] bg-background border-border" /></FormControl></FormItem>)} />
               </div>
 
               <div className="space-y-4">
