@@ -10,12 +10,12 @@ import { db, auth } from "@/lib/firebase";
 import { collection, query, where, getDocs, addDoc, serverTimestamp } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Users, Trophy, Info, Search, ClipboardList, CheckCircle2 } from "lucide-react";
+import { Loader2, Users, Trophy, Info, Search, ClipboardList, CheckCircle2, Filter, CheckSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 
-const PLAYER_CATEGORIES = [
+const BONUS_PLAYER_CATEGORIES = [
     { id: 'perf', label: 'Prime de performance individuelle' },
     { id: 'goal', label: 'Prime de buts marqués' },
     { id: 'assist', label: 'Prime de passes décisives' },
@@ -28,7 +28,7 @@ const PLAYER_CATEGORIES = [
     { id: 'extra', label: 'Prime exceptionnelle' }
 ];
 
-const COACH_CATEGORIES = [
+const BONUS_COACH_CATEGORIES = [
     { id: 'victory', label: 'Prime de victoire' },
     { id: 'perf', label: 'Prime de performance sportive' },
     { id: 'obj', label: "Prime d'objectifs atteints" },
@@ -37,6 +37,12 @@ const COACH_CATEGORIES = [
     { id: 'att', label: 'Prime de présence et d\'assiduité' },
     { id: 'comp', label: 'Prime de compétition' },
     { id: 'extra', label: 'Prime exceptionnelle' }
+];
+
+const PLAYER_TEAM_CATEGORIES = [
+    "Seniors", "Seniors F", "U19", "U19 F", "U18", "U18 F", "U17", "U17 F", "U16", "U16 F", 
+    "U15", "U15 F", "U14", "U14 F", "U13", "U13 F", "U12", "U12 F", "U11", "U11 F", 
+    "U10", "U10 F", "U9", "U9 F", "U8", "U8 F", "U7", "U7 F", "U6", "U6 F", "Vétérans"
 ];
 
 export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
@@ -48,6 +54,7 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
     const [coaches, setCoaches] = useState<any[]>([]);
     const [loadingData, setLoadingData] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
+    const [filterCategory, setFilterCategory] = useState("all");
 
     const [form, setForm] = useState({
         name: "",
@@ -77,7 +84,7 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
         fetchData();
     }, [isOpen, user]);
 
-    const categories = beneficiaryType === 'player' ? PLAYER_CATEGORIES : COACH_CATEGORIES;
+    const bonusCategories = beneficiaryType === 'player' ? BONUS_PLAYER_CATEGORIES : BONUS_COACH_CATEGORIES;
     const currentBeneficiaries = beneficiaryType === 'player' ? players : coaches;
 
     const toggleBeneficiary = (id: string) => {
@@ -89,17 +96,29 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
         });
     };
 
-    const filteredBeneficiaries = currentBeneficiaries.filter(m => 
-        (m.firstName ? `${m.firstName} ${m.name}` : m.name).toLowerCase().includes(searchTerm.toLowerCase()) ||
-        m.category?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const filteredBeneficiaries = useMemo(() => {
+        return currentBeneficiaries.filter(m => {
+            const matchesSearch = (m.firstName ? `${m.firstName} ${m.name}` : m.name).toLowerCase().includes(searchTerm.toLowerCase());
+            const matchesCategory = filterCategory === "all" || m.category === filterCategory;
+            return matchesSearch && matchesCategory;
+        });
+    }, [currentBeneficiaries, searchTerm, filterCategory]);
+
+    const handleSelectAllFiltered = () => {
+        const filteredIds = filteredBeneficiaries.map(m => m.id);
+        setForm(prev => {
+            const newIds = Array.from(new Set([...prev.beneficiaryIds, ...filteredIds]));
+            return { ...prev, beneficiaryIds: newIds };
+        });
+        toast({ title: "Sélection groupée", description: `${filteredIds.length} membre(s) ajouté(s).` });
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!user || form.beneficiaryIds.length === 0 || !form.amount || !form.categoryId) return;
         
         setLoading(true);
-        const categoryName = categories.find(c => c.id === form.categoryId)?.label || "";
+        const categoryName = bonusCategories.find(c => c.id === form.categoryId)?.label || "";
         
         try {
             await addDoc(collection(db, "bonuses"), {
@@ -128,6 +147,7 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
         setBeneficiaryType(type);
         setForm(prev => ({ ...prev, beneficiaryIds: [], categoryId: "" }));
         setSearchTerm("");
+        setFilterCategory("all");
     };
 
     return (
@@ -178,7 +198,7 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
                                         <SelectValue placeholder="Sélectionner..." />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}
+                                        {bonusCategories.map(c => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -227,20 +247,53 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
 
                         {/* Selection Right Side */}
                         <div className="space-y-4">
-                            <Label className="text-[10px] font-black uppercase text-slate-500 flex justify-between items-center">
-                                {beneficiaryType === 'player' ? 'Athlètes Concernés' : 'Staff Technique Concerné'} ({form.beneficiaryIds.length})
-                                {form.beneficiaryIds.length > 0 && <Button type="button" variant="link" onClick={() => setForm({...form, beneficiaryIds: []})} className="h-auto p-0 text-red-500 text-[9px] font-black uppercase">Vider</Button>}
-                            </Label>
-                            <div className="relative">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                                <Input 
-                                    placeholder={`Rechercher ${beneficiaryType === 'player' ? 'joueur' : 'coach'}...`} 
-                                    className="pl-9 h-11 text-xs bg-background border-border rounded-xl"
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                />
+                            <div className="flex justify-between items-center">
+                                <Label className="text-[10px] font-black uppercase text-slate-500 flex items-center gap-2">
+                                    {beneficiaryType === 'player' ? 'Athlètes Concernés' : 'Staff Technique Concerné'} 
+                                    <Badge className="bg-primary/20 text-primary border-none text-[8px] h-4">{form.beneficiaryIds.length}</Badge>
+                                </Label>
+                                {form.beneficiaryIds.length > 0 && (
+                                    <Button type="button" variant="link" onClick={() => setForm({...form, beneficiaryIds: []})} className="h-auto p-0 text-red-500 text-[9px] font-black uppercase">Vider</Button>
+                                )}
                             </div>
-                            <ScrollArea className="h-[250px] border-2 border-border rounded-[24px] bg-muted/20 p-2">
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div className="relative">
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                                    <Input 
+                                        placeholder="Nom..." 
+                                        className="pl-9 h-11 text-xs bg-background border-border rounded-xl"
+                                        value={searchTerm}
+                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                    />
+                                </div>
+                                <Select value={filterCategory} onValueChange={setFilterCategory}>
+                                    <SelectTrigger className="h-11 bg-background border-border rounded-xl text-xs font-bold">
+                                        <div className="flex items-center gap-2 truncate">
+                                            <Filter className="h-3 w-3 shrink-0 text-primary" />
+                                            <SelectValue placeholder="Catégorie" />
+                                        </div>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">Toutes les équipes</SelectItem>
+                                        {PLAYER_TEAM_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            {filterCategory !== "all" && filteredBeneficiaries.length > 0 && (
+                                <Button 
+                                    type="button" 
+                                    variant="outline" 
+                                    size="sm" 
+                                    onClick={handleSelectAllFiltered}
+                                    className="w-full h-10 rounded-xl bg-secondary/50 border-primary/20 text-primary font-black uppercase text-[8px] tracking-widest gap-2"
+                                >
+                                    <CheckSquare className="h-3.5 w-3.5" /> Sélectionner toute l'équipe ({filteredBeneficiaries.length})
+                                </Button>
+                            )}
+
+                            <ScrollArea className="h-[230px] border-2 border-border rounded-[24px] bg-muted/20 p-2">
                                 <div className="space-y-1">
                                     {loadingData ? (
                                         <div className="flex items-center justify-center p-10"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
@@ -266,7 +319,7 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
                                                             {m.firstName ? `${m.firstName} ${m.name}` : m.name}
                                                         </span>
                                                         <span className="text-[7px] font-bold opacity-60 uppercase tracking-widest truncate">
-                                                            {beneficiaryType === 'player' ? m.category : (m.specialty || 'Entraîneur')}
+                                                            {m.category || (m.specialty || 'Entraîneur')}
                                                         </span>
                                                     </div>
                                                 </div>
@@ -274,7 +327,7 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
                                             </div>
                                         ))
                                     ) : (
-                                        <div className="text-center p-10 text-[9px] font-black uppercase text-muted-foreground italic">Aucun résultat</div>
+                                        <div className="text-center p-10 text-[9px] font-black uppercase text-muted-foreground italic">Aucun résultat dans cette catégorie</div>
                                     )}
                                 </div>
                             </ScrollArea>
