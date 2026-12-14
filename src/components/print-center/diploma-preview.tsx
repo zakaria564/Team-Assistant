@@ -137,44 +137,59 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                             {/* Texture de fond subtile */}
                             <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: 'radial-gradient(#D4AF37 1px, transparent 0)', backgroundSize: '20px 20px' }}></div>
                             
-                            {/* Ornements de coins */}
-                            <div className="absolute top-4 left-4 p-8 opacity-20"><Trophy className="h-40 w-40 text-[#D4AF37]" /></div>
+                            {/* Ornements : Trophée au milieu en haut */}
+                            <div className="absolute top-4 left-1/2 -translate-x-1/2 p-4 opacity-15">
+                                <Trophy className="h-40 w-40 text-[#D4AF37]" />
+                            </div>
+                            
+                            {/* Badge de fond en bas à droite */}
                             <div className="absolute bottom-4 right-4 p-8 opacity-20"><Award className="h-40 w-40 text-[#D4AF37]" /></div>
                         </div>
                     )}
                     
                     {/* Contenu du Diplôme */}
                     <div className="absolute inset-0 flex flex-col items-center p-20 z-10">
-                        {/* Header avec Logo Club */}
+                        {/* Header avec Logo Club Agrandi et Logo Admin à droite */}
                         <header className="w-full flex justify-between items-center mb-6">
                             <div className="flex items-center gap-6">
-                                <div className="h-24 w-24 bg-white rounded-3xl p-2.5 border-4 border-[#D4AF37] shadow-xl overflow-hidden flex items-center justify-center rotate-3">
-                                    {club?.logoUrl ? <img src={club.logoUrl} className="h-full w-full object-contain" alt="Club Logo" /> : <span className="text-3xl font-black text-[#0B1220]">{club?.clubName?.charAt(0) || 'C'}</span>}
+                                <div className="h-32 w-32 bg-white rounded-[32px] p-2.5 border-4 border-[#D4AF37] shadow-xl overflow-hidden flex items-center justify-center rotate-3">
+                                    {club?.logoUrl ? <img src={club.logoUrl} className="h-full w-full object-contain" alt="Club Logo" /> : <span className="text-4xl font-black text-[#0B1220]">{club?.clubName?.charAt(0) || 'C'}</span>}
                                 </div>
                                 <div className="text-left">
                                     <h1 className="text-xl font-black uppercase tracking-[0.2em] text-[#0B1220] leading-none mb-1">{club?.clubName || "VOTRE CLUB FC"}</h1>
                                     <p className="text-[9px] font-bold text-[#D4AF37] uppercase tracking-[0.4em]">Académie de Football d'Excellence</p>
                                 </div>
                             </div>
-                            <div className="text-right">
-                                <div className="bg-[#0B1220] text-white px-6 py-2 rounded-xl font-black italic tracking-tighter shadow-lg">
-                                    SAISON {currentSeason}
+                            
+                            {/* Deuxième logo (Admin) en haut à droite */}
+                            <div className="flex items-center gap-6">
+                                <div className="text-right">
+                                    <div className="bg-[#0B1220] text-white px-6 py-2 rounded-xl font-black italic tracking-tighter shadow-lg mb-2">
+                                        SAISON {currentSeason}
+                                    </div>
+                                    <p className="text-[7px] font-black uppercase text-slate-400 tracking-widest">Certification Élite</p>
+                                </div>
+                                <div className="h-28 w-28 bg-white rounded-2xl p-2 border-4 border-[#D4AF37] shadow-xl overflow-hidden flex items-center justify-center -rotate-3">
+                                    {club?.adminPhotoUrl ? (
+                                        <img src={club.adminPhotoUrl} className="h-full w-full object-cover" alt="Admin Photo" />
+                                    ) : (
+                                        <div className="h-full w-full bg-slate-100 flex items-center justify-center text-slate-300">
+                                            <ShieldCheck className="h-10 w-10" />
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </header>
 
-                        {/* Titre Principal Ajusté pour éviter les superpositions */}
+                        {/* Titre Principal */}
                         <main className="flex-grow flex flex-col items-center text-center w-full">
                             <div className="flex flex-col items-center mb-6">
-                                {/* GRAND TITRE : DIPLÔME - Leading augmenté pour éviter overlap */}
                                 <h2 className="text-8xl font-black uppercase tracking-[0.1em] text-[#0B1220] leading-[1.1]">
                                     DIPLÔME
                                 </h2>
                                 
-                                {/* Trait de séparation avec marge fixe - Augmentée à mt-12 pour détachement visuel */}
                                 <div className="h-1.5 w-64 bg-[#D4AF37] rounded-full mt-12 mb-6"></div>
                                 
-                                {/* SOUS-TITRE : INTITULÉ DE LA RÉCOMPENSE */}
                                 <p className="text-4xl font-black uppercase italic tracking-tighter text-[#D4AF37]">
                                     {awardSubTitle}
                                 </p>
