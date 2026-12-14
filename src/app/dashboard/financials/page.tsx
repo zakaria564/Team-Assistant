@@ -107,10 +107,10 @@ export default function FinancialsDashboardPage() {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                 <div className="space-y-2">
                     <h1 className="text-3xl md:text-6xl font-black uppercase tracking-tight italic text-foreground leading-none">Avances & Primes</h1>
-                    <p className="text-muted-foreground font-bold text-[10px] md:text-sm flex items-center gap-2">
+                    <div className="text-muted-foreground font-bold text-[10px] md:text-sm flex items-center gap-2">
                         <div className="h-1.5 w-1.5 rounded-full bg-primary" />
                         GÉSTION DES GRATIFICATIONS ET AVANCES TECHNIQUES (MAD/DH).
-                    </p>
+                    </div>
                 </div>
                 <div className="flex gap-2">
                     <Button asChild className="bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-xl md:rounded-2xl h-11 md:h-14 px-6 md:px-10 font-black uppercase tracking-widest text-[8px] md:text-[10px] shadow-2xl">
