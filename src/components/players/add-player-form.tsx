@@ -11,31 +11,18 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { 
     Loader2, 
     Camera, 
-    User, 
     Upload, 
     Calendar as CalendarIcon, 
-    ShieldCheck,
-    Fingerprint,
-    Globe,
-    Phone,
+    Globe, 
     User as UserIcon,
     Home,
     Plus,
     X,
     Search,
     Shirt,
-    ShieldAlert,
-    Stethoscope,
-    History,
-    Edit,
-    CheckCircle2,
-    MessageSquare,
-    RotateCw,
-    Shield,
     Star,
-    LogIn,
-    LogOut,
-    Activity
+    Shield,
+    Fingerprint
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { db, auth } from "@/lib/firebase";
@@ -48,9 +35,27 @@ import { format, parse, isValid } from "date-fns";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn, formatAppDate } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
 import { CameraModal } from "@/components/ui/camera-modal";
-import { uploadBase64Image } from "@/lib/storage-utils";
+
+// Utilitaire de compression pour Firestore (Gratuit)
+const compressForFirestore = (dataUrl: string, maxWidth: number = 300): Promise<string> => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.src = dataUrl;
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let width = img.width;
+      let height = img.height;
+      if (width > height) { if (width > maxWidth) { height *= maxWidth / width; width = maxWidth; } }
+      else { if (height > maxWidth) { width *= maxWidth / height; height = maxWidth; } }
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx?.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', 0.6));
+    };
+  });
+};
 
 const playerStatuses = ["Actif", "Inactif", "Suspendu", "En attente"] as const;
 const genderOptions = ["Masculin", "Féminin"] as const;
@@ -159,7 +164,7 @@ const DateField = ({ label, field, disabled = false, disableFuture = false }: { 
                     </FormControl>
                     <PopoverTrigger asChild>
                         <Button type="button" variant="outline" size="icon" disabled={disabled} className="h-10 md:h-12 w-10 md:w-12 bg-background border-border shrink-0 hover:border-primary transition-all group">
-                            <CalendarIcon className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                            <CalendarIcon className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
                         </Button>
                     </PopoverTrigger>
                 </div>
@@ -254,26 +259,20 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
 
   const handleFileImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !user) return;
+    if (!file) return;
     setLoading(true);
     try {
         const reader = new FileReader();
         reader.onload = async (event) => {
             const base64Data = event.target?.result as string;
-            if (isEditMode && player?.id) {
-                const path = `users/${user.uid}/players/${player.id}/profile_${Date.now()}.jpg`;
-                const downloadUrl = await uploadBase64Image(base64Data, path);
-                form.setValue('photoUrl', downloadUrl);
-                toast({ title: "Photo mise à jour" });
-            } else {
-                form.setValue('photoUrl', base64Data);
-                toast({ title: "Photo importée de la galerie" });
-            }
+            const compressed = await compressForFirestore(base64Data);
+            form.setValue('photoUrl', compressed);
+            toast({ title: "Photo prête (Optimisée Firestore)" });
             setLoading(false);
         };
         reader.readAsDataURL(file);
     } catch (e) {
-        toast({ variant: "destructive", title: "Erreur d'importation" });
+        toast({ variant: "destructive", title: "Erreur" });
         setLoading(false);
     }
   };
@@ -281,16 +280,11 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
   const handleCameraCapture = async (dataUrl: string) => {
     setLoading(true);
     try {
-        if (isEditMode && player?.id) {
-            const path = `users/${user?.uid}/players/${player.id}/profile_${Date.now()}.jpg`;
-            const downloadUrl = await uploadBase64Image(dataUrl, path);
-            form.setValue('photoUrl', downloadUrl);
-            toast({ title: "Photo mise à jour" });
-        } else {
-            form.setValue('photoUrl', dataUrl);
-        }
+        const compressed = await compressForFirestore(dataUrl);
+        form.setValue('photoUrl', compressed);
+        toast({ title: "Photo capturée" });
     } catch (e) {
-        toast({ variant: "destructive", title: "Erreur lors du traitement de la photo" });
+        toast({ variant: "destructive", title: "Erreur" });
     } finally {
         setLoading(false);
     }
@@ -314,12 +308,12 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
           }
           
           await batch.commit();
-          toast({ title: "Modifications enregistrées" });
+          toast({ title: "Données synchronisées dans Firestore" });
           router.push("/dashboard/players");
         }
     } catch (e) { 
         console.error(e);
-        toast({ variant: "destructive", title: "Erreur lors de la sauvegarde" }); 
+        toast({ variant: "destructive", title: "Erreur technique" }); 
     } finally { setLoading(false); }
   };
 
@@ -344,10 +338,10 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                       </div>
                       <div className="grid grid-cols-1 gap-2">
                           <Button type="button" onClick={() => setIsCameraModalOpen(true)} className="h-12 text-[9px] font-black uppercase tracking-widest bg-primary text-black hover:bg-[#A7E635]">
-                             <Camera className="mr-2 h-4 w-4" /> OUVRIR CAMÉRA ÉLITE
+                             <Camera className="mr-2 h-4 w-4" /> OUVRIR CAMÉRA
                           </Button>
                           <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-12 text-[9px] font-black uppercase tracking-widest bg-secondary border-none">
-                             <Upload className="mr-2 h-4 w-4" /> IMPORTER PHOTO
+                             <Upload className="mr-2 h-4 w-4" /> IMPORTER GALERIE
                           </Button>
                           <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileImport} />
                       </div>
@@ -429,7 +423,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                       </div>
                   </div>
 
-                  <Button type="submit" disabled={loading} className="w-full h-14 bg-primary text-black rounded-2xl font-black uppercase text-[10px] md:text-xs tracking-widest shadow-xl transition-all active:scale-95">{loading ? <Loader2 className="h-5 w-5 animate-spin" /> : isWizard ? 'SUIVANT : FINANCES' : 'ENREGISTRER LES MODIFICATIONS'}</Button>
+                  <Button type="submit" disabled={loading} className="w-full h-14 bg-primary text-black rounded-2xl font-black uppercase text-[10px] md:text-xs tracking-widest shadow-xl transition-all active:scale-95">{loading ? <Loader2 className="h-5 w-5 animate-spin" /> : isWizard ? 'SUIVANT : FINANCES' : 'SAUVEGARDER DANS FIRESTORE'}</Button>
               </div>
           </div>
         </form>

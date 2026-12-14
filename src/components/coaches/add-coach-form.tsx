@@ -19,10 +19,7 @@ import {
     ShieldCheck, 
     User, 
     Eye, 
-    RotateCw, 
-    AlertTriangle,
-    Fingerprint,
-    RefreshCcw
+    Fingerprint
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { db, auth } from "@/lib/firebase";
@@ -38,7 +35,26 @@ import { cn, formatAppDate } from "@/lib/utils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { CameraModal } from "@/components/ui/camera-modal";
-import { uploadBase64Image } from "@/lib/storage-utils";
+
+// Utilitaire de compression pour Firestore (Gratuit)
+const compressForFirestore = (dataUrl: string, maxWidth: number = 300): Promise<string> => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.src = dataUrl;
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let width = img.width;
+      let height = img.height;
+      if (width > height) { if (width > maxWidth) { height *= maxWidth / width; width = maxWidth; } }
+      else { if (height > maxWidth) { width *= maxWidth / height; height = maxWidth; } }
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx?.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', 0.6));
+    };
+  });
+};
 
 const coachStatuses = ["Actif", "Inactif"] as const;
 const playerCategories = ["Seniors", "Seniors F", "U19", "U19 F", "U18", "U18 F", "U17", "U17 F", "U16", "U16 F", "U15", "U15 F", "U14", "U14 F", "U13", "U13 F", "U12", "U12 F", "U11", "U11 F", "U10", "U10 F", "U9", "U9 F", "U8", "U8 F", "U7", "U7 F", "U6", "U6 F", "Vétérans"];
@@ -137,27 +153,20 @@ export function AddCoachForm({ coach }: { coach?: any }) {
 
   const handleFileImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !user) return;
+    if (!file) return;
     setLoading(true);
     try {
         const reader = new FileReader();
         reader.onload = async (event) => {
             const base64Data = event.target?.result as string;
-            // Always keep base64 in form during draft, upload only on save or explicitly if edit
-            if (isEditMode && coach?.id) {
-                const path = `users/${user.uid}/coaches/${coach.id}/profile_${Date.now()}.jpg`;
-                const downloadUrl = await uploadBase64Image(base64Data, path);
-                form.setValue('photoUrl', downloadUrl);
-                toast({ title: "Photo mise à jour" });
-            } else {
-                form.setValue('photoUrl', base64Data);
-                toast({ title: "Photo importée" });
-            }
+            const compressed = await compressForFirestore(base64Data);
+            form.setValue('photoUrl', compressed);
+            toast({ title: "Photo prête" });
             setLoading(false);
         };
         reader.readAsDataURL(file);
-    } catch (e: any) {
-        toast({ variant: "destructive", title: "Erreur d'importation", description: e.message });
+    } catch (e) {
+        toast({ variant: "destructive", title: "Erreur" });
         setLoading(false);
     }
   };
@@ -165,16 +174,11 @@ export function AddCoachForm({ coach }: { coach?: any }) {
   const handleCameraCapture = async (dataUrl: string) => {
     setLoading(true);
     try {
-        if (isEditMode && coach?.id) {
-            const path = `users/${user?.uid}/coaches/${coach.id}/profile_${Date.now()}.jpg`;
-            const downloadUrl = await uploadBase64Image(dataUrl, path);
-            form.setValue('photoUrl', downloadUrl);
-            toast({ title: "Photo du staff mise à jour" });
-        } else {
-            form.setValue('photoUrl', dataUrl);
-        }
-    } catch (e: any) {
-        toast({ variant: "destructive", title: "Erreur traitement photo", description: e.message });
+        const compressed = await compressForFirestore(dataUrl);
+        form.setValue('photoUrl', compressed);
+        toast({ title: "Photo capturée" });
+    } catch (e) {
+        toast({ variant: "destructive", title: "Erreur" });
     } finally {
         setLoading(false);
     }
@@ -184,17 +188,8 @@ export function AddCoachForm({ coach }: { coach?: any }) {
     if (!user) return;
     setLoading(true);
     try {
-        let finalPhotoUrl = values.photoUrl;
-        
-        // Upload photo to storage if it's still a base64 string
-        if (finalPhotoUrl && finalPhotoUrl.startsWith('data:image')) {
-            const path = `users/${user.uid}/coaches/profile_${Date.now()}.jpg`;
-            finalPhotoUrl = await uploadBase64Image(finalPhotoUrl, path);
-        }
-
         const data = { 
             ...values, 
-            photoUrl: finalPhotoUrl,
             userId: user.uid, 
             professionalId: values.professionalId || `CH-${format(new Date(), "yyyyMM")}-${Math.random().toString(36).substring(2, 6).toUpperCase()}` 
         };
@@ -202,10 +197,10 @@ export function AddCoachForm({ coach }: { coach?: any }) {
         if (isEditMode) await updateDoc(doc(db, "coaches", coach.id), data);
         else await addDoc(collection(db, "coaches"), { ...data, createdAt: new Date() });
         
-        toast({ title: "Staff enregistré avec succès" }); 
+        toast({ title: "Données staff sauvegardées dans Firestore (Spark)" }); 
         router.push("/dashboard/coaches");
     } catch (e: any) { 
-        toast({ variant: "destructive", title: "Erreur technique", description: e.message }); 
+        toast({ variant: "destructive", title: "Erreur technique" }); 
     } finally { setLoading(false); }
   };
 
@@ -229,10 +224,10 @@ export function AddCoachForm({ coach }: { coach?: any }) {
                   </div>
                   <div className="grid grid-cols-1 gap-2">
                     <Button type="button" onClick={() => setIsCameraModalOpen(true)} className="h-12 font-black uppercase text-[10px] bg-primary text-black hover:bg-[#A7E635] border-none shadow-xl">
-                        <Camera className="mr-2 h-4 w-4" /> OUVRIR CAMÉRA ÉLITE
+                        <Camera className="mr-2 h-4 w-4" /> OUVRIR CAMÉRA
                     </Button>
                     <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-12 font-black uppercase text-[10px] bg-secondary border-none">
-                        <Upload className="mr-2 h-4 w-4" /> IMPORTER PHOTO
+                        <Upload className="mr-2 h-4 w-4" /> IMPORTER GALERIE
                     </Button>
                     <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileImport} />
                   </div>
@@ -289,7 +284,7 @@ export function AddCoachForm({ coach }: { coach?: any }) {
               </div>
 
               <Button type="submit" disabled={loading} className="w-full !mt-12 font-black uppercase h-16 shadow-2xl transition-all text-lg tracking-[0.1em] bg-primary hover:bg-[#A7E635] text-black rounded-2xl">
-                {loading ? <Loader2 className="mr-3 h-6 w-6 animate-spin" /> : isEditMode ? "Enregistrer les modifications" : "Ajouter au Staff Technique"}
+                {loading ? <Loader2 className="mr-3 h-6 w-6 animate-spin" /> : isEditMode ? "Sauvegarder les modifications" : "Finaliser l'Inscription Staff"}
               </Button>
           </div>
         </form>
@@ -320,7 +315,7 @@ function DocumentPickerItem({ index, remove, form }: { index: number, remove: an
                 <FormField control={form.control} name={`documents.${index}.validityDate`} render={({ field }) => <DateField label="Expiration" field={field} />} />
             </div>
             <div className="flex gap-2">
-                <Button type="button" variant="outline" className={cn("flex-1 h-10 font-black uppercase text-[10px]", url ? "border-green-500 text-green-600 bg-green-50" : "bg-background border-border border-dashed")} onClick={() => fileRef.current?.click()} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : url ? <><ShieldCheck className="mr-2 h-4 w-4" />Document Chargé</> : <><Upload className="mr-2 h-4 w-4" />Choisir fichier</>}</Button>
+                <Button type="button" variant="outline" className={cn("flex-1 h-10 font-black uppercase text-[10px]", url ? "border-green-500 text-green-600 bg-green-50" : "bg-background border-border border-dashed")} onClick={() => fileRef.current?.click()} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : url ? <><ShieldCheck className="mr-2 h-4 w-4" />Chargé</> : <><Upload className="mr-2 h-4 w-4" />Fichier</>}</Button>
                 {url && (<Dialog><DialogTrigger asChild><Button type="button" variant="secondary" size="icon" className="h-10 w-10 bg-background border-border"><Eye className="h-4 w-4" /></Button></DialogTrigger><DialogContent className="max-w-3xl"><DialogHeader><DialogTitle>Aperçu Document</DialogTitle></DialogHeader><div className="mt-4 flex justify-center bg-muted/10 rounded-xl overflow-hidden border border-border"><img src={url} alt="Document" className="max-w-full h-auto max-h-[70vh] object-contain" /></div></DialogContent></Dialog>)}
                 <input type="file" ref={fileRef} className="hidden" accept="image/*" onChange={async (e) => { 
                     const f = e.target.files?.[0]; 
@@ -328,7 +323,9 @@ function DocumentPickerItem({ index, remove, form }: { index: number, remove: an
                         setLoading(true); 
                         const reader = new FileReader(); 
                         reader.onload = async (ev) => { 
-                            form.setValue(`documents.${index}.url`, ev.target?.result as string); 
+                            const base64 = ev.target?.result as string;
+                            const compressed = await compressForFirestore(base64, 600); // Plus large pour les docs
+                            form.setValue(`documents.${index}.url`, compressed); 
                             setLoading(false); 
                         }; 
                         reader.readAsDataURL(f); 

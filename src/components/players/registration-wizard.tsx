@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { AddPlayerForm } from "./add-player-form";
 import { RegistrationFinancialStep } from "./registration-financial-step";
 import { RegistrationConfirmationStep } from "./registration-confirmation-step";
-import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { Check, User, CreditCard, ShieldCheck, Loader2, AlertTriangle } from "lucide-react";
 import { db, auth } from "@/lib/firebase";
@@ -14,7 +13,7 @@ import { useAuthState } from "react-firebase-hooks/auth";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { uploadBase64Image } from "@/lib/storage-utils";
+import { Card } from "@/components/ui/card";
 
 type Step = 1 | 2 | 3;
 
@@ -63,7 +62,7 @@ export function RegistrationWizard() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
         } catch (e) {
             console.error(e);
-            toast({ variant: "destructive", title: "Erreur de vérification", description: "Le système de sécurité n'a pas pu vérifier les doublons." });
+            toast({ variant: "destructive", title: "Erreur de vérification" });
         } finally {
             setLoading(false);
         }
@@ -88,15 +87,7 @@ export function RegistrationWizard() {
         try {
             const currentYear = new Date().getFullYear().toString();
             
-            // 1. First, upload the photo to Storage if it's a data URL
-            let finalPhotoUrl = playerData.photoUrl;
-            if (finalPhotoUrl && finalPhotoUrl.startsWith('data:image')) {
-                const tempId = Math.random().toString(36).substring(7);
-                const path = `users/${user.uid}/players/new_${tempId}_${Date.now()}.jpg`;
-                finalPhotoUrl = await uploadBase64Image(playerData.photoUrl, path);
-            }
-
-            // 2. Start Firestore transaction
+            // Transaction Firestore unique pour tout enregistrer (Solution Spark Gratuite)
             const result = await runTransaction(db, async (transaction) => {
                 const countersRef = doc(db, "clubs", user.uid, "internal", "counters");
                 const countersSnap = await transaction.get(countersRef);
@@ -155,7 +146,7 @@ export function RegistrationWizard() {
 
                 transaction.set(playerRef, {
                     ...sanitizedPlayerData,
-                    photoUrl: finalPhotoUrl, // Store the uploaded URL, not the base64
+                    // photoUrl est déjà du Base64 optimisé provenant de AddPlayerForm
                     userId: user.uid,
                     guardianId: finalGuardianId,
                     tutorPhone: finalGuardianPhone,
@@ -200,7 +191,7 @@ export function RegistrationWizard() {
                 transaction.set(notifRef, {
                     userId: user.uid,
                     title: "Nouvel Athlète Enregistré",
-                    message: `${playerData.firstName} ${playerData.name} est maintenant actif. ID : ${professionalId}`,
+                    message: `${playerData.firstName} ${playerData.name} est maintenant actif.`,
                     type: "success",
                     category: "player",
                     link: `/dashboard/players/${playerRef.id}`,
@@ -211,11 +202,11 @@ export function RegistrationWizard() {
                 return { finalGuardianId };
             });
             
-            toast({ title: "Inscription validée", description: "L'athlète et son dossier financier sont créés." });
+            toast({ title: "Inscription validée !", description: "Le dossier a été synchronisé avec Firestore." });
             router.push(`/dashboard/families/${result.finalGuardianId}`);
         } catch (e: any) {
             console.error("Transaction Error:", e);
-            toast({ variant: "destructive", title: "Erreur d'inscription", description: e.message || "L'opération a été annulée par le système." });
+            toast({ variant: "destructive", title: "Erreur", description: "L'enregistrement a échoué." });
         } finally {
             setLoading(false);
         }
@@ -229,11 +220,10 @@ export function RegistrationWizard() {
 
     return (
         <div className="max-w-6xl mx-auto space-y-6 md:space-y-10 pb-10">
-            {/* Barre de progression adaptative */}
             <div className="flex items-center justify-between px-6 md:px-12 py-6 md:py-8 bg-card rounded-2xl md:rounded-[40px] border border-border shadow-xl relative overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-1 bg-muted" />
                 <div 
-                    className="absolute top-0 left-0 h-1 bg-primary transition-all duration-700 ease-in-out shadow-[0_0_15px_rgba(184,243,74,0.5)]" 
+                    className="absolute top-0 left-0 h-1 bg-primary transition-all duration-700 ease-in-out" 
                     style={{ width: `${((step - 1) / (steps.length - 1)) * 100}%` }}
                 />
                 
@@ -247,7 +237,6 @@ export function RegistrationWizard() {
                             {step > s.id ? <Check className="h-5 w-5 md:h-7 md:w-7" /> : <s.icon className="h-5 w-5 md:h-7 md:w-7" />}
                         </div>
                         <div className="flex flex-col items-center">
-                            <span className="text-[6px] md:text-[8px] font-black text-muted-foreground uppercase tracking-[0.2em] mb-0.5">Étape 0{s.id}</span>
                             <span className={cn(
                                 "text-[7px] md:text-[10px] font-black uppercase tracking-widest text-center",
                                 step === s.id ? "text-foreground" : "text-muted-foreground"
@@ -291,7 +280,7 @@ export function RegistrationWizard() {
             {loading && (
                 <div className="fixed inset-0 bg-background/90 backdrop-blur-md z-[200] flex flex-col items-center justify-center">
                     <Loader2 className="h-16 w-16 animate-spin text-primary mb-6" />
-                    <h2 className="text-xl md:text-2xl font-black uppercase tracking-tighter italic text-foreground text-center">Sécurisation du dossier...</h2>
+                    <h2 className="text-xl md:text-2xl font-black uppercase tracking-tighter italic text-foreground text-center">Synchronisation Firestore...</h2>
                 </div>
             )}
 
@@ -303,9 +292,7 @@ export function RegistrationWizard() {
                             <AlertDialogTitle className="text-xl md:text-2xl font-black uppercase italic tracking-tighter text-foreground leading-none">Doublon Détecté</AlertDialogTitle>
                         </div>
                         <AlertDialogDescription className="text-muted-foreground font-bold leading-relaxed text-sm md:text-base">
-                            Un athlète nommé <span className="text-foreground font-black">{duplicateFound?.firstName} {duplicateFound?.name}</span> avec la même date de naissance semble déjà exister.
-                            <br /><br />
-                            S'il s'agit bien d'une nouvelle inscription, cliquez sur **Continuer**.
+                            Un athlète nommé <span className="text-foreground font-black">{duplicateFound?.firstName} {duplicateFound?.name}</span> semble déjà exister.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="mt-6 md:mt-10 gap-2 md:gap-4">
