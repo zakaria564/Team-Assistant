@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useRef, useMemo } from "react";
@@ -145,8 +146,8 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                                 </div>
                             </div>
                             
-                            <div className="flex flex-col items-center absolute left-1/2 -translate-x-1/2 top-4 opacity-30">
-                                <Trophy className="h-16 w-16 text-[#D4AF37]" />
+                            <div className="flex flex-col items-center absolute left-1/2 -translate-x-1/2 top-2 opacity-20">
+                                <Trophy className="h-20 w-20 text-[#D4AF37]" />
                             </div>
 
                             <div className="flex items-center gap-6">
