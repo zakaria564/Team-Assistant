@@ -30,7 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { db, auth } from "@/lib/firebase";
-import { collection, query, where, onSnapshot, orderBy, doc, updateDoc, serverTimestamp, getDoc } from "firebase/firestore";
+import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useRouter } from "next/navigation";
 import { formatAppDate, cn } from "@/lib/utils";
@@ -42,7 +42,7 @@ import Link from "next/link";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { KpiCard } from "@/components/kpi-card";
-import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
+import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from "recharts";
 import jspdf from "jspdf";
 import html2canvas from "html2canvas";
 import { format } from "date-fns";
@@ -168,18 +168,18 @@ export default function BonusesPage() {
                 logging: false,
             });
 
-            const imgData = canvas.toDataURL('image/png', 1.0);
+            const imgData = canvas.toDataURL('image/jpeg', 0.95);
             const pdf = new jspdf('p', 'pt', 'a4');
             const imgWidth = pdf.internal.pageSize.getWidth();
             const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-            pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
+            pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, imgHeight);
             pdf.save(`bilan_primes_${activeTab}_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
             
             toast({ title: "Bilan généré", description: "Le rapport PDF a été téléchargé." });
         } catch (error) {
             console.error(error);
-            toast({ variant: "destructive", title: "Erreur PDF" });
+            toast({ variant: "destructive", title: "Erreur PDF", description: "Échec de la capture du document." });
         } finally {
             setGeneratingPdf(false);
         }
@@ -341,8 +341,8 @@ export default function BonusesPage() {
                 </div>
             </div>
 
-            {/* Hidden component for PDF generation */}
-            <div className="hidden">
+            {/* Hidden component for PDF generation - positioned off-screen for html2canvas layout calculation */}
+            <div className="fixed -left-[9999px] top-0 pointer-events-none">
                 <div ref={reportRef} className="p-20 bg-white text-black w-[800px]">
                     <div className="flex justify-between items-start border-b-4 border-black pb-10 mb-10">
                         <div>
