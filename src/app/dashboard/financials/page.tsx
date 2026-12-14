@@ -16,7 +16,8 @@ import {
     ChevronRight,
     Search,
     AlertTriangle,
-    RefreshCcw
+    RefreshCcw,
+    Database
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,20 +57,32 @@ export default function FinancialsDashboardPage() {
         setLoading(true);
         setError(null);
 
+        // Listener for Advances
         const unsubAdvances = onSnapshot(
             query(collection(db, "advances"), where("userId", "==", user.uid)),
-            (snap) => setAdvances(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+            (snap) => {
+                setAdvances(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+            },
             (err) => console.error("Advances fetch error:", err)
         );
 
+        // Listener for Bonuses
         const unsubBonuses = onSnapshot(
             query(collection(db, "bonuses"), where("userId", "==", user.uid)),
-            (snap) => setBonuses(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
+            (snap) => {
+                setBonuses(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+            },
             (err) => console.error("Bonuses fetch error:", err)
         );
 
+        // Listener for Movements (The one triggering the index error)
         const unsubMovements = onSnapshot(
-            query(collection(db, "financialMovements"), where("userId", "==", user.uid), orderBy("date", "desc"), limit(10)),
+            query(
+                collection(db, "financialMovements"), 
+                where("userId", "==", user.uid), 
+                orderBy("date", "desc"), 
+                limit(10)
+            ),
             (snap) => {
                 setMovements(snap.docs.map(d => ({ id: d.id, ...d.data() })));
                 setLoading(false);
@@ -78,7 +91,7 @@ export default function FinancialsDashboardPage() {
             (err: any) => {
                 console.error("Movements fetch error:", err);
                 setLoading(false);
-                if (err.code === 'failed-precondition') {
+                if (err.code === 'failed-precondition' || err.message?.includes("index")) {
                     setError("INDEX_REQUIRED");
                 } else {
                     setError("Erreur de récupération des données.");
@@ -86,7 +99,11 @@ export default function FinancialsDashboardPage() {
             }
         );
 
-        return () => { unsubAdvances(); unsubBonuses(); unsubMovements(); };
+        return () => { 
+            unsubAdvances(); 
+            unsubBonuses(); 
+            unsubMovements(); 
+        };
     }, [user, refreshKey]);
 
     useEffect(() => {
@@ -118,24 +135,38 @@ export default function FinancialsDashboardPage() {
 
     const chartData = useMemo(() => {
         const data = [
-            { name: "Avances", value: stats.totalAdvances, fill: "#B8F34A" },
-            { name: "Primes", value: stats.totalBonuses, fill: "#263449" }
+            { name: "Avances", value: stats.totalAdvances || 1, fill: "#B8F34A" },
+            { name: "Primes", value: stats.totalBonuses || 1, fill: "#263449" }
         ];
         return data;
     }, [stats]);
 
-    if (loading && refreshKey === 0) return <div className="flex justify-center py-40"><Loader2 className="animate-spin h-10 w-10 text-primary" /></div>;
+    if (loading && refreshKey === 0) return (
+        <div className="flex flex-col items-center justify-center py-40">
+            <Loader2 className="animate-spin h-12 w-12 text-primary mb-4" />
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Sécurisation des flux...</p>
+        </div>
+    );
 
     if (error === "INDEX_REQUIRED") return (
-        <div className="flex flex-col items-center justify-center min-h-[400px] gap-6 text-center bg-card rounded-[40px] border-2 border-red-500/20 p-8">
-            <AlertTriangle className="h-16 w-16 text-orange-400" />
-            <div className="space-y-2">
-                <h2 className="text-2xl font-black uppercase italic tracking-tight text-foreground pr-2">Indexation Firestore Nécessaire</h2>
-                <p className="text-slate-500 font-bold max-w-md">Firebase prépare les index pour trier vos transactions. Cela peut prendre quelques minutes.</p>
+        <div className="flex flex-col items-center justify-center min-h-[500px] gap-8 text-center bg-card rounded-[40px] border-2 border-red-500/20 p-12 max-w-4xl mx-auto shadow-2xl animate-in fade-in duration-500">
+            <div className="h-24 w-24 rounded-full bg-red-500/10 flex items-center justify-center">
+                <Database className="h-12 w-12 text-red-500 animate-pulse" />
             </div>
-            <Button onClick={() => setRefreshKey(prev => prev + 1)} className="bg-primary text-primary-foreground font-black uppercase tracking-widest gap-3 h-14 px-10 rounded-2xl shadow-xl">
-                <RefreshCcw className="h-5 w-5" /> Réessayer
-            </Button>
+            <div className="space-y-4">
+                <h2 className="text-3xl font-black uppercase italic tracking-tighter text-foreground">Indexation Firestore Requise</h2>
+                <p className="text-slate-500 font-bold max-w-md mx-auto leading-relaxed">
+                    Le système prépare les index nécessaires pour trier vos données financières. Cette opération est automatique mais peut prendre quelques minutes.
+                </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-4">
+                <Button onClick={() => setRefreshKey(prev => prev + 1)} className="bg-primary text-primary-foreground font-black uppercase tracking-widest gap-3 h-14 px-10 rounded-2xl shadow-xl hover:scale-105 transition-transform">
+                    <RefreshCcw className="h-5 w-5" /> Réessayer maintenant
+                </Button>
+                <Button variant="outline" asChild className="h-14 px-10 rounded-2xl font-black uppercase text-[10px] tracking-widest border-border">
+                    <Link href="/dashboard">Retour au menu</Link>
+                </Button>
+            </div>
         </div>
     );
 
@@ -143,17 +174,17 @@ export default function FinancialsDashboardPage() {
         <div className="space-y-8 md:space-y-12 animate-in fade-in duration-700 pb-10">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                 <div className="space-y-2">
-                    <h1 className="text-3xl md:text-6xl font-black uppercase tracking-tight italic text-foreground leading-none">Avances & Primes</h1>
+                    <h1 className="text-3xl md:text-6xl font-black uppercase tracking-tight italic text-foreground leading-none pr-2">Avances & Primes</h1>
                     <div className="text-muted-foreground font-bold text-[10px] md:text-sm flex items-center gap-2">
                         <div className="h-1.5 w-1.5 rounded-full bg-primary" />
-                        GÉSTION DES GRATIFICATIONS ET AVANCES TECHNIQUES (MAD/DH).
+                        PILOTAGE DES DÉBOURS ET GRATIFICATIONS (MAD/DH).
                     </div>
                 </div>
-                <div className="flex gap-2">
-                    <Button asChild className="bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-xl md:rounded-2xl h-11 md:h-14 px-6 md:px-10 font-black uppercase tracking-widest text-[8px] md:text-[10px] shadow-2xl">
+                <div className="flex gap-2 w-full md:w-auto">
+                    <Button asChild className="flex-1 md:flex-none bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-xl md:rounded-2xl h-11 md:h-14 px-4 md:px-10 font-black uppercase tracking-widest text-[8px] md:text-[10px] shadow-2xl transition-all active:scale-95">
                         <Link href="/dashboard/financials/advances">GÉRER AVANCES</Link>
                     </Button>
-                    <Button asChild variant="outline" className="border-border rounded-xl md:rounded-2xl h-11 md:h-14 px-6 md:px-10 font-black uppercase tracking-widest text-[8px] md:text-[10px] text-foreground">
+                    <Button asChild variant="outline" className="flex-1 md:flex-none border-border rounded-xl md:rounded-2xl h-11 md:h-14 px-4 md:px-10 font-black uppercase tracking-widest text-[8px] md:text-[10px] text-foreground hover:bg-muted">
                         <Link href="/dashboard/financials/bonuses">GÉRER PRIMES</Link>
                     </Button>
                 </div>
@@ -170,9 +201,7 @@ export default function FinancialsDashboardPage() {
                 <div className="lg:col-span-8 space-y-8">
                     <Card className="bg-card border-none shadow-2xl rounded-3xl md:rounded-[48px] overflow-hidden">
                         <CardHeader className="p-8 border-b border-border flex flex-row items-center justify-between">
-                            <div>
-                                <CardTitle className="text-lg md:text-xl font-black uppercase italic tracking-tighter">Répartition Budgétaire</CardTitle>
-                            </div>
+                            <CardTitle className="text-lg md:text-xl font-black uppercase italic tracking-tighter">Répartition Budgétaire</CardTitle>
                             <TrendingUp className="h-6 w-6 text-primary" />
                         </CardHeader>
                         <CardContent className="p-8 h-[350px]">
@@ -182,7 +211,7 @@ export default function FinancialsDashboardPage() {
                                     <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#64748B', fontSize: 12, fontWeight: 'bold'}} />
                                     <YAxis axisLine={false} tickLine={false} tick={{fill: '#64748B', fontSize: 10}} />
                                     <Tooltip 
-                                        contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 50px rgba(0,0,0,0.1)' }}
+                                        contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 50px rgba(0,0,0,0.1)', padding: '12px' }}
                                         cursor={{ fill: '#B8F34A10' }}
                                     />
                                     <Bar dataKey="value" radius={[10, 10, 0, 0]} barSize={60} />
@@ -211,13 +240,13 @@ export default function FinancialsDashboardPage() {
                                         {movements.map((m) => (
                                             <tr key={m.id} className="h-16 hover:bg-muted/30 transition-colors">
                                                 <td className="pl-8 text-xs font-bold">{formatAppDate(m.date)}</td>
-                                                <td className="text-xs font-black uppercase italic">{m.beneficiaryName || "---"}</td>
+                                                <td className="text-xs font-black uppercase italic truncate max-w-[150px] pr-4">{m.beneficiaryName || "---"}</td>
                                                 <td>
                                                     <Badge className={cn(
-                                                        "text-[8px] font-black uppercase px-3 h-5",
+                                                        "text-[8px] font-black uppercase px-3 h-5 border-none",
                                                         m.type === 'payment' ? "bg-primary/20 text-primary" : "bg-accent/20 text-accent"
                                                     )}>
-                                                        {m.type === 'payment' ? "VERSEMENT PRIME" : "REMBOURSEMENT"}
+                                                        {m.type === 'payment' ? "VERSEMENT" : "REMBOURSEMENT"}
                                                     </Badge>
                                                 </td>
                                                 <td className="text-right pr-8 font-black italic text-foreground">{m.amount} DH</td>
@@ -225,7 +254,7 @@ export default function FinancialsDashboardPage() {
                                         ))}
                                         {movements.length === 0 && (
                                             <tr className="h-32">
-                                                <td colSpan={4} className="text-center italic text-muted-foreground text-xs">Aucun mouvement récent</td>
+                                                <td colSpan={4} className="text-center italic text-muted-foreground text-xs opacity-50">Aucun mouvement récent</td>
                                             </tr>
                                         )}
                                     </tbody>
@@ -243,21 +272,21 @@ export default function FinancialsDashboardPage() {
                                 <Pie 
                                     data={[
                                         { name: 'Remboursé', value: stats.repaidAdvances },
-                                        { name: 'Restant', value: stats.pendingAdvances }
+                                        { name: 'Restant', value: stats.pendingAdvances || 1 }
                                     ]} 
                                     innerRadius={30} 
                                     outerRadius={50} 
                                     paddingAngle={5} 
                                     dataKey="value"
                                 >
-                                    <Cell fill="#B8F34A" />
-                                    <Cell fill="#263449" />
+                                    <Cell fill="#B8F34A" stroke="none" />
+                                    <Cell fill="#263449" stroke="none" />
                                 </Pie>
                             </PieChart>
                         </div>
                         <div className="space-y-6">
                             <div className="flex justify-between items-end border-b border-border pb-3">
-                                <span className="text-[9px] font-bold text-muted-foreground uppercase">Taux de recouvrement</span>
+                                <span className="text-[9px] font-bold text-muted-foreground uppercase">Recouvrement</span>
                                 <span className="text-2xl font-black italic text-primary">
                                     {Math.round((stats.repaidAdvances / (stats.totalAdvances || 1)) * 100)}%
                                 </span>
@@ -266,19 +295,24 @@ export default function FinancialsDashboardPage() {
                                 <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Dernière action</p>
                                 <div className="flex items-center gap-3 p-4 bg-muted/50 rounded-2xl border border-border">
                                     <Calendar className="h-4 w-4 text-primary" />
-                                    <span className="text-xs font-bold">{movements[0] ? formatAppDate(movements[0].date) : "---"}</span>
+                                    <span className="text-xs font-bold text-foreground">
+                                        {movements[0] ? formatAppDate(movements[0].date) : "Aucune transaction"}
+                                    </span>
                                 </div>
                             </div>
                         </div>
                     </Card>
 
-                    <div className="bg-primary p-10 rounded-3xl md:rounded-[48px] shadow-2xl space-y-6 text-primary-foreground">
-                        <h3 className="text-xs font-black uppercase tracking-widest italic">Rapport Pro</h3>
-                        <p className="text-sm font-bold leading-relaxed">
-                            Générez un rapport complet des avances et primes de la saison pour la direction.
+                    <div className="bg-[#0B1220] p-10 rounded-3xl md:rounded-[48px] shadow-2xl space-y-6 text-white border border-primary/20 relative overflow-hidden group">
+                        <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none group-hover:scale-110 transition-transform duration-700">
+                            <ShieldCheck className="h-40 w-40 text-primary" />
+                        </div>
+                        <h3 className="text-xs font-black uppercase tracking-widest italic text-primary">Rapport Automatique</h3>
+                        <p className="text-sm font-bold leading-relaxed text-slate-400">
+                            Générez un bilan consolidé des avances et primes pour la clôture de la période technique.
                         </p>
-                        <Button className="w-full bg-white text-primary hover:bg-slate-50 rounded-2xl h-14 font-black uppercase text-[10px] tracking-widest shadow-xl">
-                            TÉLÉCHARGER LE BILAN
+                        <Button className="w-full bg-primary text-black hover:bg-[#A7E635] rounded-2xl h-14 font-black uppercase text-[10px] tracking-widest shadow-xl border-none">
+                            TÉLÉCHARGER LE BILAN (PDF)
                         </Button>
                     </div>
                 </div>
