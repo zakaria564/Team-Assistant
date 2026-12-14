@@ -9,7 +9,7 @@ const firebaseConfig = {
   apiKey: "AIzaSyAn0kjbMnNAUEHGUiupw6mBOCSpIgv-hw8",
   authDomain: "team-assistant-52ac9.firebaseapp.com",
   projectId: "team-assistant-52ac9",
-  storageBucket: "team-assistant-52ac9.appspot.com",
+  storageBucket: "team-assistant-52ac9.firebasestorage.app",
   messagingSenderId: "32577246287",
   appId: "1:32577246287:web:e4938d793f8ab2c7eac63a"
 };
