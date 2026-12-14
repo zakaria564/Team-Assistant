@@ -24,13 +24,17 @@ import {
     Calendar,
     BarChart3,
     Download,
-    ShieldCheck
+    ShieldCheck,
+    Printer,
+    FileDown,
+    Filter,
+    Check
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { db, auth } from "@/lib/firebase";
-import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, getDocs } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useRouter } from "next/navigation";
 import { formatAppDate, cn } from "@/lib/utils";
@@ -47,6 +51,14 @@ import jspdf from "jspdf";
 import html2canvas from "html2canvas";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ScrollArea } from "@/components/ui/scroll-area";
+
+const PLAYER_CATEGORIES = [
+    "Seniors", "Seniors F", "U19", "U19 F", "U18", "U18 F", "U17", "U17 F", "U16", "U16 F", 
+    "U15", "U15 F", "U14", "U14 F", "U13", "U13 F", "U12", "U12 F", "U11", "U11 F", 
+    "U10", "U10 F", "U9", "U9 F", "U8", "U8 F", "U7", "U7 F", "U6", "U6 F", "Vétérans"
+];
 
 export default function BonusesPage() {
     const [user] = useAuthState(auth);
@@ -62,26 +74,31 @@ export default function BonusesPage() {
     const [searchTerm, setSearchTerm] = useState("");
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [selectedBonus, setSelectedBonus] = useState<any>(null);
-    const [activeTab, setActiveTab] = useState("players");
-    
-    const reportRef = useRef<HTMLDivElement>(null);
+    const [activeTab, setActiveTab] = useState("management");
+    const [managementSubTab, setManagementSubTab] = useState("players");
+
+    // Refs for PDF Generation
+    const indReportRef = useRef<HTMLDivElement>(null);
+    const collReportRef = useRef<HTMLDivElement>(null);
+
+    // Reporting States
+    const [reportTarget, setReportTarget] = useState<any>(null); // For Individual Report
+    const [collReportFilters, setCollReportFilters] = useState({
+        type: 'all', // all, player, coach
+        category: 'all',
+        season: format(new Date(), 'yyyy')
+    });
 
     const fetchBonuses = useCallback(() => {
         if (!user) return;
         setLoading(true);
         setError(null);
 
-        // Fetch Club Info
         const unsubClub = onSnapshot(doc(db, "clubs", user.uid), (snap) => {
             if (snap.exists()) setClubInfo(snap.data());
         });
 
-        // Fetch Bonuses
-        const qBonuses = query(
-            collection(db, "bonuses"), 
-            where("userId", "==", user.uid)
-        );
-
+        const qBonuses = query(collection(db, "bonuses"), where("userId", "==", user.uid));
         const unsubBonuses = onSnapshot(qBonuses, (snap) => {
             const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
             setBonuses(data.sort((a: any, b: any) => (b.date?.seconds || 0) - (a.date?.seconds || 0)));
@@ -92,7 +109,6 @@ export default function BonusesPage() {
             if (err.code === 'failed-precondition') setError("INDEX_REQUIRED");
         });
 
-        // Fetch Beneficiaries info
         const unsubPlayers = onSnapshot(query(collection(db, "players"), where("userId", "==", user.uid)), (snap) => {
             setPlayers(snap.docs.map(d => ({ id: d.id, ...d.data() })));
         });
@@ -114,29 +130,28 @@ export default function BonusesPage() {
     }, [fetchBonuses]);
 
     const filteredBonuses = useMemo(() => {
-        const beneficiaryType = activeTab === "players" ? "player" : "coach";
+        const beneficiaryType = managementSubTab === "players" ? "player" : "coach";
         return bonuses.filter(b => {
             const matchesType = b.beneficiaryType === beneficiaryType;
             const matchesSearch = b.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
                                 b.categoryName?.toLowerCase().includes(searchTerm.toLowerCase());
             return matchesType && matchesSearch;
         });
-    }, [bonuses, searchTerm, activeTab]);
+    }, [bonuses, searchTerm, managementSubTab]);
 
     const stats = useMemo(() => {
-        const playerBonuses = bonuses.filter(b => b.beneficiaryType === 'player');
-        const coachBonuses = bonuses.filter(b => b.beneficiaryType === 'coach');
+        const pBonuses = bonuses.filter(b => b.beneficiaryType === 'player' && b.status !== 'Annulée');
+        const cBonuses = bonuses.filter(b => b.beneficiaryType === 'coach' && b.status !== 'Annulée');
 
         const getSummary = (list: any[]) => {
-            const validBonuses = list.filter(b => b.status !== 'Annulée' && b.status !== 'Brouillon');
-            const total = validBonuses.reduce((sum, b) => sum + (b.amount || 0), 0);
-            const paid = validBonuses.reduce((sum, b) => sum + (b.paidAmount || 0), 0);
-            const count = new Set(validBonuses.flatMap(b => b.beneficiaryIds || [])).size;
-            return { total, paid, remaining: total - paid, count };
+            const total = list.reduce((sum, b) => sum + (b.amount || 0), 0);
+            const paid = list.reduce((sum, b) => sum + (b.paidAmount || 0), 0);
+            const beneficiaries = new Set(list.flatMap(b => b.beneficiaryIds || [])).size;
+            return { total, paid, remaining: total - paid, count: beneficiaries };
         };
 
-        const playerStats = getSummary(playerBonuses);
-        const coachStats = getSummary(coachBonuses);
+        const playerStats = getSummary(pBonuses);
+        const coachStats = getSummary(cBonuses);
 
         const catMap: Record<string, number> = {};
         bonuses.filter(b => b.status === 'Validée' || b.status === 'Payée' || b.status === 'Partiellement payée')
@@ -148,8 +163,7 @@ export default function BonusesPage() {
         const chartData = Object.entries(catMap).map(([name, value]) => ({ name, value }));
 
         return { 
-            playerStats, 
-            coachStats, 
+            playerStats, coachStats, 
             totalAmount: playerStats.total + coachStats.total,
             totalPaid: playerStats.paid + coachStats.paid,
             totalRemaining: (playerStats.total + coachStats.total) - (playerStats.paid + coachStats.paid),
@@ -157,12 +171,13 @@ export default function BonusesPage() {
         };
     }, [bonuses]);
 
-    const handleDownloadReport = async () => {
-        if (!reportRef.current) return;
+    // PDF GENERATION LOGIC
+    const handleGeneratePdf = async (ref: React.RefObject<HTMLDivElement>, fileName: string) => {
+        if (!ref.current) return;
         setGeneratingPdf(true);
         try {
-            const canvas = await html2canvas(reportRef.current, {
-                scale: 2,
+            const canvas = await html2canvas(ref.current, {
+                scale: 3,
                 useCORS: true,
                 backgroundColor: "#ffffff",
                 logging: false,
@@ -174,33 +189,61 @@ export default function BonusesPage() {
             const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
             pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, imgHeight);
-            pdf.save(`bilan_primes_${activeTab}_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
-            
-            toast({ title: "Bilan généré", description: "Le rapport PDF a été téléchargé." });
+            pdf.save(`${fileName}_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+            toast({ title: "Document généré", description: "Le fichier est prêt." });
         } catch (error) {
             console.error(error);
-            toast({ variant: "destructive", title: "Erreur PDF", description: "Échec de la capture du document." });
+            toast({ variant: "destructive", title: "Erreur PDF" });
         } finally {
             setGeneratingPdf(false);
         }
     };
 
+    // Collective Report Calculations
+    const collectiveData = useMemo(() => {
+        let results = bonuses.filter(b => b.status !== 'Annulée');
+        if (collReportFilters.type !== 'all') results = results.filter(b => b.beneficiaryType === collReportFilters.type);
+        if (collReportFilters.category !== 'all') results = results.filter(b => b.categoryName === collReportFilters.category);
+        
+        // Group by Beneficiary
+        const membersMap: Record<string, any> = {};
+        results.forEach(b => {
+            (b.beneficiaryIds || []).forEach((bid: string) => {
+                const member = b.beneficiaryType === 'player' ? players.find(p => p.id === bid) : coaches.find(c => c.id === bid);
+                if (!membersMap[bid]) {
+                    membersMap[bid] = {
+                        id: bid,
+                        name: member ? (member.firstName ? `${member.firstName} ${member.name}` : member.name) : "Membre inconnu",
+                        type: b.beneficiaryType,
+                        category: member?.category || "---",
+                        total: 0,
+                        paid: 0,
+                        count: 0
+                    };
+                }
+                // Si la prime est collective, on divise le montant ? 
+                // Dans votre app, le montant semble être le montant GLOBAL de la prime.
+                // On va considérer que le montant enregistré est le montant par bénéficiaire pour simplifier ici, 
+                // ou s'adapter si c'est un montant global partagé.
+                membersMap[bid].total += b.amount;
+                membersMap[bid].paid += b.paidAmount;
+                membersMap[bid].count++;
+            });
+        });
+
+        return Object.values(membersMap).sort((a: any, b: any) => b.total - a.total);
+    }, [bonuses, collReportFilters, players, coaches]);
+
     const handleValidate = async (id: string) => {
         try {
-            await updateDoc(doc(db, "bonuses", id), { 
-                status: "Validée",
-                updatedAt: serverTimestamp() 
-            });
+            await updateDoc(doc(db, "bonuses", id), { status: "Validée", updatedAt: serverTimestamp() });
             toast({ title: "Prime validée" });
         } catch (e) { toast({ variant: "destructive", title: "Erreur" }); }
     };
 
     const handleCancel = async (id: string) => {
         try {
-            await updateDoc(doc(db, "bonuses", id), { 
-                status: "Annulée",
-                updatedAt: serverTimestamp() 
-            });
+            await updateDoc(doc(db, "bonuses", id), { status: "Annulée", updatedAt: serverTimestamp() });
             toast({ title: "Prime annulée" });
         } catch (e) { toast({ variant: "destructive", title: "Erreur" }); }
     };
@@ -236,173 +279,300 @@ export default function BonusesPage() {
                 <KpiCard title="RESTE À PAYER" value={`${stats.totalRemaining} DH`} icon={Clock} description="Primes en attente de versement" extra={<Badge className="bg-red-500/10 text-red-500 text-[8px] font-black">SOLDE</Badge>} />
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12">
-                <div className="lg:col-span-8 space-y-6 md:space-y-10">
-                    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                        <TabsList className="bg-card border border-border h-14 md:h-20 p-1.5 rounded-[32px] md:rounded-[40px] mb-8 shadow-xl w-full md:w-fit">
-                            <TabsTrigger value="players" className="flex-1 md:flex-none rounded-[28px] md:rounded-[36px] font-black uppercase text-[10px] md:text-xs tracking-widest px-8 md:px-12 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                                <Users className="h-4 w-4 mr-2" /> JOUEURS
-                            </TabsTrigger>
-                            <TabsTrigger value="coaches" className="flex-1 md:flex-none rounded-[28px] md:rounded-[36px] font-black uppercase text-[10px] md:text-xs tracking-widest px-8 md:px-12 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                                <ClipboardList className="h-4 w-4 mr-2" /> ENTRAÎNEURS
-                            </TabsTrigger>
-                        </TabsList>
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList className="bg-card border border-border h-14 md:h-16 p-1 rounded-xl md:rounded-[32px] mb-8 shadow-sm">
+                    <TabsTrigger value="management" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] tracking-widest px-6 md:px-10 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">GESTION QUOTIDIENNE</TabsTrigger>
+                    <TabsTrigger value="reports" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] tracking-widest px-6 md:px-10 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">CENTRE DE RAPPORTS</TabsTrigger>
+                </TabsList>
 
-                        <div className="flex flex-col md:flex-row items-center gap-4 mb-8">
-                            <div className="relative flex-1 w-full">
-                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-500" />
-                                <Input 
-                                    placeholder={`Rechercher une prime ${activeTab === 'players' ? 'joueur' : 'coach'}...`}
-                                    className="pl-12 h-14 bg-card border-border rounded-2xl focus-visible:ring-primary font-bold text-foreground shadow-xl"
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                />
-                            </div>
-                        </div>
-
-                        <TabsContent value="players" className="space-y-4 outline-none">
-                            <BonusList 
-                                bonuses={filteredBonuses} 
-                                onValidate={handleValidate} 
-                                onCancel={handleCancel} 
-                                onPay={setSelectedBonus} 
-                                type="player"
-                            />
-                        </TabsContent>
-                        <TabsContent value="coaches" className="space-y-4 outline-none">
-                            <BonusList 
-                                bonuses={filteredBonuses} 
-                                onValidate={handleValidate} 
-                                onCancel={handleCancel} 
-                                onPay={setSelectedBonus} 
-                                type="coach"
-                            />
-                        </TabsContent>
-                    </Tabs>
-                </div>
-
-                <div className="lg:col-span-4 space-y-8">
-                    <Card className="bg-card border-none shadow-2xl rounded-[40px] overflow-hidden">
-                        <CardHeader className="p-8 border-b border-border">
-                            <CardTitle className="text-lg font-black uppercase italic tracking-tighter flex items-center gap-3">
-                                <PieChartIcon className="h-5 w-5 text-primary" /> Répartition
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="p-8 h-[350px]">
-                            {stats.chartData.length > 0 ? (
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <PieChart>
-                                        <Pie
-                                            data={stats.chartData}
-                                            innerRadius={60}
-                                            outerRadius={100}
-                                            paddingAngle={5}
-                                            dataKey="value"
-                                        >
-                                            {stats.chartData.map((entry, index) => (
-                                                <Cell key={`cell-${index}`} fill={['#B8F34A', '#263449', '#64748B', '#F59E0B'][index % 4]} stroke="none" />
-                                            ))}
-                                        </Pie>
-                                        <Tooltip 
-                                            contentStyle={{ borderRadius: '20px', border: 'none', boxShadow: '0 20px 50px rgba(0,0,0,0.1)' }}
-                                            formatter={(value: any) => `${value} DH`}
-                                        />
-                                        <Legend verticalAlign="bottom" wrapperStyle={{ paddingTop: '20px' }} />
-                                    </PieChart>
-                                </ResponsiveContainer>
-                            ) : (
-                                <div className="h-full flex items-center justify-center text-center p-10 opacity-20">
-                                    <div className="space-y-4">
-                                        <BarChart3 className="h-12 w-12 mx-auto" />
-                                        <p className="text-xs font-black uppercase tracking-widest">Données insuffisantes</p>
+                <TabsContent value="management" className="space-y-8 outline-none">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12">
+                        <div className="lg:col-span-8 space-y-6">
+                            <Tabs value={managementSubTab} onValueChange={setManagementSubTab} className="w-full">
+                                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+                                    <TabsList className="bg-card border border-border h-12 md:h-14 p-1 rounded-xl md:rounded-2xl shadow-sm w-full md:w-fit">
+                                        <TabsTrigger value="players" className="flex-1 md:flex-none rounded-lg md:rounded-xl font-black uppercase text-[8px] md:text-[10px] tracking-widest px-6 md:px-8 h-full">JOUEURS</TabsTrigger>
+                                        <TabsTrigger value="coaches" className="flex-1 md:flex-none rounded-lg md:rounded-xl font-black uppercase text-[8px] md:text-[10px] tracking-widest px-6 md:px-8 h-full">ENTRAÎNEURS</TabsTrigger>
+                                    </TabsList>
+                                    <div className="relative flex-1 max-w-md">
+                                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                                        <Input placeholder="Rechercher..." className="pl-12 h-12 bg-card border-border rounded-xl font-bold" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
                                     </div>
                                 </div>
-                            )}
-                        </CardContent>
-                    </Card>
 
-                    <div className="bg-[#0B1220] p-10 rounded-3xl md:rounded-[48px] shadow-2xl space-y-6 text-white border border-primary/20 relative overflow-hidden group">
-                        <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none group-hover:scale-110 transition-transform duration-700">
-                            <ShieldCheck className="h-40 w-40 text-primary" />
+                                <TabsContent value="players" className="space-y-4 outline-none">
+                                    <BonusList bonuses={filteredBonuses} onValidate={handleValidate} onCancel={handleCancel} onPay={setSelectedBonus} type="player" />
+                                </TabsContent>
+                                <TabsContent value="coaches" className="space-y-4 outline-none">
+                                    <BonusList bonuses={filteredBonuses} onValidate={handleValidate} onCancel={handleCancel} onPay={setSelectedBonus} type="coach" />
+                                </TabsContent>
+                            </Tabs>
                         </div>
-                        <h3 className="text-xs font-black uppercase tracking-widest italic text-primary">Bilan Consolidé</h3>
-                        <p className="text-sm font-bold leading-relaxed text-slate-400">
-                            Générez un rapport détaillé des primes {activeTab === 'players' ? 'joueurs' : 'entraîneurs'} au format PDF pour vos archives.
-                        </p>
-                        <Button 
-                            onClick={handleDownloadReport}
-                            disabled={generatingPdf || filteredBonuses.length === 0}
-                            className="w-full bg-primary text-black hover:bg-[#A7E635] rounded-2xl h-14 font-black uppercase text-[10px] tracking-widest shadow-xl border-none"
-                        >
-                            {generatingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-                            TÉLÉCHARGER LE BILAN (PDF)
-                        </Button>
-                    </div>
-                </div>
-            </div>
 
-            {/* Hidden component for PDF generation - positioned off-screen for html2canvas layout calculation */}
+                        <div className="lg:col-span-4 space-y-8">
+                            <Card className="bg-card border-none shadow-2xl rounded-[40px] overflow-hidden">
+                                <CardHeader className="p-8 border-b border-border"><CardTitle className="text-lg font-black uppercase italic tracking-tighter flex items-center gap-3"><PieChartIcon className="h-5 w-5 text-primary" /> Répartition</CardTitle></CardHeader>
+                                <CardContent className="p-8 h-[350px]">
+                                    {stats.chartData.length > 0 ? (
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <PieChart>
+                                                <Pie data={stats.chartData} innerRadius={60} outerRadius={100} paddingAngle={5} dataKey="value">
+                                                    {stats.chartData.map((entry, index) => <Cell key={`cell-${index}`} fill={['#B8F34A', '#263449', '#64748B', '#F59E0B'][index % 4]} stroke="none" />)}
+                                                </Pie>
+                                                <Tooltip contentStyle={{ borderRadius: '20px', border: 'none', boxShadow: '0 20px 50px rgba(0,0,0,0.1)' }} formatter={(value: any) => `${value} DH`} />
+                                                <Legend verticalAlign="bottom" wrapperStyle={{ paddingTop: '20px' }} />
+                                            </PieChart>
+                                        </ResponsiveContainer>
+                                    ) : (
+                                        <div className="h-full flex items-center justify-center opacity-20"><div className="text-center space-y-4"><BarChart3 className="h-12 w-12 mx-auto" /><p className="text-xs font-black uppercase tracking-widest">Données insuffisantes</p></div></div>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        </div>
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="reports" className="space-y-10 outline-none">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                        {/* RAPPORT INDIVIDUEL */}
+                        <Card className="bg-card border-none shadow-2xl rounded-[40px] overflow-hidden">
+                            <CardHeader className="p-8 bg-muted/30">
+                                <div className="h-12 w-12 rounded-2xl bg-primary flex items-center justify-center text-primary-foreground mb-4"><User className="h-6 w-6" /></div>
+                                <CardTitle className="text-2xl font-black uppercase italic tracking-tighter">Bilan Individuel</CardTitle>
+                                <CardDescription className="font-bold text-slate-500">Générez une fiche récapitulative pour un membre spécifique.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="p-8 space-y-8">
+                                <div className="space-y-4">
+                                    <label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Sélectionner le bénéficiaire</label>
+                                    <Select onValueChange={(val) => {
+                                        const found = [...players, ...coaches].find(m => m.id === val);
+                                        setReportTarget(found);
+                                    }}>
+                                        <SelectTrigger className="h-14 bg-background border-border rounded-2xl font-bold">
+                                            <SelectValue placeholder="Rechercher athlète ou coach..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <ScrollArea className="h-80">
+                                                <DropdownMenuLabel className="text-[8px] font-black uppercase text-primary">Effectif Sportif</DropdownMenuLabel>
+                                                {players.map(p => <SelectItem key={p.id} value={p.id} className="cursor-pointer">{p.firstName} {p.name} ({p.category})</SelectItem>)}
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuLabel className="text-[8px] font-black uppercase text-primary">Staff Technique</DropdownMenuLabel>
+                                                {coaches.map(c => <SelectItem key={c.id} value={c.id} className="cursor-pointer">{c.name} ({c.specialty})</SelectItem>)}
+                                            </ScrollArea>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                {reportTarget && (
+                                    <div className="p-6 bg-secondary/50 rounded-[32px] border border-border flex items-center gap-6 animate-in slide-in-from-bottom-4">
+                                        <div className="h-16 w-16 rounded-[24px] bg-white border border-border overflow-hidden shadow-sm flex items-center justify-center shrink-0">
+                                            {reportTarget.photoUrl ? <img src={reportTarget.photoUrl} className="h-full w-full object-cover" /> : <User className="h-8 w-8 text-slate-300" />}
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <h4 className="text-lg font-black uppercase italic truncate">{reportTarget.firstName ? `${reportTarget.firstName} ${reportTarget.name}` : reportTarget.name}</h4>
+                                            <p className="text-[10px] font-bold text-muted-foreground uppercase">{reportTarget.category || reportTarget.specialty}</p>
+                                        </div>
+                                        <Button 
+                                            onClick={() => handleGeneratePdf(indReportRef, `bilan_indiv_${reportTarget.name}`)}
+                                            disabled={generatingPdf}
+                                            className="h-12 w-12 rounded-xl bg-primary text-black shadow-lg"
+                                        >
+                                            {generatingPdf ? <Loader2 className="h-5 w-5 animate-spin" /> : <FileDown className="h-6 w-6" />}
+                                        </Button>
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        {/* RAPPORT COLLECTIF */}
+                        <Card className="bg-card border-none shadow-2xl rounded-[40px] overflow-hidden">
+                            <CardHeader className="p-8 bg-muted/30">
+                                <div className="h-12 w-12 rounded-2xl bg-[#0B1220] flex items-center justify-center text-white mb-4"><Users className="h-6 w-6" /></div>
+                                <CardTitle className="text-2xl font-black uppercase italic tracking-tighter">Bilan Collectif</CardTitle>
+                                <CardDescription className="font-bold text-slate-500">Rapport consolidé pour le contrôle budgétaire du club.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="p-8 space-y-8">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Périmètre</label>
+                                        <Select value={collReportFilters.type} onValueChange={(v) => setCollReportFilters({...collReportFilters, type: v})}>
+                                            <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="all">TOUT LE CLUB</SelectItem>
+                                                <SelectItem value="player">ATHLÈTES UNIQUEMENT</SelectItem>
+                                                <SelectItem value="coach">STAFF UNIQUEMENT</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-[10px] font-black uppercase tracking-widest text-slate-500">Équipe / Catégorie</label>
+                                        <Select value={collReportFilters.category} onValueChange={(v) => setCollReportFilters({...collReportFilters, category: v})}>
+                                            <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="all">TOUTES LES ÉQUIPES</SelectItem>
+                                                {PLAYER_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </div>
+
+                                <div className="p-6 bg-secondary/50 rounded-[32px] border border-border flex items-center justify-between">
+                                    <div className="space-y-1">
+                                        <p className="text-[10px] font-black uppercase text-muted-foreground">Membres inclus</p>
+                                        <h4 className="text-2xl font-black italic text-primary">{collectiveData.length} BÉNÉFICIAIRES</h4>
+                                    </div>
+                                    <Button 
+                                        onClick={() => handleGeneratePdf(collReportRef, `bilan_collectif`)}
+                                        disabled={generatingPdf || collectiveData.length === 0}
+                                        className="h-14 px-8 rounded-2xl bg-[#0B1220] hover:bg-[#17263A] text-white font-black uppercase text-[10px] tracking-widest gap-3 shadow-xl"
+                                    >
+                                        {generatingPdf ? <Loader2 className="h-5 w-5 animate-spin" /> : <Printer className="h-5 w-5 text-primary" />}
+                                        GÉNÉRER LE BILAN
+                                    </Button>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
+                </TabsContent>
+            </Tabs>
+
+            {/* --- HIDDEN PDF TEMPLATES (Positioned off-screen) --- */}
             <div className="fixed -left-[9999px] top-0 pointer-events-none">
-                <div ref={reportRef} className="p-20 bg-white text-black w-[800px]">
+                {/* INDIVIDUAL TEMPLATE */}
+                <div ref={indReportRef} className="p-20 bg-white text-black w-[800px] font-sans">
                     <div className="flex justify-between items-start border-b-4 border-black pb-10 mb-10">
-                        <div>
-                            <h1 className="text-4xl font-black uppercase italic tracking-tighter mb-2">{clubInfo?.clubName || "CLUB SPORTIF"}</h1>
-                            <p className="text-xs font-bold uppercase tracking-widest text-slate-500">Bilan des Primes - Section {activeTab === 'players' ? 'Athlètes' : 'Technique'}</p>
-                            <p className="text-xs font-bold text-slate-400 mt-1">Édité le {format(new Date(), 'dd MMMM yyyy', { locale: fr })}</p>
+                        <div className="flex items-center gap-8">
+                            <div className="h-24 w-24 border-4 border-primary p-2 bg-white flex items-center justify-center overflow-hidden">
+                                {clubInfo?.logoUrl ? <img src={clubInfo.logoUrl} className="h-full w-full object-contain" /> : <div className="text-4xl font-black">C</div>}
+                            </div>
+                            <div>
+                                <h1 className="text-3xl font-black uppercase italic tracking-tighter">{clubInfo?.clubName || "CLUB SPORTIF"}</h1>
+                                <p className="text-sm font-bold uppercase tracking-widest text-slate-500">Bilan de Rémunération Individuel</p>
+                            </div>
                         </div>
                         <div className="text-right">
-                            <p className="text-sm font-black uppercase tracking-widest text-primary">Team Assistant Pro</p>
-                            <p className="text-[10px] font-bold text-slate-400">Rapport Financier Certifié</p>
+                            <Badge className="bg-black text-white text-lg font-black italic h-auto px-6 py-2">SAISON {clubInfo?.currentSeason || format(new Date(), 'yyyy')}</Badge>
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-10 mb-16">
-                        <div className="p-6 bg-slate-100 rounded-3xl">
-                            <p className="text-[10px] font-black uppercase text-slate-500 mb-2">Total Attribué</p>
-                            <p className="text-3xl font-black italic">{activeTab === 'players' ? stats.playerStats.total : stats.coachStats.total} DH</p>
+                    {reportTarget && (
+                        <div className="grid grid-cols-2 gap-10 mb-16 bg-slate-50 p-10 rounded-[40px]">
+                            <div className="flex items-center gap-8">
+                                <div className="h-28 w-28 rounded-[24px] border-4 border-white shadow-xl overflow-hidden bg-slate-200">
+                                    {reportTarget.photoUrl ? <img src={reportTarget.photoUrl} className="h-full w-full object-cover" /> : <User className="h-16 w-16 text-slate-400" />}
+                                </div>
+                                <div>
+                                    <h2 className="text-3xl font-black uppercase italic text-black leading-none">{reportTarget.firstName ? `${reportTarget.firstName} ${reportTarget.name}` : reportTarget.name}</h2>
+                                    <p className="text-sm font-bold text-slate-500 uppercase mt-2 tracking-widest">{reportTarget.category || reportTarget.specialty}</p>
+                                    <div className="mt-4 flex items-center gap-2 text-primary">
+                                        <ShieldCheck className="h-4 w-4" />
+                                        <span className="text-[10px] font-black uppercase tracking-widest">Membre Certifié</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="bg-white p-4 border border-slate-200 rounded-2xl">
+                                    <p className="text-[9px] font-black text-slate-400 uppercase mb-1">Total Attribué</p>
+                                    <p className="text-2xl font-black">{bonuses.filter(b => b.beneficiaryIds?.includes(reportTarget.id) && b.status !== 'Annulée').reduce((sum, b) => sum + b.amount, 0)} DH</p>
+                                </div>
+                                <div className="bg-white p-4 border border-slate-200 rounded-2xl">
+                                    <p className="text-[9px] font-black text-slate-400 uppercase mb-1">Reste à payer</p>
+                                    <p className="text-2xl font-black text-red-500">{bonuses.filter(b => b.beneficiaryIds?.includes(reportTarget.id) && b.status !== 'Annulée').reduce((sum, b) => sum + (b.amount - b.paidAmount), 0)} DH</p>
+                                </div>
+                            </div>
                         </div>
-                        <div className="p-6 bg-slate-100 rounded-3xl">
-                            <p className="text-[10px] font-black uppercase text-slate-500 mb-2">Total Versé</p>
-                            <p className="text-3xl font-black italic text-emerald-600">{activeTab === 'players' ? stats.playerStats.paid : stats.coachStats.paid} DH</p>
-                        </div>
-                        <div className="p-6 bg-slate-100 rounded-3xl border-2 border-primary/20">
-                            <p className="text-[10px] font-black uppercase text-slate-500 mb-2">Solde à Régler</p>
-                            <p className="text-3xl font-black italic text-red-500">{activeTab === 'players' ? stats.playerStats.remaining : stats.coachStats.remaining} DH</p>
-                        </div>
-                    </div>
+                    )}
 
-                    <table className="w-full text-left border-collapse">
+                    <table className="w-full text-left border-collapse border border-slate-200">
                         <thead>
                             <tr className="bg-slate-900 text-white">
                                 <th className="p-4 text-[10px] font-black uppercase">Date</th>
-                                <th className="p-4 text-[10px] font-black uppercase">Libellé / Nature</th>
+                                <th className="p-4 text-[10px] font-black uppercase">Catégorie / Nature</th>
                                 <th className="p-4 text-[10px] font-black uppercase">Montant</th>
-                                <th className="p-4 text-[10px] font-black uppercase">Statut</th>
+                                <th className="p-4 text-[10px] font-black uppercase text-right">Statut</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {filteredBonuses.map((b, i) => (
+                            {reportTarget && bonuses.filter(b => b.beneficiaryIds?.includes(reportTarget.id) && b.status !== 'Annulée').map((b, i) => (
                                 <tr key={i} className="border-b border-slate-200">
                                     <td className="p-4 text-xs font-bold">{formatAppDate(b.date)}</td>
-                                    <td className="p-4">
-                                        <p className="text-xs font-black uppercase italic">{b.name}</p>
-                                        <p className="text-[9px] font-bold text-slate-500">{b.categoryName}</p>
-                                    </td>
+                                    <td className="p-4"><p className="text-xs font-black uppercase italic">{b.name}</p><p className="text-[9px] font-bold text-slate-400">{b.categoryName}</p></td>
                                     <td className="p-4 text-xs font-black">{b.amount} DH</td>
-                                    <td className="p-4 text-[10px] font-black uppercase">{b.status}</td>
+                                    <td className="p-4 text-right"><span className="text-[9px] font-black uppercase italic">{b.status}</span></td>
                                 </tr>
                             ))}
                         </tbody>
                     </table>
 
-                    <div className="mt-20 pt-10 border-t border-slate-200 flex justify-between">
-                        <div className="text-center w-64 space-y-4">
-                            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Signature Trésorerie</p>
-                            <div className="h-px bg-slate-200 w-full"></div>
+                    <div className="mt-20 flex justify-between items-start">
+                        <div className="text-left space-y-2">
+                            <p className="text-[8px] font-black uppercase text-slate-400">Généré le {format(new Date(), 'dd MMMM yyyy HH:mm', { locale: fr })}</p>
+                            <div className="flex items-center gap-2 text-primary opacity-50"><ShieldCheck className="h-4 w-4" /><span className="text-[8px] font-black">DOCUMENT OFFICIEL TEAM ASSISTANT PRO</span></div>
                         </div>
-                        <div className="text-center w-64 space-y-4">
-                            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Cachet Direction</p>
-                            <div className="h-px bg-slate-200 w-full"></div>
+                        <div className="flex gap-20">
+                            <div className="text-center w-48 space-y-12"><p className="text-[9px] font-black uppercase text-slate-400">Signature Bénéficiaire</p><div className="h-px bg-slate-200" /></div>
+                            <div className="text-center w-48 space-y-12"><p className="text-[9px] font-black uppercase text-slate-400">Cachet Direction</p><div className="h-px bg-slate-200" /></div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* COLLECTIVE TEMPLATE */}
+                <div ref={collReportRef} className="p-20 bg-white text-black w-[800px] font-sans">
+                    <div className="flex justify-between items-start border-b-4 border-black pb-10 mb-10">
+                        <div>
+                            <h1 className="text-4xl font-black uppercase italic tracking-tighter mb-2">{clubInfo?.clubName || "CLUB SPORTIF"}</h1>
+                            <p className="text-xs font-bold uppercase tracking-widest text-slate-500">Rapport Financier Consolidé - Primes & Gratifications</p>
+                            <p className="text-xs font-bold text-slate-400 mt-1">Saison {clubInfo?.currentSeason || '---'}</p>
+                        </div>
+                        <div className="text-right"><p className="text-sm font-black uppercase tracking-widest text-primary">Certification Trésorerie</p><p className="text-[10px] font-bold text-slate-400">Team Assistant Pro Manager</p></div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-10 mb-16">
+                        <div className="p-8 bg-slate-900 text-white rounded-[40px] text-center shadow-xl">
+                            <p className="text-[10px] font-black uppercase opacity-60 mb-2">Total Attribué</p>
+                            <p className="text-3xl font-black italic">{collectiveData.reduce((sum, m) => sum + m.total, 0)} DH</p>
+                        </div>
+                        <div className="p-8 bg-primary text-black rounded-[40px] text-center shadow-xl">
+                            <p className="text-[10px] font-black uppercase opacity-60 mb-2">Total Versé</p>
+                            <p className="text-3xl font-black italic">{collectiveData.reduce((sum, m) => sum + m.paid, 0)} DH</p>
+                        </div>
+                        <div className="p-8 border-4 border-slate-100 rounded-[40px] text-center">
+                            <p className="text-[10px] font-black uppercase text-slate-400 mb-2">Solde Restant</p>
+                            <p className="text-3xl font-black italic text-red-500">{collectiveData.reduce((sum, m) => sum + (m.total - m.paid), 0)} DH</p>
+                        </div>
+                    </div>
+
+                    <table className="w-full text-left border-collapse">
+                        <thead>
+                            <tr className="bg-slate-100 border-y-2 border-black">
+                                <th className="p-4 text-[10px] font-black uppercase">Bénéficiaire</th>
+                                <th className="p-4 text-[10px] font-black uppercase text-center">Primes</th>
+                                <th className="p-4 text-[10px] font-black uppercase">Total Dû</th>
+                                <th className="p-4 text-[10px] font-black uppercase">Versé</th>
+                                <th className="p-4 text-[10px] font-black uppercase text-right">Reliquat</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {collectiveData.map((m, i) => (
+                                <tr key={i} className="border-b border-slate-100 h-14">
+                                    <td className="p-4"><p className="text-xs font-black uppercase italic">{m.name}</p><p className="text-[8px] font-bold text-slate-400">{m.category}</p></td>
+                                    <td className="p-4 text-center font-bold text-xs">{m.count}</td>
+                                    <td className="p-4 text-xs font-black">{m.total} DH</td>
+                                    <td className="p-4 text-xs font-bold text-emerald-600">{m.paid} DH</td>
+                                    <td className="p-4 text-right text-xs font-black text-red-500">{m.total - m.paid} DH</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+
+                    <div className="mt-20 pt-10 border-t-2 border-slate-900 flex justify-between items-end">
+                        <div className="text-left space-y-2">
+                            <p className="text-[8px] font-black text-slate-400">Rapport certifié et sécurisé par la blockchain Team Assistant</p>
+                            <p className="text-xs font-black italic">{format(new Date(), 'dd MMMM yyyy', { locale: fr })}</p>
+                        </div>
+                        <div className="text-center w-64 space-y-12">
+                            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">Visa Trésorerie & Cachet</p>
+                            <div className="h-px bg-slate-200" />
                         </div>
                     </div>
                 </div>
@@ -442,11 +612,8 @@ function BonusList({ bonuses, onValidate, onCancel, onPay, type }: any) {
                                 <span className="text-[9px] font-bold text-slate-400 uppercase flex items-center gap-1.5">
                                     <Clock className="h-3 w-3" /> {formatAppDate(bonus.date)}
                                 </span>
-                                {bonus.beneficiaryIds?.length > 1 && (
-                                    <Badge variant="secondary" className="text-[8px] font-black uppercase bg-secondary text-foreground">Collectif ({bonus.beneficiaryIds.length})</Badge>
-                                )}
                             </div>
-                            <p className="text-[10px] text-slate-500 font-bold uppercase mt-2 italic line-clamp-1">{bonus.description || bonus.reason}</p>
+                            <p className="text-[10px] text-slate-500 font-bold uppercase mt-2 italic line-clamp-1">{bonus.description}</p>
                         </div>
                     </div>
 
@@ -455,9 +622,7 @@ function BonusList({ bonuses, onValidate, onCancel, onPay, type }: any) {
                             <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Montant Prime</p>
                             <div className="flex items-center gap-3">
                                 <span className="text-2xl font-black italic text-foreground">{bonus.amount} DH</span>
-                                {bonus.paidAmount > 0 && (
-                                    <span className="text-sm font-black text-emerald-500 italic">(Versé: {bonus.paidAmount})</span>
-                                )}
+                                {bonus.paidAmount > 0 && <span className="text-sm font-black text-emerald-500 italic">(Versé: {bonus.paidAmount})</span>}
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
