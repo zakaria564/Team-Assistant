@@ -146,7 +146,7 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                                 </div>
                             </div>
                             
-                            <div className="flex flex-col items-center absolute left-1/2 -translate-x-1/2 top-14 opacity-15 pointer-events-none">
+                            <div className="flex flex-col items-center absolute left-1/2 -translate-x-1/2 top-4 opacity-15 pointer-events-none">
                                 <Trophy className="h-24 w-24 text-[#D4AF37]" />
                             </div>
 
