@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useRef, useMemo } from "react";
@@ -168,12 +167,12 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                         <main className="flex-grow flex flex-col items-center text-center w-full">
                             <div className="flex flex-col items-center mb-6">
                                 {/* GRAND TITRE : DIPLÔME - Leading augmenté pour éviter overlap */}
-                                <h2 className="text-8xl font-black uppercase tracking-[0.1em] text-[#0B1220] leading-[1.2]">
+                                <h2 className="text-8xl font-black uppercase tracking-[0.1em] text-[#0B1220] leading-[1.1]">
                                     DIPLÔME
                                 </h2>
                                 
-                                {/* Trait de séparation avec marge fixe */}
-                                <div className="h-1.5 w-64 bg-[#D4AF37] rounded-full mt-4 mb-4"></div>
+                                {/* Trait de séparation avec marge fixe - Augmentée à mt-12 pour détachement visuel */}
+                                <div className="h-1.5 w-64 bg-[#D4AF37] rounded-full mt-12 mb-6"></div>
                                 
                                 {/* SOUS-TITRE : INTITULÉ DE LA RÉCOMPENSE */}
                                 <p className="text-4xl font-black uppercase italic tracking-tighter text-[#D4AF37]">
