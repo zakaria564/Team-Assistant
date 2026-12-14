@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,60 +10,75 @@ import { db, auth } from "@/lib/firebase";
 import { collection, query, where, getDocs, addDoc, serverTimestamp } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Users, Trophy, Info, X, Search } from "lucide-react";
+import { Loader2, Users, Trophy, Info, Search, ClipboardList, CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 
-const BONUS_TYPES = [
-    "Prime de victoire",
-    "Prime de match nul",
-    "Prime de performance",
-    "Prime de meilleur joueur",
-    "Prime de meilleure joueuse",
-    "Prime de meilleur buteur",
-    "Prime de meilleure buteuse",
-    "Prime de qualification",
-    "Prime de tournoi",
-    "Prime exceptionnelle",
-    "Prime collective",
-    "Prime de participation"
+const PLAYER_CATEGORIES = [
+    { id: 'perf', label: 'Prime de performance individuelle' },
+    { id: 'goal', label: 'Prime de buts marqués' },
+    { id: 'assist', label: 'Prime de passes décisives' },
+    { id: 'victory', label: 'Prime de victoire' },
+    { id: 'motm', label: "Prime d'homme du match" },
+    { id: 'att', label: 'Prime de présence aux entraînements' },
+    { id: 'fairplay', label: 'Prime de discipline et fair-play' },
+    { id: 'prog', label: 'Prime de progression' },
+    { id: 'comp', label: 'Prime de compétition et tournoi' },
+    { id: 'extra', label: 'Prime exceptionnelle' }
+];
+
+const COACH_CATEGORIES = [
+    { id: 'victory', label: 'Prime de victoire' },
+    { id: 'perf', label: 'Prime de performance sportive' },
+    { id: 'obj', label: "Prime d'objectifs atteints" },
+    { id: 'dev', label: 'Prime de développement des joueurs' },
+    { id: 'train', label: 'Prime de formation' },
+    { id: 'att', label: 'Prime de présence et d\'assiduité' },
+    { id: 'comp', label: 'Prime de compétition' },
+    { id: 'extra', label: 'Prime exceptionnelle' }
 ];
 
 export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
     const [user] = useAuthState(auth);
     const { toast } = useToast();
     const [loading, setLoading] = useState(false);
-    const [members, setMembers] = useState<any[]>([]);
+    const [beneficiaryType, setBeneficiaryType] = useState<'player' | 'coach'>('player');
+    const [players, setPlayers] = useState<any[]>([]);
+    const [coaches, setCoaches] = useState<any[]>([]);
     const [loadingData, setLoadingData] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
 
     const [form, setForm] = useState({
         name: "",
-        type: "Prime de victoire",
+        categoryId: "",
         amount: "",
-        reason: "",
+        description: "",
         date: new Date().toISOString().split('T')[0],
         beneficiaryIds: [] as string[]
     });
 
     useEffect(() => {
         if (!isOpen || !user) return;
-        const fetchMembers = async () => {
+        const fetchData = async () => {
             setLoadingData(true);
-            const [pSnap, cSnap] = await Promise.all([
-                getDocs(query(collection(db, "players"), where("userId", "==", user.uid))),
-                getDocs(query(collection(db, "coaches"), where("userId", "==", user.uid)))
-            ]);
-            
-            const players = pSnap.docs.map(d => ({ id: d.id, name: `${d.data().firstName} ${d.data().name}`, category: d.data().category, type: 'player' }));
-            const coaches = cSnap.docs.map(d => ({ id: d.id, name: d.data().name, category: d.data().category, type: 'coach' }));
-            
-            setMembers([...players, ...coaches].sort((a,b) => a.name.localeCompare(b.name)));
-            setLoadingData(false);
+            try {
+                const [pSnap, cSnap] = await Promise.all([
+                    getDocs(query(collection(db, "players"), where("userId", "==", user.uid))),
+                    getDocs(query(collection(db, "coaches"), where("userId", "==", user.uid)))
+                ]);
+                
+                setPlayers(pSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => a.name.localeCompare(b.name)));
+                setCoaches(cSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => a.name.localeCompare(b.name)));
+            } catch (e) {} finally {
+                setLoadingData(false);
+            }
         };
-        fetchMembers();
+        fetchData();
     }, [isOpen, user]);
+
+    const categories = beneficiaryType === 'player' ? PLAYER_CATEGORIES : COACH_CATEGORIES;
+    const currentBeneficiaries = beneficiaryType === 'player' ? players : coaches;
 
     const toggleBeneficiary = (id: string) => {
         setForm(prev => {
@@ -74,24 +89,28 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
         });
     };
 
-    const filteredMembers = members.filter(m => 
-        m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const filteredBeneficiaries = currentBeneficiaries.filter(m => 
+        (m.firstName ? `${m.firstName} ${m.name}` : m.name).toLowerCase().includes(searchTerm.toLowerCase()) ||
         m.category?.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!user || form.beneficiaryIds.length === 0 || !form.amount) return;
+        if (!user || form.beneficiaryIds.length === 0 || !form.amount || !form.categoryId) return;
         
         setLoading(true);
+        const categoryName = categories.find(c => c.id === form.categoryId)?.label || "";
+        
         try {
             await addDoc(collection(db, "bonuses"), {
                 userId: user.uid,
-                name: form.name || form.type,
-                type: form.type,
+                name: form.name || categoryName,
+                beneficiaryType,
+                categoryId: form.categoryId,
+                categoryName,
                 amount: parseFloat(form.amount),
                 paidAmount: 0,
-                reason: form.reason,
+                description: form.description,
                 date: new Date(form.date),
                 beneficiaryIds: form.beneficiaryIds,
                 status: "En attente de validation",
@@ -99,56 +118,94 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
                 updatedAt: serverTimestamp()
             });
             toast({ title: "Prime enregistrée" });
+            setForm({ name: "", categoryId: "", amount: "", description: "", date: new Date().toISOString().split('T')[0], beneficiaryIds: [] });
             onClose();
         } catch (e) { toast({ variant: "destructive", title: "Erreur" }); }
         finally { setLoading(false); }
     };
 
+    const handleTypeChange = (type: 'player' | 'coach') => {
+        setBeneficiaryType(type);
+        setForm(prev => ({ ...prev, beneficiaryIds: [], categoryId: "" }));
+        setSearchTerm("");
+    };
+
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="rounded-[40px] border-none shadow-2xl p-0 bg-card overflow-hidden max-w-3xl">
-                <div className="bg-primary p-10 text-[#0B1220]">
+            <DialogContent className="rounded-[40px] border-none shadow-2xl p-0 bg-card overflow-hidden max-w-4xl">
+                <div className="bg-primary p-8 md:p-10 text-[#0B1220]">
                     <DialogHeader>
                         <DialogTitle className="text-3xl font-black uppercase italic tracking-tighter">Attribuer une Prime</DialogTitle>
-                        <DialogDescription className="text-[#0B122080] font-bold">Récompense de performance collective ou individuelle.</DialogDescription>
+                        <DialogDescription className="text-[#0B122080] font-bold">Récompense de performance technique ou athlétique.</DialogDescription>
                     </DialogHeader>
                 </div>
-                <form onSubmit={handleSubmit} className="p-10 space-y-8">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+                <form onSubmit={handleSubmit} className="p-8 md:p-10 space-y-8">
+                    {/* Step 1: Beneficiary Type */}
+                    <div className="space-y-4">
+                        <Label className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Type de Bénéficiaire</Label>
+                        <div className="grid grid-cols-2 gap-4">
+                            <button
+                                type="button"
+                                onClick={() => handleTypeChange('player')}
+                                className={cn(
+                                    "h-14 rounded-2xl flex items-center justify-center gap-3 border-2 transition-all font-black uppercase text-[10px] tracking-widest",
+                                    beneficiaryType === 'player' ? "bg-primary border-primary text-black" : "bg-background border-border text-muted-foreground hover:bg-muted"
+                                )}
+                            >
+                                <Users className="h-5 w-5" /> JOUEURS
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleTypeChange('coach')}
+                                className={cn(
+                                    "h-14 rounded-2xl flex items-center justify-center gap-3 border-2 transition-all font-black uppercase text-[10px] tracking-widest",
+                                    beneficiaryType === 'coach' ? "bg-primary border-primary text-black" : "bg-background border-border text-muted-foreground hover:bg-muted"
+                                )}
+                            >
+                                <ClipboardList className="h-5 w-5" /> ENTRAÎNEURS
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                        {/* Configuration Left Side */}
                         <div className="space-y-6">
                             <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase text-slate-500">Nature de la Prime</Label>
-                                <Select onValueChange={(v) => setForm({...form, type: v})} value={form.type}>
+                                <Label className="text-[10px] font-black uppercase text-slate-500">Catégorie de la Prime</Label>
+                                <Select onValueChange={(v) => setForm({...form, categoryId: v})} value={form.categoryId}>
                                     <SelectTrigger className="h-12 bg-background border-border rounded-xl font-bold">
-                                        <SelectValue />
+                                        <SelectValue placeholder="Sélectionner..." />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {BONUS_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                                        {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>
+                            
                             <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase text-slate-500">Nom / Référence</Label>
+                                <Label className="text-[10px] font-black uppercase text-slate-500">Libellé Personnalisé (Optionnel)</Label>
                                 <Input 
-                                    placeholder="Ex: Victoire contre AS FAR"
+                                    placeholder="Ex: Prime exceptionnelle Finale Coupe"
                                     className="h-12 bg-background border-border rounded-xl font-bold"
                                     value={form.name}
                                     onChange={(e) => setForm({...form, name: e.target.value})}
                                 />
                             </div>
+
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <Label className="text-[10px] font-black uppercase text-slate-500">Montant Global (DH)</Label>
                                     <Input 
                                         type="number" 
                                         required
-                                        className="h-12 bg-background border-border rounded-xl font-black"
+                                        className="h-12 bg-background border-border rounded-xl font-black text-xl"
                                         value={form.amount}
                                         onChange={(e) => setForm({...form, amount: e.target.value})}
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label className="text-[10px] font-black uppercase text-slate-500">Date</Label>
+                                    <Label className="text-[10px] font-black uppercase text-slate-500">Date d'attribution</Label>
                                     <Input 
                                         type="date"
                                         className="h-12 bg-background border-border rounded-xl font-bold"
@@ -157,46 +214,78 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
                                     />
                                 </div>
                             </div>
+
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-black uppercase text-slate-500">Motif / Description</Label>
+                                <Input 
+                                    className="h-12 bg-background border-border rounded-xl font-medium"
+                                    value={form.description}
+                                    onChange={(e) => setForm({...form, description: e.target.value})}
+                                />
+                            </div>
                         </div>
 
+                        {/* Selection Right Side */}
                         <div className="space-y-4">
                             <Label className="text-[10px] font-black uppercase text-slate-500 flex justify-between items-center">
-                                Bénéficiaires ({form.beneficiaryIds.length})
+                                {beneficiaryType === 'player' ? 'Athlètes Concernés' : 'Staff Technique Concerné'} ({form.beneficiaryIds.length})
                                 {form.beneficiaryIds.length > 0 && <Button type="button" variant="link" onClick={() => setForm({...form, beneficiaryIds: []})} className="h-auto p-0 text-red-500 text-[9px] font-black uppercase">Vider</Button>}
                             </Label>
                             <div className="relative">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                                 <Input 
-                                    placeholder="Filtrer effectif..." 
-                                    className="pl-9 h-10 text-[10px] bg-background border-border rounded-xl"
+                                    placeholder={`Rechercher ${beneficiaryType === 'player' ? 'joueur' : 'coach'}...`} 
+                                    className="pl-9 h-11 text-xs bg-background border-border rounded-xl"
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                 />
                             </div>
-                            <ScrollArea className="h-[200px] border border-border rounded-2xl bg-muted/20 p-2">
+                            <ScrollArea className="h-[250px] border-2 border-border rounded-[24px] bg-muted/20 p-2">
                                 <div className="space-y-1">
-                                    {filteredMembers.map(m => (
-                                        <div 
-                                            key={m.id} 
-                                            onClick={() => toggleBeneficiary(m.id)}
-                                            className={cn(
-                                                "p-2 rounded-xl cursor-pointer transition-all flex items-center justify-between text-[10px] font-bold",
-                                                form.beneficiaryIds.includes(m.id) ? "bg-primary text-black" : "hover:bg-muted"
-                                            )}
-                                        >
-                                            <span className="truncate pr-2">{m.name}</span>
-                                            <Badge variant="outline" className="text-[7px] border-black/10">{m.category}</Badge>
-                                        </div>
-                                    ))}
+                                    {loadingData ? (
+                                        <div className="flex items-center justify-center p-10"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
+                                    ) : filteredBeneficiaries.length > 0 ? (
+                                        filteredBeneficiaries.map(m => (
+                                            <div 
+                                                key={m.id} 
+                                                onClick={() => toggleBeneficiary(m.id)}
+                                                className={cn(
+                                                    "p-3 rounded-xl cursor-pointer transition-all flex items-center justify-between group",
+                                                    form.beneficiaryIds.includes(m.id) ? "bg-primary text-black" : "hover:bg-muted"
+                                                )}
+                                            >
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    <div className={cn(
+                                                        "h-8 w-8 rounded-lg flex items-center justify-center font-black text-[10px] border",
+                                                        form.beneficiaryIds.includes(m.id) ? "bg-black/10 border-black/20" : "bg-white border-border"
+                                                    )}>
+                                                        {m.number ? `#${m.number}` : (m.name?.charAt(0) || '?')}
+                                                    </div>
+                                                    <div className="flex flex-col min-w-0">
+                                                        <span className="text-[11px] font-black uppercase tracking-tight truncate pr-2">
+                                                            {m.firstName ? `${m.firstName} ${m.name}` : m.name}
+                                                        </span>
+                                                        <span className="text-[7px] font-bold opacity-60 uppercase tracking-widest truncate">
+                                                            {beneficiaryType === 'player' ? m.category : (m.specialty || 'Entraîneur')}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                {form.beneficiaryIds.includes(m.id) && <CheckCircle2 className="h-4 w-4" />}
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="text-center p-10 text-[9px] font-black uppercase text-muted-foreground italic">Aucun résultat</div>
+                                    )}
                                 </div>
                             </ScrollArea>
                         </div>
                     </div>
 
                     <div className="flex gap-4">
-                        <Button type="button" variant="ghost" onClick={onClose} className="flex-1 h-14 rounded-2xl font-black uppercase text-[10px]">Annuler</Button>
-                        <Button type="submit" disabled={loading || form.beneficiaryIds.length === 0} className="flex-[2] bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-2xl h-14 font-black uppercase text-[10px] shadow-xl">
-                            {loading ? <Loader2 className="animate-spin h-5 w-5" /> : `Enregistrer pour ${form.beneficiaryIds.length} membre(s)`}
+                        <Button type="button" variant="ghost" onClick={onClose} className="flex-1 h-14 rounded-2xl font-black uppercase text-[10px] tracking-widest border-2">Annuler</Button>
+                        <Button type="submit" disabled={loading || form.beneficiaryIds.length === 0 || !form.categoryId} className="flex-[2] bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-2xl h-14 font-black uppercase text-[10px] tracking-widest shadow-xl active:scale-95 transition-all">
+                            {loading ? <Loader2 className="animate-spin h-5 w-5 mr-3" /> : <Trophy className="h-5 w-5 mr-3" />}
+                            {`Enregistrer pour ${form.beneficiaryIds.length} ${beneficiaryType === 'player' ? 'Joueur(s)' : 'Membre(s) Staff'}`}
                         </Button>
                     </div>
                 </form>
