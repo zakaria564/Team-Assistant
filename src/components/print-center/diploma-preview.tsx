@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Printer, Loader2, FileDown, Trophy, Star, Award, ShieldCheck, Sparkles, User } from "lucide-react";
 import html2canvas from "html2canvas";
@@ -28,6 +28,7 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
         if (!printRef.current) return;
         setGenerating(true);
         try {
+            // Utilisation d'un scale élevé pour la netteté du texte
             const canvas = await html2canvas(printRef.current, {
                 scale: 4, 
                 useCORS: true,
@@ -80,7 +81,16 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
         }
     };
 
-    const season = club?.currentSeason || "2024-2025";
+    // Calcul de la saison en temps réel
+    const currentSeason = useMemo(() => {
+        if (club?.currentSeason) return club.currentSeason;
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = now.getMonth(); // 0-11
+        // Si on est après Juillet (7), la saison est Année/Année+1
+        return month >= 7 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
+    }, [club]);
+
     const dateStr = format(new Date(), 'dd MMMM yyyy', { locale: fr });
     const isFemale = player.gender === 'Féminin';
     
@@ -149,24 +159,24 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                             </div>
                             <div className="text-right">
                                 <div className="bg-[#0B1220] text-white px-6 py-2 rounded-xl font-black italic tracking-tighter shadow-lg">
-                                    SAISON {season}
+                                    SAISON {currentSeason}
                                 </div>
                             </div>
                         </header>
 
-                        {/* Titre Principal Restructuré */}
+                        {/* Titre Principal Ajusté pour éviter les superpositions */}
                         <main className="flex-grow flex flex-col items-center text-center w-full">
-                            <div className="flex flex-col items-center mb-8">
-                                {/* GRAND TITRE : DIPLÔME */}
-                                <h2 className="text-8xl font-black uppercase tracking-[0.1em] text-[#0B1220] drop-shadow-xl leading-none" style={{ textShadow: '4px 4px 0px rgba(212, 175, 55, 0.1)' }}>
+                            <div className="flex flex-col items-center mb-6">
+                                {/* GRAND TITRE : DIPLÔME - Leading augmenté pour éviter overlap */}
+                                <h2 className="text-8xl font-black uppercase tracking-[0.1em] text-[#0B1220] leading-[1.2]">
                                     DIPLÔME
                                 </h2>
                                 
-                                {/* Trait de séparation - Correction du positionnement pour éviter le chevauchement */}
-                                <div className="h-1.5 w-64 bg-[#D4AF37] rounded-full mt-6 mb-4"></div>
+                                {/* Trait de séparation avec marge fixe */}
+                                <div className="h-1.5 w-64 bg-[#D4AF37] rounded-full mt-4 mb-4"></div>
                                 
                                 {/* SOUS-TITRE : INTITULÉ DE LA RÉCOMPENSE */}
-                                <p className="text-4xl font-black uppercase italic tracking-tighter text-[#D4AF37] drop-shadow-sm">
+                                <p className="text-4xl font-black uppercase italic tracking-tighter text-[#D4AF37]">
                                     {awardSubTitle}
                                 </p>
                             </div>
@@ -194,11 +204,11 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                                             {isFemale ? 'Le club félicite Madame' : 'Le club félicite Monsieur'}
                                         </p>
                                         <p className="text-xl font-medium text-[#D4AF37] uppercase tracking-widest">Décerné à l'athlète :</p>
-                                        <h3 className="text-6xl font-black uppercase tracking-tight text-[#0B1220] italic">{player.firstName} {player.name}</h3>
+                                        <h3 className="text-6xl font-black uppercase tracking-tight text-[#0B1220] italic leading-tight">{player.firstName} {player.name}</h3>
                                     </div>
                                     
                                     <div className="flex items-center gap-6">
-                                        <span className="px-8 py-3 bg-[#0B1220] text-white font-black uppercase tracking-[0.2em] rounded-2xl text-sm shadow-xl">
+                                        <span className="px-8 py-3 bg-[#0B1220] text-white font-black uppercase tracking-[0.2em] rounded-2xl text-xs shadow-xl">
                                             CATÉGORIE {player.category}
                                         </span>
                                         {statValue && (
