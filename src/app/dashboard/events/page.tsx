@@ -65,24 +65,32 @@ export default function EventsPage() {
   useEffect(() => {
     if (!user) return;
     
-    // On ne récupère que les événements non archivés pour la vue principale
+    // Requête simplifiée : on ne filtre que par userId pour éviter les erreurs d'index
     const q = query(
       collection(db, "events"), 
-      where("userId", "==", user.uid),
-      where("status", "!=", "Archivé")
+      where("userId", "==", user.uid)
     );
     
     const unsubscribe = onSnapshot(q, (snap) => {
-      const eventsData = snap.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-        date: doc.data().date?.toDate() || new Date()
-      } as Event));
+      const eventsData = snap.docs
+        .map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                date: data.date?.toDate() || new Date()
+            } as Event;
+        })
+        // On filtre les archivés côté client pour éviter le besoin d'un index composite
+        .filter(event => event.status !== "Archivé");
+
+      // Tri chronologique côté client
       eventsData.sort((a, b) => compareAsc(a.date, b.date));
+      
       setAllEvents(eventsData);
       setLoading(false);
     }, (error) => {
-      console.error(error);
+      console.error("Firestore Error:", error);
       setLoading(false);
     });
 

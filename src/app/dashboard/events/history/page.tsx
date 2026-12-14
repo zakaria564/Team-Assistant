@@ -27,9 +27,9 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { db, auth } from "@/lib/firebase";
-import { collection, query, where, onSnapshot, orderBy } from "firebase/firestore";
+import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
-import { format, isPast, isFuture, getYear, getMonth } from "date-fns";
+import { format, isPast, isFuture, getYear, getMonth, compareDesc } from "date-fns";
 import { fr } from "date-fns/locale";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -62,18 +62,26 @@ export default function EventsHistoryPage() {
   useEffect(() => {
     if (!user) return;
 
+    // Requête simplifiée sans orderBy pour éviter le besoin d'un index composite
     const q = query(
       collection(db, "events"),
-      where("userId", "==", user.uid),
-      orderBy("date", "desc")
+      where("userId", "==", user.uid)
     );
 
     const unsubscribe = onSnapshot(q, (snap) => {
-      setEvents(snap.docs.map(d => ({ 
+      const data = snap.docs.map(d => ({ 
         id: d.id, 
         ...d.data(), 
         date: d.data().date?.toDate() || new Date() 
-      })));
+      }));
+
+      // Tri chronologique inverse côté client (plus récent en premier)
+      data.sort((a, b) => compareDesc(a.date, b.date));
+
+      setEvents(data);
+      setLoading(false);
+    }, (error) => {
+      console.error("Firestore Error (History):", error);
       setLoading(false);
     });
 
@@ -109,17 +117,6 @@ export default function EventsHistoryPage() {
       archived: events.filter(e => e.status === 'Archivé').length,
     };
   }, [events]);
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-        case 'Terminé': return <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20">Terminé</Badge>;
-        case 'À venir': 
-        case 'Prévu': return <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">À venir</Badge>;
-        case 'Annulé': return <Badge variant="destructive" className="bg-red-500/10 text-red-500 border-red-500/20">Annulé</Badge>;
-        case 'Archivé': return <Badge className="bg-slate-500/10 text-slate-500 border-slate-500/20">Archivé</Badge>;
-        default: return <Badge variant="outline">{status}</Badge>;
-    }
-  };
 
   if (loading) return (
     <div className="flex flex-col items-center justify-center py-40">
