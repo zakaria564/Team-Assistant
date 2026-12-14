@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { 
     Gift, 
     PlusCircle, 
@@ -22,13 +22,15 @@ import {
     ClipboardList,
     PieChart as PieChartIcon,
     Calendar,
-    BarChart3
+    BarChart3,
+    Download,
+    ShieldCheck
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { db, auth } from "@/lib/firebase";
-import { collection, query, where, onSnapshot, orderBy, doc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { collection, query, where, onSnapshot, orderBy, doc, updateDoc, serverTimestamp, getDoc } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useRouter } from "next/navigation";
 import { formatAppDate, cn } from "@/lib/utils";
@@ -41,6 +43,10 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/com
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { KpiCard } from "@/components/kpi-card";
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
+import jspdf from "jspdf";
+import html2canvas from "html2canvas";
+import { format } from "date-fns";
+import { fr } from "date-fns/locale";
 
 export default function BonusesPage() {
     const [user] = useAuthState(auth);
@@ -49,17 +55,26 @@ export default function BonusesPage() {
     const [bonuses, setBonuses] = useState<any[]>([]);
     const [players, setPlayers] = useState<any[]>([]);
     const [coaches, setCoaches] = useState<any[]>([]);
+    const [clubInfo, setClubInfo] = useState<any>(null);
     const [loading, setLoading] = useState(true);
+    const [generatingPdf, setGeneratingPdf] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [searchTerm, setSearchTerm] = useState("");
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [selectedBonus, setSelectedBonus] = useState<any>(null);
     const [activeTab, setActiveTab] = useState("players");
+    
+    const reportRef = useRef<HTMLDivElement>(null);
 
     const fetchBonuses = useCallback(() => {
         if (!user) return;
         setLoading(true);
         setError(null);
+
+        // Fetch Club Info
+        const unsubClub = onSnapshot(doc(db, "clubs", user.uid), (snap) => {
+            if (snap.exists()) setClubInfo(snap.data());
+        });
 
         // Fetch Bonuses
         const qBonuses = query(
@@ -69,7 +84,6 @@ export default function BonusesPage() {
 
         const unsubBonuses = onSnapshot(qBonuses, (snap) => {
             const data = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            // Manual sort as composite index might be building
             setBonuses(data.sort((a: any, b: any) => (b.date?.seconds || 0) - (a.date?.seconds || 0)));
             setLoading(false);
         }, (err: any) => {
@@ -78,7 +92,7 @@ export default function BonusesPage() {
             if (err.code === 'failed-precondition') setError("INDEX_REQUIRED");
         });
 
-        // Fetch Beneficiaries info for name mapping
+        // Fetch Beneficiaries info
         const unsubPlayers = onSnapshot(query(collection(db, "players"), where("userId", "==", user.uid)), (snap) => {
             setPlayers(snap.docs.map(d => ({ id: d.id, ...d.data() })));
         });
@@ -87,6 +101,7 @@ export default function BonusesPage() {
         });
 
         return () => {
+            unsubClub();
             unsubBonuses();
             unsubPlayers();
             unsubCoaches();
@@ -123,7 +138,6 @@ export default function BonusesPage() {
         const playerStats = getSummary(playerBonuses);
         const coachStats = getSummary(coachBonuses);
 
-        // Chart Data: Categories distribution
         const catMap: Record<string, number> = {};
         bonuses.filter(b => b.status === 'Validée' || b.status === 'Payée' || b.status === 'Partiellement payée')
                .forEach(b => {
@@ -137,9 +151,39 @@ export default function BonusesPage() {
             playerStats, 
             coachStats, 
             totalAmount: playerStats.total + coachStats.total,
+            totalPaid: playerStats.paid + coachStats.paid,
+            totalRemaining: (playerStats.total + coachStats.total) - (playerStats.paid + coachStats.paid),
             chartData
         };
     }, [bonuses]);
+
+    const handleDownloadReport = async () => {
+        if (!reportRef.current) return;
+        setGeneratingPdf(true);
+        try {
+            const canvas = await html2canvas(reportRef.current, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: "#ffffff",
+                logging: false,
+            });
+
+            const imgData = canvas.toDataURL('image/png', 1.0);
+            const pdf = new jspdf('p', 'pt', 'a4');
+            const imgWidth = pdf.internal.pageSize.getWidth();
+            const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+            pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
+            pdf.save(`bilan_primes_${activeTab}_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+            
+            toast({ title: "Bilan généré", description: "Le rapport PDF a été téléchargé." });
+        } catch (error) {
+            console.error(error);
+            toast({ variant: "destructive", title: "Erreur PDF" });
+        } finally {
+            setGeneratingPdf(false);
+        }
+    };
 
     const handleValidate = async (id: string) => {
         try {
@@ -170,7 +214,6 @@ export default function BonusesPage() {
 
     return (
         <div className="space-y-6 md:space-y-10 animate-in fade-in duration-500 pb-20">
-            {/* Header Elite */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="flex items-center gap-6">
                     <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-2xl bg-secondary border border-border h-12 w-12 hover:bg-muted text-foreground">
@@ -186,16 +229,14 @@ export default function BonusesPage() {
                 </Button>
             </div>
 
-            {/* Dashboard Stats */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8">
                 <KpiCard title="TOTAL JOUEURS" value={`${stats.playerStats.total} DH`} icon={Users} description={`${stats.playerStats.count} athlètes récompensés`} />
                 <KpiCard title="TOTAL STAFF" value={`${stats.coachStats.total} DH`} icon={ClipboardList} description={`${stats.coachStats.count} membres du staff`} />
                 <KpiCard title="TOTAL GÉNÉRAL" value={`${stats.totalAmount} DH`} icon={TrendingUp} description="Engagement financier total" />
-                <KpiCard title="RESTE À PAYER" value={`${stats.playerStats.remaining + stats.coachStats.remaining} DH`} icon={Clock} description="Primes en attente de versement" extra={<Badge className="bg-red-500/10 text-red-500 text-[8px] font-black">SOLDE</Badge>} />
+                <KpiCard title="RESTE À PAYER" value={`${stats.totalRemaining} DH`} icon={Clock} description="Primes en attente de versement" extra={<Badge className="bg-red-500/10 text-red-500 text-[8px] font-black">SOLDE</Badge>} />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12">
-                {/* Main Content Area */}
                 <div className="lg:col-span-8 space-y-6 md:space-y-10">
                     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                         <TabsList className="bg-card border border-border h-14 md:h-20 p-1.5 rounded-[32px] md:rounded-[40px] mb-8 shadow-xl w-full md:w-fit">
@@ -240,7 +281,6 @@ export default function BonusesPage() {
                     </Tabs>
                 </div>
 
-                {/* Sidebar Stats & Charts */}
                 <div className="lg:col-span-4 space-y-8">
                     <Card className="bg-card border-none shadow-2xl rounded-[40px] overflow-hidden">
                         <CardHeader className="p-8 border-b border-border">
@@ -281,18 +321,90 @@ export default function BonusesPage() {
                         </CardContent>
                     </Card>
 
-                    <Card className="bg-[#0B1220] p-10 rounded-[40px] shadow-2xl space-y-6 text-white border border-primary/20 relative overflow-hidden group">
+                    <div className="bg-[#0B1220] p-10 rounded-3xl md:rounded-[48px] shadow-2xl space-y-6 text-white border border-primary/20 relative overflow-hidden group">
                         <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none group-hover:scale-110 transition-transform duration-700">
-                            <Trophy className="h-40 w-40 text-primary" />
+                            <ShieldCheck className="h-40 w-40 text-primary" />
                         </div>
-                        <h3 className="text-xs font-black uppercase tracking-widest italic text-primary">Certification Élite</h3>
+                        <h3 className="text-xs font-black uppercase tracking-widest italic text-primary">Bilan Consolidé</h3>
                         <p className="text-sm font-bold leading-relaxed text-slate-400">
-                            Toutes les primes validées sont intégrées au bilan financier pour un audit transparent des performances du club.
+                            Générez un rapport détaillé des primes {activeTab === 'players' ? 'joueurs' : 'entraîneurs'} au format PDF pour vos archives.
                         </p>
-                        <Button className="w-full bg-primary text-black hover:bg-[#A7E635] rounded-2xl h-14 font-black uppercase text-[10px] tracking-widest shadow-xl border-none">
-                            CE BOUTON NE FONCTIONNE PAS
+                        <Button 
+                            onClick={handleDownloadReport}
+                            disabled={generatingPdf || filteredBonuses.length === 0}
+                            className="w-full bg-primary text-black hover:bg-[#A7E635] rounded-2xl h-14 font-black uppercase text-[10px] tracking-widest shadow-xl border-none"
+                        >
+                            {generatingPdf ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                            TÉLÉCHARGER LE BILAN (PDF)
                         </Button>
-                    </Card>
+                    </div>
+                </div>
+            </div>
+
+            {/* Hidden component for PDF generation */}
+            <div className="hidden">
+                <div ref={reportRef} className="p-20 bg-white text-black w-[800px]">
+                    <div className="flex justify-between items-start border-b-4 border-black pb-10 mb-10">
+                        <div>
+                            <h1 className="text-4xl font-black uppercase italic tracking-tighter mb-2">{clubInfo?.clubName || "CLUB SPORTIF"}</h1>
+                            <p className="text-xs font-bold uppercase tracking-widest text-slate-500">Bilan des Primes - Section {activeTab === 'players' ? 'Athlètes' : 'Technique'}</p>
+                            <p className="text-xs font-bold text-slate-400 mt-1">Édité le {format(new Date(), 'dd MMMM yyyy', { locale: fr })}</p>
+                        </div>
+                        <div className="text-right">
+                            <p className="text-sm font-black uppercase tracking-widest text-primary">Team Assistant Pro</p>
+                            <p className="text-[10px] font-bold text-slate-400">Rapport Financier Certifié</p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-10 mb-16">
+                        <div className="p-6 bg-slate-100 rounded-3xl">
+                            <p className="text-[10px] font-black uppercase text-slate-500 mb-2">Total Attribué</p>
+                            <p className="text-3xl font-black italic">{activeTab === 'players' ? stats.playerStats.total : stats.coachStats.total} DH</p>
+                        </div>
+                        <div className="p-6 bg-slate-100 rounded-3xl">
+                            <p className="text-[10px] font-black uppercase text-slate-500 mb-2">Total Versé</p>
+                            <p className="text-3xl font-black italic text-emerald-600">{activeTab === 'players' ? stats.playerStats.paid : stats.coachStats.paid} DH</p>
+                        </div>
+                        <div className="p-6 bg-slate-100 rounded-3xl border-2 border-primary/20">
+                            <p className="text-[10px] font-black uppercase text-slate-500 mb-2">Solde à Régler</p>
+                            <p className="text-3xl font-black italic text-red-500">{activeTab === 'players' ? stats.playerStats.remaining : stats.coachStats.remaining} DH</p>
+                        </div>
+                    </div>
+
+                    <table className="w-full text-left border-collapse">
+                        <thead>
+                            <tr className="bg-slate-900 text-white">
+                                <th className="p-4 text-[10px] font-black uppercase">Date</th>
+                                <th className="p-4 text-[10px] font-black uppercase">Libellé / Nature</th>
+                                <th className="p-4 text-[10px] font-black uppercase">Montant</th>
+                                <th className="p-4 text-[10px] font-black uppercase">Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {filteredBonuses.map((b, i) => (
+                                <tr key={i} className="border-b border-slate-200">
+                                    <td className="p-4 text-xs font-bold">{formatAppDate(b.date)}</td>
+                                    <td className="p-4">
+                                        <p className="text-xs font-black uppercase italic">{b.name}</p>
+                                        <p className="text-[9px] font-bold text-slate-500">{b.categoryName}</p>
+                                    </td>
+                                    <td className="p-4 text-xs font-black">{b.amount} DH</td>
+                                    <td className="p-4 text-[10px] font-black uppercase">{b.status}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+
+                    <div className="mt-20 pt-10 border-t border-slate-200 flex justify-between">
+                        <div className="text-center w-64 space-y-4">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Signature Trésorerie</p>
+                            <div className="h-px bg-slate-200 w-full"></div>
+                        </div>
+                        <div className="text-center w-64 space-y-4">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Cachet Direction</p>
+                            <div className="h-px bg-slate-200 w-full"></div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
