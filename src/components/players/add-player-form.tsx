@@ -22,7 +22,14 @@ import {
     Shirt,
     Star,
     Shield,
-    Fingerprint
+    Fingerprint,
+    HeartPulse,
+    Ruler,
+    Weight,
+    ShieldAlert,
+    Phone,
+    History,
+    Stethoscope
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { db, auth } from "@/lib/firebase";
@@ -36,6 +43,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { cn, formatAppDate } from "@/lib/utils";
 import { CameraModal } from "@/components/ui/camera-modal";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 // Utilitaire de compression pour Firestore (Gratuit)
 const compressForFirestore = (dataUrl: string, maxWidth: number = 300): Promise<string> => {
@@ -47,7 +55,7 @@ const compressForFirestore = (dataUrl: string, maxWidth: number = 300): Promise<
       let width = img.width;
       let height = img.height;
       if (width > height) { if (width > maxWidth) { height *= maxWidth / width; width = maxWidth; } }
-      else { if (height > maxWidth) { width *= maxWidth / height; height = maxWidth; } }
+      else { if (height > maxWidth) { width *= maxWidth / height; height = maxSize; } }
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
@@ -349,6 +357,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
               </div>
 
               <div className="lg:col-span-2 space-y-8 md:space-y-12">
+                  {/* I. Responsable Légal */}
                   <div className="space-y-4 md:space-y-6">
                       <div className="flex items-center gap-3"><div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><Home className="h-4 w-4" /></div><h3 className="text-sm font-black uppercase italic text-foreground">I. Responsable Légal</h3></div>
                       {guardianMode === 'search' && (
@@ -384,6 +393,7 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                       )}
                   </div>
 
+                  {/* II. Identité */}
                   <div className="space-y-4 md:space-y-6">
                       <div className="flex items-center gap-3"><div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><UserIcon className="h-4 w-4" /></div><h3 className="text-sm font-black uppercase italic text-foreground">II. Identité de l'Athlète</h3></div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
@@ -397,18 +407,22 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                       </div>
                   </div>
 
+                  {/* III. État Civil & Contact */}
                   <div className="space-y-4 md:space-y-6">
                       <div className="flex items-center gap-3"><div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><Globe className="h-4 w-4" /></div><h3 className="text-sm font-black uppercase italic text-foreground">III. État Civil & Contact</h3></div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                           <FormField control={form.control} name="nationality" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Nationalité</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-10 text-xs bg-background border-border"><SelectValue /></SelectTrigger></FormControl><SelectContent>{nationalities.map(n => <SelectItem key={n} value={n}>{n}</SelectItem>)}</SelectContent></Select></FormItem>)} />
                           <FormField control={form.control} name="cin" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">CIN / ID</FormLabel><FormControl><Input {...field} value={field.value ?? ""} className="h-10 text-xs bg-background border-border" /></FormControl></FormItem>)} />
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                           <FormField control={form.control} name="phone" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Tél</FormLabel><FormControl><Input type="tel" {...field} value={field.value ?? ""} className="h-10 text-xs bg-background border-border" /></FormControl></FormItem>)} />
                           <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Email</FormLabel><FormControl><Input type="email" {...field} value={field.value ?? ""} className="h-10 text-xs bg-background border-border" /></FormControl></FormItem>)} />
+                          <FormField control={form.control} name="city" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Ville</FormLabel><FormControl><Input {...field} value={field.value ?? ""} className="h-10 text-xs bg-background border-border" /></FormControl></FormItem>)} />
                       </div>
+                      <FormField control={form.control} name="address" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Adresse Résidentielle</FormLabel><FormControl><Textarea {...field} value={field.value ?? ""} className="min-h-[60px] text-xs bg-background border-border" /></FormControl></FormItem>)} />
                   </div>
 
+                  {/* IV. Profil Sportif */}
                   <div className="space-y-4 md:space-y-6">
                       <div className="flex items-center gap-3"><div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><Shirt className="h-4 w-4" /></div><h3 className="text-sm font-black uppercase italic text-foreground">IV. Profil Sportif</h3></div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
@@ -423,7 +437,39 @@ export function AddPlayerForm({ player, onNext, initialData, isWizard }: any) {
                       </div>
                   </div>
 
-                  <Button type="submit" disabled={loading} className="w-full h-14 bg-primary text-black rounded-2xl font-black uppercase text-[10px] md:text-xs tracking-widest shadow-xl transition-all active:scale-95">{loading ? <Loader2 className="h-5 w-5 animate-spin" /> : isWizard ? 'SUIVANT : FINANCES' : 'SAUVEGARDER DANS FIRESTORE'}</Button>
+                  {/* V. Santé & Morphologie */}
+                  <div className="space-y-4 md:space-y-6">
+                      <div className="flex items-center gap-3"><div className="h-8 w-8 rounded-lg bg-red-500/10 text-red-500 flex items-center justify-center"><HeartPulse className="h-4 w-4" /></div><h3 className="text-sm font-black uppercase italic text-foreground">V. Santé & Morphologie</h3></div>
+                      <div className="grid grid-cols-3 gap-4">
+                          <FormField control={form.control} name="bloodGroup" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Gr. Sanguin</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-10 text-xs bg-background border-border"><SelectValue /></SelectTrigger></FormControl><SelectContent>{bloodGroups.map(bg => <SelectItem key={bg} value={bg}>{bg}</SelectItem>)}</SelectContent></Select></FormItem>)} />
+                          <FormField control={form.control} name="heightCm" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Taille (cm)</FormLabel><FormControl><div className="relative"><Ruler className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" /><Input type="number" {...field} value={field.value ?? ""} className="h-10 pl-8 text-xs bg-background border-border" /></div></FormControl></FormItem>)} />
+                          <FormField control={form.control} name="weightKg" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Poids (kg)</FormLabel><FormControl><div className="relative"><Weight className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" /><Input type="number" {...field} value={field.value ?? ""} className="h-10 pl-8 text-xs bg-background border-border" /></div></FormControl></FormItem>)} />
+                      </div>
+                      <FormField control={form.control} name="allergies" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Allergies connues</FormLabel><FormControl><Input {...field} value={field.value ?? ""} placeholder="Ex: Asthme, Pénicilline..." className="h-10 text-xs bg-background border-border" /></FormControl></FormItem>)} />
+                  </div>
+
+                  {/* VI. Urgence & Sécurité */}
+                  <div className="space-y-4 md:space-y-6">
+                      <div className="flex items-center gap-3"><div className="h-8 w-8 rounded-lg bg-orange-500/10 text-orange-500 flex items-center justify-center"><ShieldAlert className="h-4 w-4" /></div><h3 className="text-sm font-black uppercase italic text-foreground">VI. Urgence & Sécurité</h3></div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <FormField control={form.control} name="emergencyContact" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Contact Urgence (Nom)</FormLabel><FormControl><Input {...field} value={field.value ?? ""} className="h-10 text-xs bg-background border-border" /></FormControl></FormItem>)} />
+                          <FormField control={form.control} name="emergencyPhone" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Tél. Urgence</FormLabel><FormControl><div className="relative"><Phone className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" /><Input type="tel" {...field} value={field.value ?? ""} className="h-10 pl-8 text-xs bg-background border-border" /></div></FormControl></FormItem>)} />
+                      </div>
+                      <FormField control={form.control} name="medicalNotes" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Observations Médicales / Antécédents</FormLabel><FormControl><Textarea {...field} value={field.value ?? ""} placeholder="Notes importantes pour le staff technique..." className="min-h-[80px] text-xs bg-background border-border" /></FormControl></FormItem>)} />
+                  </div>
+
+                  {/* VII. Parcours & Historique */}
+                  <div className="space-y-4 md:space-y-6">
+                      <div className="flex items-center gap-3"><div className="h-8 w-8 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center"><History className="h-4 w-4" /></div><h3 className="text-sm font-black uppercase italic text-foreground">VII. Parcours & Historique</h3></div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <FormField control={form.control} name="registrationDate" render={({ field }) => <DateField label="Date d'inscription au club" field={field} />} />
+                          <FormField control={form.control} name="previousClubs" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase text-muted-foreground">Clubs Précédents</FormLabel><FormControl><Input {...field} value={field.value ?? ""} placeholder="Ex: Club A, Club B..." className="h-10 text-xs bg-background border-border" /></FormControl></FormItem>)} />
+                      </div>
+                  </div>
+
+                  <Button type="submit" disabled={loading} className="w-full h-14 bg-primary text-black rounded-2xl font-black uppercase text-[10px] md:text-xs tracking-widest shadow-xl transition-all active:scale-95">
+                      {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : isWizard ? 'SUIVANT : FINANCES' : 'SAUVEGARDER LE DOSSIER'}
+                  </Button>
               </div>
           </div>
         </form>
