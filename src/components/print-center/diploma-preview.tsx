@@ -146,7 +146,7 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                                 </div>
                             </div>
                             
-                            <div className="flex flex-col items-center absolute left-1/2 -translate-x-1/2 top-4 opacity-15 pointer-events-none">
+                            <div className="flex flex-col items-center absolute left-1/2 -translate-x-1/2 top-14 opacity-15 pointer-events-none">
                                 <Trophy className="h-24 w-24 text-[#D4AF37]" />
                             </div>
 
@@ -175,7 +175,7 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                                     DIPLÔME
                                 </h2>
                                 
-                                <div className="h-1 w-64 bg-[#D4AF37] rounded-full mt-8 mb-4"></div>
+                                <div className="h-1 w-64 bg-[#D4AF37] rounded-full mt-12 mb-4"></div>
                                 
                                 <p className="text-3xl font-black uppercase italic tracking-tighter text-[#D4AF37]">
                                     {awardSubTitle}
@@ -221,7 +221,7 @@ export function DiplomaPreview({ player, type, stats, club, importedImage }: Dip
                                 </div>
                             </div>
 
-                            <p className="mt-6 text-xl font-bold text-slate-600 max-w-3xl leading-relaxed italic text-center px-4">
+                            <p className="mt-8 text-xl font-bold text-slate-600 max-w-3xl leading-relaxed italic text-center px-4">
                                 « En reconnaissance de son talent exceptionnel, de sa détermination sans faille et de son esprit sportif exemplaire ayant contribué au rayonnement du club. »
                             </p>
                         </main>
