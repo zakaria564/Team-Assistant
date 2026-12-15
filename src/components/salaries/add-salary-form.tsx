@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -18,6 +19,7 @@ import { fr } from "date-fns/locale";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { Badge } from "../ui/badge";
 import { cn } from "@/lib/utils";
+import { getNextSequence } from "@/lib/sequences";
 
 interface Coach {
   id: string;
@@ -60,7 +62,6 @@ export function AddSalaryForm({ salary: initialSalary }: { salary?: SalaryData }
         const total = parseFloat(data.totalAmount?.toString() || "0");
         const newVal = parseFloat(data.newTransactionAmount || "0");
         
-        // Protection 1: Le total ne peut pas être inférieur au déjà payé
         if (isEditMode && total < (amountAlreadyPaid - 0.01)) {
             ctx.addIssue({
                 code: z.ZodIssueCode.custom,
@@ -70,7 +71,6 @@ export function AddSalaryForm({ salary: initialSalary }: { salary?: SalaryData }
         }
 
         const remaining = Math.max(0, total - amountAlreadyPaid);
-        // Protection 2: Le versement ne peut pas dépasser le solde
         if (newVal > (remaining + 0.01)) {
             ctx.addIssue({
                 code: z.ZodIssueCode.custom,
@@ -138,12 +138,14 @@ export function AddSalaryForm({ salary: initialSalary }: { salary?: SalaryData }
         setLoading(true);
         try {
             await runTransaction(db, async (transaction) => {
+                const movementRefCode = await getNextSequence(transaction, user.uid, 'DEP');
                 const transId = Math.random().toString(36).substring(7);
                 const trans = newVal > 0 ? { 
                     id: transId,
                     amount: newVal, 
                     date: new Date(), 
-                    method: values.newTransactionMethod || "Espèces" 
+                    method: values.newTransactionMethod || "Espèces",
+                    reference: movementRefCode
                 } : null;
 
                 if (isEditMode && initialSalary) {
@@ -160,6 +162,7 @@ export function AddSalaryForm({ salary: initialSalary }: { salary?: SalaryData }
                         updatedAt: serverTimestamp()
                     });
                 } else {
+                    const payRefCode = await getNextSequence(transaction, user.uid, 'PAY');
                     const payRef = doc(collection(db, "salaries"));
                     transaction.set(payRef, {
                         userId: user.uid, 
@@ -167,9 +170,25 @@ export function AddSalaryForm({ salary: initialSalary }: { salary?: SalaryData }
                         totalAmount: values.totalAmount,
                         description: values.description, 
                         status: values.status, 
+                        reference: payRefCode,
                         createdAt: serverTimestamp(),
                         updatedAt: serverTimestamp(),
                         transactions: trans ? [trans] : [],
+                    });
+                }
+
+                if (trans) {
+                    const movementRef = doc(collection(db, "financialMovements"));
+                    const coachName = coaches.find(c => c.id === values.coachId)?.name || "Staff";
+                    transaction.set(movementRef, {
+                        userId: user.uid,
+                        relatedId: isEditMode ? initialSalary?.id : "new",
+                        beneficiaryName: coachName,
+                        amount: newVal,
+                        date: serverTimestamp(),
+                        type: "payment",
+                        method: values.newTransactionMethod,
+                        reference: movementRefCode
                     });
                 }
             });
@@ -181,11 +200,6 @@ export function AddSalaryForm({ salary: initialSalary }: { salary?: SalaryData }
             toast({ variant: "destructive", title: "Erreur" }); 
         } finally { setLoading(false); }
     }
-
-    const totalVal = parseFloat(watchTotal?.toString() || "0");
-    const remainingBeforeEntry = Math.max(0, totalVal - amountAlreadyPaid);
-    const entryValue = parseFloat(watchNewAmount || "0");
-    const projectedRemaining = Math.max(0, remainingBeforeEntry - entryValue);
 
     return (
         <Form {...form}>

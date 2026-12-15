@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -9,6 +10,7 @@ import { collection, query, where, getDocs, doc, runTransaction, serverTimestamp
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { getNextSequence } from "@/lib/sequences";
 
 export function DataMigrationCard() {
     const [user] = useAuthState(auth);
@@ -28,7 +30,6 @@ export function DataMigrationCard() {
             let orphanedGuardians = 0;
             for (const gid of guardianIds as string[]) {
                 try {
-                    // Inclusion du userId pour les permissions
                     const gSnap = await getDocs(query(
                         collection(db, "guardians"), 
                         where("userId", "==", user.uid),
@@ -43,6 +44,36 @@ export function DataMigrationCard() {
     };
 
     useEffect(() => { checkStatus(); }, [user]);
+
+    const runReferenceMigration = async () => {
+        if (!user) return;
+        setStatus('migrating');
+        try {
+            // Migration des références pour les collections financières
+            const collections = ['advances', 'bonuses', 'payments'];
+            const prefixes: Record<string, any> = { advances: 'ADV', bonuses: 'PRI', payments: 'PAY' };
+
+            for (const col of collections) {
+                const q = query(collection(db, col), where("userId", "==", user.uid));
+                const snap = await getDocs(q);
+                const toFix = snap.docs.filter(d => !d.data().reference);
+                
+                for (const docSnap of toFix) {
+                    await runTransaction(db, async (transaction) => {
+                        const refCode = await getNextSequence(transaction, user.uid, prefixes[col]);
+                        transaction.update(docSnap.ref, { reference: refCode, updatedAt: serverTimestamp() });
+                    });
+                }
+            }
+
+            toast({ title: "Séquences financières initialisées" });
+            setStatus('idle');
+        } catch (e) {
+            console.error(e);
+            toast({ variant: "destructive", title: "Erreur migration" });
+            setStatus('idle');
+        }
+    };
 
     const runMigration = async () => {
         if (!user) return;
@@ -93,8 +124,11 @@ export function DataMigrationCard() {
                             </div>
                         )}
                         <div className="p-5 md:p-8 bg-amber-500/5 border-2 border-dashed border-amber-500/20 rounded-2xl md:rounded-[32px] space-y-6">
-                            <div className="flex items-start gap-3 md:gap-4"><AlertTriangle className="h-5 w-5 md:h-6 md:w-6 text-amber-500 shrink-0" /><div className="space-y-1"><h4 className="text-xs md:text-sm font-black text-foreground uppercase italic leading-none">Outil de Synchronisation</h4><p className="text-[8px] md:text-[10px] font-medium text-slate-500 leading-relaxed">Restauration forcée de la visibilité des dossiers familiaux.</p></div></div>
-                            <Button onClick={runMigration} disabled={status === 'migrating'} className="w-full h-12 md:h-16 bg-primary hover:bg-[#A7E635] text-primary-foreground font-black uppercase text-[10px] md:text-xs tracking-widest rounded-xl md:rounded-2xl shadow-xl">{status === 'migrating' ? (<><Loader2 className="h-5 w-5 animate-spin mr-3" /> RÉPARATION...</>) : (<><RefreshCcw className="h-5 w-5 md:h-6 md:w-6 mr-2 md:mr-3" /> RESTAURER LA VISIBILITÉ</>)}</Button>
+                            <div className="flex items-start gap-3 md:gap-4"><AlertTriangle className="h-5 w-5 md:h-6 md:w-6 text-amber-500 shrink-0" /><div className="space-y-1"><h4 className="text-xs md:text-sm font-black text-foreground uppercase italic leading-none">Outil de Synchronisation</h4><p className="text-[8px] md:text-[10px] font-medium text-slate-500 leading-relaxed">Restauration forcée de la visibilité et initialisation des séquences officielles.</p></div></div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <Button onClick={runMigration} disabled={status === 'migrating'} className="h-12 md:h-14 bg-secondary text-foreground font-black uppercase text-[10px] rounded-xl shadow-md">{status === 'migrating' ? <Loader2 className="h-4 w-4 animate-spin" /> : "Réparer Joueurs"}</Button>
+                                <Button onClick={runReferenceMigration} disabled={status === 'migrating'} className="h-12 md:h-14 bg-primary text-black font-black uppercase text-[10px] rounded-xl shadow-md">{status === 'migrating' ? <Loader2 className="h-4 w-4 animate-spin" /> : "Initialiser Séquences"}</Button>
+                            </div>
                         </div>
                     </div>
                 )}

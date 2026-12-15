@@ -8,12 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { db, auth } from "@/lib/firebase";
-import { collection, query, where, getDocs, addDoc, serverTimestamp } from "firebase/firestore";
+import { collection, query, where, getDocs, doc, runTransaction, serverTimestamp } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, User, Wallet, Info, Users, ClipboardList, Search, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { getNextSequence } from "@/lib/sequences";
 
 export function AddAdvanceModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
     const [user] = useAuthState(auth);
@@ -81,26 +82,34 @@ export function AddAdvanceModal({ isOpen, onClose }: { isOpen: boolean; onClose:
         const beneficiary = currentBeneficiaries.find(b => b.id === form.beneficiaryId);
         
         try {
-            await addDoc(collection(db, "advances"), {
-                userId: user.uid,
-                beneficiaryId: form.beneficiaryId,
-                beneficiaryName: beneficiary.name,
-                beneficiaryType: beneficiaryType,
-                amount: parseFloat(form.amount),
-                repaidAmount: 0,
-                reason: form.reason,
-                method: form.method,
-                date: new Date(form.date),
-                status: "En attente de validation",
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp()
+            await runTransaction(db, async (transaction) => {
+                const reference = await getNextSequence(transaction, user.uid, 'ADV');
+                const advanceRef = doc(collection(db, "advances"));
+                
+                transaction.set(advanceRef, {
+                    userId: user.uid,
+                    beneficiaryId: form.beneficiaryId,
+                    beneficiaryName: beneficiary.name,
+                    beneficiaryType: beneficiaryType,
+                    amount: parseFloat(form.amount),
+                    repaidAmount: 0,
+                    reason: form.reason,
+                    method: form.method,
+                    date: new Date(form.date),
+                    status: "En attente de validation",
+                    reference: reference,
+                    createdAt: serverTimestamp(),
+                    updatedAt: serverTimestamp()
+                });
             });
+
             toast({ title: "Demande d'avance enregistrée" });
             setForm({ beneficiaryId: "", amount: "", reason: "", method: "Espèces", date: new Date().toISOString().split('T')[0] });
             setSearchTerm("");
             onClose();
         } catch (e) { 
-            toast({ variant: "destructive", title: "Erreur" }); 
+            console.error(e);
+            toast({ variant: "destructive", title: "Erreur lors de l'enregistrement" }); 
         } finally { 
             setLoading(false); 
         }
@@ -117,7 +126,6 @@ export function AddAdvanceModal({ isOpen, onClose }: { isOpen: boolean; onClose:
                 </div>
 
                 <form onSubmit={handleSubmit} className="p-8 md:p-10 space-y-8">
-                    {/* Séparation Joueurs / Entraîneurs */}
                     <div className="space-y-4">
                         <Label className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Type de Bénéficiaire</Label>
                         <div className="grid grid-cols-2 gap-4">

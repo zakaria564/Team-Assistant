@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useForm } from "react-hook-form";
@@ -21,6 +22,7 @@ import { cn } from "@/lib/utils";
 import React from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Separator } from "../ui/separator";
+import { getNextSequence } from "@/lib/sequences";
 
 interface Player {
   id: string;
@@ -172,13 +174,11 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
         fetchInitialData();
     }, [user]);
 
-    // Filtrer les joueurs pour n'afficher que ceux qui n'ont pas encore payé
     const filteredPlayersForSelection = useMemo(() => {
-        if (isEditMode) return players; // En mode édition, on garde le joueur actuel
+        if (isEditMode) return players;
         
         return players.filter(player => {
             const playerPayments = allPayments.filter(p => p.playerId === player.id && p.type === watchType);
-            
             if (watchType === 'registration') {
                 return !playerPayments.some(p => p.status === 'Payé');
             } else {
@@ -195,12 +195,14 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
         
         try {
             await runTransaction(db, async (transaction) => {
+                const movementRefCode = await getNextSequence(transaction, user.uid, 'REC');
                 const transId = Math.random().toString(36).substring(7);
                 const trans = newVal > 0 ? { 
                     id: transId,
                     amount: newVal, 
                     date: new Date(), 
-                    method: values.newTransactionMethod || "Espèces" 
+                    method: values.newTransactionMethod || "Espèces",
+                    reference: movementRefCode
                 } : null;
 
                 if (isEditMode && initialPayment) {
@@ -218,6 +220,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                         updatedAt: serverTimestamp()
                     });
                 } else { 
+                    const payRefCode = await getNextSequence(transaction, user.uid, 'PAY');
                     const payRef = doc(collection(db, "payments"));
                     transaction.set(payRef, {
                         userId: user.uid, 
@@ -225,11 +228,27 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                         totalAmount: values.totalAmount,
                         description: values.description, 
                         status: values.status, 
+                        reference: payRefCode,
                         createdAt: serverTimestamp(),
                         updatedAt: serverTimestamp(),
                         type: values.type,
                         registrationRef: values.registrationRef || "",
                         transactions: trans ? [trans] : [],
+                    });
+                }
+                
+                if (trans) {
+                    const movementRef = doc(collection(db, "financialMovements"));
+                    transaction.set(movementRef, {
+                        userId: user.uid,
+                        relatedId: isEditMode ? initialPayment?.id : "new",
+                        beneficiaryId: values.playerId,
+                        beneficiaryName: selectedPlayerInfo ? `${selectedPlayerInfo.firstName} ${selectedPlayerInfo.name}` : "Joueur",
+                        amount: newVal,
+                        date: serverTimestamp(),
+                        type: "payment",
+                        method: values.newTransactionMethod,
+                        reference: movementRefCode
                     });
                 }
             });
@@ -296,11 +315,6 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                                 </SelectContent>
                             </Select>
                             <FormMessage />
-                            {!isEditMode && filteredPlayersForSelection.length === 0 && !loadingPlayers && (
-                                <p className="text-[10px] font-bold text-emerald-500 mt-1 flex items-center gap-1">
-                                    <CheckCircle2 className="h-3 w-3" /> Tous les athlètes ont déjà réglé ce type.
-                                </p>
-                            )}
                         </FormItem>
                     )} />
                  </div>
@@ -330,7 +344,7 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
 
                 {isEditMode && initialPayment?.transactions && initialPayment.transactions.length > 0 && (
                     <div className="space-y-4">
-                        <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-500 flex items-center gap-2"><History className="h-4 w-4" /> Historique des versements encaissés</h4>
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-500 flex items-center gap-2"><History className="h-4 w-4" /> Historique des versements</h4>
                         <div className="space-y-2">
                             {initialPayment.transactions.map((t, idx) => (
                                 <div key={idx} className="p-3 bg-emerald-500/5 border border-emerald-500/10 rounded-xl flex items-center justify-between">
@@ -339,15 +353,12 @@ function FormContent({ payment: initialPayment }: { payment?: PaymentData }) {
                                         <div>
                                             <p className="text-[10px] font-black uppercase text-foreground italic">{t.amount.toFixed(2)} DH</p>
                                             <p className="text-[8px] font-bold text-muted-foreground uppercase">{t.method} • {t.date?.seconds ? format(new Date(t.date.seconds * 1000), "dd/MM/yyyy") : 'N/A'}</p>
+                                            <p className="text-[7px] font-mono text-slate-400">REF: {t.reference || '---'}</p>
                                         </div>
                                     </div>
                                     <Badge className="bg-emerald-500/20 text-emerald-600 border-none text-[8px] font-black">ENCAISSÉ</Badge>
                                 </div>
                             ))}
-                        </div>
-                        <div className="flex justify-between items-center p-4 bg-muted/50 rounded-xl border border-border">
-                            <span className="text-[9px] font-black uppercase text-slate-500">Total déjà perçu</span>
-                            <span className="text-lg font-black italic">{amountAlreadyPaid.toFixed(2)} DH</span>
                         </div>
                     </div>
                 )}

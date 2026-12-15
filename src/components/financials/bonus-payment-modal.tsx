@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState } from "react";
@@ -11,6 +12,7 @@ import { collection, doc, runTransaction, serverTimestamp } from "firebase/fires
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, TrendingUp, ShieldCheck } from "lucide-react";
+import { getNextSequence } from "@/lib/sequences";
 
 export function BonusPaymentModal({ bonus, isOpen, onClose }: { bonus: any; isOpen: boolean; onClose: () => void }) {
     const [user] = useAuthState(auth);
@@ -33,6 +35,7 @@ export function BonusPaymentModal({ bonus, isOpen, onClose }: { bonus: any; isOp
         setLoading(true);
         try {
             await runTransaction(db, async (transaction) => {
+                const reference = await getNextSequence(transaction, user.uid, 'DEP');
                 const bonusRef = doc(db, "bonuses", bonus.id);
                 const movementRef = doc(collection(db, "financialMovements"));
                 
@@ -48,12 +51,12 @@ export function BonusPaymentModal({ bonus, isOpen, onClose }: { bonus: any; isOp
                 transaction.set(movementRef, {
                     userId: user.uid,
                     relatedId: bonus.id,
-                    beneficiaryName: bonus.name, // Nom de la prime pour le mouvement
+                    beneficiaryName: bonus.name,
                     amount: paidVal,
                     date: serverTimestamp(),
                     type: "payment",
                     method: method,
-                    reference: `BONUS-${bonus.id.substring(0, 4)}`
+                    reference: reference
                 });
             });
 

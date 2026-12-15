@@ -12,6 +12,7 @@ import { collection, doc, runTransaction, serverTimestamp } from "firebase/fires
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, History, TrendingDown } from "lucide-react";
+import { getNextSequence } from "@/lib/sequences";
 
 export function RepaymentModal({ advance, isOpen, onClose }: { advance: any; isOpen: boolean; onClose: () => void }) {
     const [user] = useAuthState(auth);
@@ -34,6 +35,7 @@ export function RepaymentModal({ advance, isOpen, onClose }: { advance: any; isO
         setLoading(true);
         try {
             await runTransaction(db, async (transaction) => {
+                const reference = await getNextSequence(transaction, user.uid, 'REM');
                 const advanceRef = doc(db, "advances", advance.id);
                 const movementRef = doc(collection(db, "financialMovements"));
                 
@@ -55,7 +57,7 @@ export function RepaymentModal({ advance, isOpen, onClose }: { advance: any; isO
                     date: serverTimestamp(),
                     type: "repayment",
                     method: method,
-                    reference: `REPAY-${advance.id.substring(0, 4)}`
+                    reference: reference
                 });
             });
 

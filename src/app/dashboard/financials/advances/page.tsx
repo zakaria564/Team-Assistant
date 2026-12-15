@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
@@ -18,7 +19,8 @@ import {
     History,
     AlertTriangle,
     RefreshCcw,
-    Database
+    Database,
+    Fingerprint
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -83,7 +85,8 @@ export default function AdvancesPage() {
     const filteredAdvances = useMemo(() => {
         return advances.filter(a => 
             a.beneficiaryName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            a.reason.toLowerCase().includes(searchTerm.toLowerCase())
+            a.reason.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            a.reference?.toLowerCase().includes(searchTerm.toLowerCase())
         );
     }, [advances, searchTerm]);
 
@@ -129,9 +132,6 @@ export default function AdvancesPage() {
                 <Button onClick={() => setRefreshKey(prev => prev + 1)} className="bg-primary text-primary-foreground font-black uppercase tracking-widest gap-3 h-14 px-10 rounded-2xl shadow-xl">
                     <RefreshCcw className="h-5 w-5" /> Actualiser
                 </Button>
-                <Button variant="outline" asChild className="h-14 px-10 rounded-2xl font-black uppercase text-[10px] tracking-widest border-border">
-                    <Link href="/dashboard/financials">Retour Finances</Link>
-                </Button>
             </div>
         </div>
     );
@@ -160,24 +160,11 @@ export default function AdvancesPage() {
                             <div className="relative">
                                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                 <Input 
-                                    placeholder="Chercher bénéficiaire..."
+                                    placeholder="Nom ou Référence..."
                                     className="pl-12 h-14 bg-background border-border rounded-2xl text-xs font-bold shadow-inner"
                                     value={searchTerm}
                                     onChange={(e) => setSearchTerm(e.target.value)}
                                 />
-                            </div>
-                            <div className="space-y-4">
-                                <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">Statistiques Rapides</h4>
-                                <div className="p-6 bg-secondary/50 rounded-3xl space-y-4 border border-border">
-                                    <div className="flex justify-between items-end">
-                                        <span className="text-[9px] font-black text-slate-500 uppercase">En attente</span>
-                                        <span className="text-2xl font-black italic text-foreground">{advances.filter(a => a.status === 'En attente de validation').length}</span>
-                                    </div>
-                                    <div className="flex justify-between items-end">
-                                        <span className="text-[9px] font-black text-slate-500 uppercase">Actives</span>
-                                        <span className="text-2xl font-black italic text-primary">{advances.filter(a => a.status === 'Accordée' || a.status === 'Partiellement remboursée').length}</span>
-                                    </div>
-                                </div>
                             </div>
                         </div>
                     </Card>
@@ -194,9 +181,14 @@ export default function AdvancesPage() {
                                     <HandCoins className="h-8 w-8" />
                                 </div>
                                 <div className="min-w-0">
+                                    <div className="flex items-center gap-2 mb-1">
+                                        <Badge variant="outline" className="font-mono text-[8px] border-primary/20 text-primary bg-primary/5 flex items-center gap-1.5 h-5">
+                                            <Fingerprint className="h-2.5 w-2.5" /> {advance.reference || "---"}
+                                        </Badge>
+                                        <Badge className="bg-secondary text-muted-foreground border-none text-[8px] font-black uppercase px-2 h-5">{advance.beneficiaryType}</Badge>
+                                    </div>
                                     <h3 className="text-xl font-black uppercase italic tracking-tight truncate pr-2">{advance.beneficiaryName}</h3>
                                     <div className="flex flex-wrap items-center gap-3 mt-1">
-                                        <Badge className="bg-secondary text-muted-foreground border-none text-[8px] font-black uppercase px-3 h-5">{advance.beneficiaryType}</Badge>
                                         <span className="text-[9px] font-bold text-slate-400 uppercase flex items-center gap-1.5">
                                             <Clock className="h-3 w-3" /> {formatAppDate(advance.date)}
                                         </span>
@@ -253,12 +245,6 @@ export default function AdvancesPage() {
                             </div>
                         </div>
                     ))}
-                    {filteredAdvances.length === 0 && (
-                        <div className="py-32 text-center opacity-20">
-                            <HandCoins className="h-20 w-20 mx-auto mb-6" />
-                            <p className="text-2xl font-black uppercase italic tracking-tighter">Aucun dossier trouvé</p>
-                        </div>
-                    )}
                 </div>
             </div>
 

@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
@@ -7,13 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { db, auth } from "@/lib/firebase";
-import { collection, query, where, getDocs, addDoc, serverTimestamp } from "firebase/firestore";
+import { collection, query, where, getDocs, addDoc, serverTimestamp, runTransaction } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Users, Trophy, Info, Search, ClipboardList, CheckCircle2, Filter, CheckSquare } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
+import { getNextSequence } from "@/lib/sequences";
 
 const BONUS_PLAYER_CATEGORIES = [
     { id: 'perf', label: 'Prime de performance individuelle' },
@@ -121,25 +123,29 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
         const categoryName = bonusCategories.find(c => c.id === form.categoryId)?.label || "";
         
         try {
-            await addDoc(collection(db, "bonuses"), {
-                userId: user.uid,
-                name: form.name || categoryName,
-                beneficiaryType,
-                categoryId: form.categoryId,
-                categoryName,
-                amount: parseFloat(form.amount),
-                paidAmount: 0,
-                description: form.description,
-                date: new Date(form.date),
-                beneficiaryIds: form.beneficiaryIds,
-                status: "En attente de validation",
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp()
+            await runTransaction(db, async (transaction) => {
+                const reference = await getNextSequence(transaction, user.uid, 'PRI');
+                const bonusRef = addDoc(collection(db, "bonuses"), {
+                    userId: user.uid,
+                    name: form.name || categoryName,
+                    beneficiaryType,
+                    categoryId: form.categoryId,
+                    categoryName,
+                    amount: parseFloat(form.amount),
+                    paidAmount: 0,
+                    description: form.description,
+                    date: new Date(form.date),
+                    beneficiaryIds: form.beneficiaryIds,
+                    status: "En attente de validation",
+                    reference: reference,
+                    createdAt: serverTimestamp(),
+                    updatedAt: serverTimestamp()
+                });
             });
             toast({ title: "Prime enregistrée" });
             setForm({ name: "", categoryId: "", amount: "", description: "", date: new Date().toISOString().split('T')[0], beneficiaryIds: [] });
             onClose();
-        } catch (e) { toast({ variant: "destructive", title: "Erreur" }); }
+        } catch (e) { console.error(e); toast({ variant: "destructive", title: "Erreur technique" }); }
         finally { setLoading(false); }
     };
 
@@ -161,7 +167,6 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
                 </div>
 
                 <form onSubmit={handleSubmit} className="p-8 md:p-10 space-y-8">
-                    {/* Step 1: Beneficiary Type */}
                     <div className="space-y-4">
                         <Label className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Type de Bénéficiaire</Label>
                         <div className="grid grid-cols-2 gap-4">
@@ -189,7 +194,6 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-                        {/* Configuration Left Side */}
                         <div className="space-y-6">
                             <div className="space-y-2">
                                 <Label className="text-[10px] font-black uppercase text-slate-500">Catégorie de la Prime</Label>
@@ -245,7 +249,6 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
                             </div>
                         </div>
 
-                        {/* Selection Right Side */}
                         <div className="space-y-4">
                             <div className="flex justify-between items-center">
                                 <Label className="text-[10px] font-black uppercase text-slate-500 flex items-center gap-2">
