@@ -3,6 +3,7 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { FirebaseErrorListener } from "@/components/FirebaseErrorListener";
+import { PWAUpdateHandler } from "@/components/pwa-update-handler";
 
 export const metadata: Metadata = {
   title: 'TEAM MANAGER PRO',
@@ -30,7 +31,6 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-        {/* Script critique pour le thème sans flash blanc */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -46,10 +46,10 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased min-h-screen">
         <FirebaseErrorListener />
+        <PWAUpdateHandler />
         {children}
         <Toaster />
 
-        {/* Enregistrement sécurisé du Service Worker */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -57,24 +57,10 @@ export default function RootLayout({
                 window.addEventListener('load', function() {
                   navigator.serviceWorker.register('/sw.js', { scope: '/' })
                     .then(function(reg) {
-                      console.log('PWA: Service Worker enregistré avec succès');
-                      
-                      // Gestion des mises à jour
-                      reg.onupdatefound = () => {
-                        const installingWorker = reg.installing;
-                        if (installingWorker) {
-                          installingWorker.onstatechange = () => {
-                            if (installingWorker.state === 'installed') {
-                              if (navigator.serviceWorker.controller) {
-                                console.log('PWA: Nouvelle version disponible');
-                              }
-                            }
-                          };
-                        }
-                      };
+                      console.log('PWA: Service Worker actif');
                     })
                     .catch(function(err) {
-                      console.warn('PWA: Échec de l\\'enregistrement du SW:', err);
+                      console.warn('PWA: Erreur SW:', err);
                     });
                 });
               }

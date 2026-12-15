@@ -1,23 +1,23 @@
 
-/* Team Assistant Service Worker */
 const CACHE_NAME = 'team-assistant-v1';
-const ASSETS_TO_CACHE = [
+
+// Fichiers à mettre en cache immédiatement
+const PRECACHE_ASSETS = [
   '/',
-  '/dashboard',
   '/manifest.json',
-  '/football-logo-192.png'
+  '/football-logo-192.png',
+  '/football-logo-32.png'
 ];
 
-// Installation : Mise en cache des ressources critiques
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
-    }).then(() => self.skipWaiting())
+      return cache.addAll(PRECACHE_ASSETS);
+    })
   );
 });
 
-// Activation : Nettoyage des anciens caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
@@ -32,20 +32,38 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Stratégie de Fetch : Network First avec Fallback Cache
 self.addEventListener('fetch', (event) => {
-  // On ne gère que les requêtes GET
-  if (event.request.method !== 'GET') return;
+  // Stratégie : Network First pour les documents (HTML) et API
+  // Pour garantir que les mises à jour de code sont vues immédiatement
+  if (event.request.mode === 'navigate' || event.request.url.includes('/api/')) {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          return response;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
 
+  // Stratégie : Cache First pour les images et polices
   event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        // Si la réponse est valide, on peut éventuellement la mettre en cache
-        return response;
-      })
-      .catch(() => {
-        // En cas d'échec réseau, on cherche dans le cache
-        return caches.match(event.request);
-      })
+    caches.match(event.request).then((response) => {
+      return response || fetch(event.request).then((fetchResponse) => {
+        return caches.open(CACHE_NAME).then((cache) => {
+          cache.put(event.request, fetchResponse.clone());
+          return fetchResponse;
+        });
+      });
+    })
   );
+});
+
+// Écouter le message pour forcer la mise à jour
+self.addEventListener('message', (event) => {
+  if (event.data === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
