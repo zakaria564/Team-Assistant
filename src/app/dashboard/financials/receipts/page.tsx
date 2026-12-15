@@ -23,14 +23,17 @@ import {
     AlertTriangle,
     MoreHorizontal,
     XCircle,
-    FileX
+    FileX,
+    CheckSquare,
+    Square,
+    X
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { db, auth } from "@/lib/firebase";
-import { collection, query, where, onSnapshot, orderBy, limit, doc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { collection, query, where, onSnapshot, orderBy, limit, doc, updateDoc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useRouter } from "next/navigation";
 import { formatAppDate, cn } from "@/lib/utils";
@@ -58,6 +61,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export default function ReceiptsCenterPage() {
     const [user] = useAuthState(auth);
@@ -69,8 +73,12 @@ export default function ReceiptsCenterPage() {
     const [typeFilter, setTypeFilter] = useState("all");
     const [activeTab, setActiveTab] = useState("active");
     
+    // Selection state
+    const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+    
     // Deletion states
     const [opToDelete, setOpToDelete] = useState<any>(null);
+    const [isBulkDeleting, setIsBulkDeleting] = useState(false);
     const [deleteReason, setDeleteReason] = useState("");
     const [isDeleting, setIsDeleting] = useState(false);
 
@@ -148,27 +156,62 @@ export default function ReceiptsCenterPage() {
         });
     }, [operations, searchTerm, typeFilter, activeTab]);
 
-    const handleDeleteReceipt = async () => {
-        if (!user || !opToDelete || !deleteReason.trim()) return;
-        setIsDeleting(true);
-        try {
-            const collectionName = opToDelete.opType === 'ADV' ? 'advances' : opToDelete.opType === 'PRI' ? 'bonuses' : 'payments';
-            const docRef = doc(db, collectionName, opToDelete.id);
-            
-            await updateDoc(docRef, {
-                receiptMetadata: {
-                    isDeleted: true,
-                    deletedAt: serverTimestamp(),
-                    deletedBy: user.uid,
-                    deletedByName: user.displayName || "Admin",
-                    reason: deleteReason
-                },
-                updatedAt: serverTimestamp()
-            });
+    // Selection Handlers
+    const toggleSelect = (id: string) => {
+        const newSet = new Set(selectedIds);
+        if (newSet.has(id)) newSet.delete(id);
+        else newSet.add(id);
+        setSelectedIds(newSet);
+    };
 
-            toast({ title: "Reçu invalidé", description: "Le reçu a été déplacé dans l'historique des suppressions." });
+    const selectAllFiltered = () => {
+        const newSet = new Set(selectedIds);
+        filteredOperations.forEach(op => newSet.add(`${op.opType}-${op.id}`));
+        setSelectedIds(newSet);
+    };
+
+    const clearSelection = () => {
+        setSelectedIds(new Set());
+    };
+
+    const handleDeleteReceipt = async () => {
+        if (!user || (!opToDelete && selectedIds.size === 0) || !deleteReason.trim()) return;
+        setIsDeleting(true);
+        
+        try {
+            const batch = writeBatch(db);
+            const adminName = user.displayName || "Admin";
+            
+            const targets = opToDelete 
+                ? [opToDelete] 
+                : operations.filter(op => selectedIds.has(`${op.opType}-${op.id}`));
+
+            for (const target of targets) {
+                const collectionName = target.opType === 'ADV' ? 'advances' : target.opType === 'PRI' ? 'bonuses' : 'payments';
+                const docRef = doc(db, collectionName, target.id);
+                
+                batch.update(docRef, {
+                    receiptMetadata: {
+                        isDeleted: true,
+                        deletedAt: serverTimestamp(),
+                        deletedBy: user.uid,
+                        deletedByName: adminName,
+                        reason: deleteReason
+                    },
+                    updatedAt: serverTimestamp()
+                });
+            }
+
+            await batch.commit();
+            toast({ 
+                title: targets.length > 1 ? "Reçus invalidés" : "Reçu invalidé", 
+                description: `${targets.length} document(s) déplacé(s) dans l'historique.` 
+            });
+            
             setOpToDelete(null);
+            setIsBulkDeleting(false);
             setDeleteReason("");
+            clearSelection();
         } catch (e) {
             console.error(e);
             toast({ variant: "destructive", title: "Erreur lors de l'invalidation" });
@@ -185,7 +228,32 @@ export default function ReceiptsCenterPage() {
     );
 
     return (
-        <div className="space-y-6 md:space-y-10 animate-in fade-in duration-500 pb-20">
+        <div className="space-y-6 md:space-y-10 animate-in fade-in duration-500 pb-20 relative">
+            {/* Selection Action Bar (Sticky at bottom) */}
+            {selectedIds.size > 0 && activeTab === 'active' && (
+                <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] w-full max-w-2xl px-4 animate-in slide-in-from-bottom-10">
+                    <div className="bg-[#0B1220] border border-primary/30 rounded-[24px] p-4 shadow-[0_20px_50px_rgba(0,0,0,0.4)] flex items-center justify-between gap-6">
+                        <div className="flex items-center gap-4 pl-2">
+                            <div className="h-10 w-10 rounded-xl bg-primary text-black flex items-center justify-center font-black">
+                                {selectedIds.size}
+                            </div>
+                            <div className="hidden sm:block">
+                                <p className="text-white text-xs font-black uppercase tracking-widest">Éléments sélectionnés</p>
+                                <p className="text-primary text-[10px] font-bold uppercase tracking-widest">Gestion groupée active</p>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="ghost" onClick={clearSelection} className="text-white hover:bg-white/5 h-10 px-4 rounded-xl text-[10px] font-black uppercase">
+                                <X className="h-4 w-4 mr-2" /> Annuler
+                            </Button>
+                            <Button onClick={() => setIsBulkDeleting(true)} className="bg-red-600 hover:bg-red-700 text-white h-11 px-6 rounded-xl text-[10px] font-black uppercase shadow-xl">
+                                <Trash2 className="h-4 w-4 mr-2" /> Invalider la sélection
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="flex items-center gap-6">
                     <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-2xl bg-secondary border border-border h-10 w-10 md:h-12 md:w-12 hover:bg-muted text-foreground">
@@ -236,17 +304,36 @@ export default function ReceiptsCenterPage() {
                 </div>
 
                 <div className="lg:col-span-3 space-y-6">
-                    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                        <TabsList className="bg-muted h-12 md:h-14 p-1 rounded-xl md:rounded-2xl border border-border w-full md:w-auto shadow-sm mb-6">
-                            <TabsTrigger value="active" className="flex-1 md:flex-none rounded-lg md:rounded-xl font-black uppercase text-[8px] md:text-[10px] tracking-widest px-6 md:px-8 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">REÇUS ACTIFS</TabsTrigger>
-                            <TabsTrigger value="history" className="flex-1 md:flex-none rounded-lg md:rounded-xl font-black uppercase text-[8px] md:text-[10px] tracking-widest px-6 md:px-8 h-full data-[state=active]:bg-red-600 data-[state=active]:text-white">
-                                <History className="h-3.5 w-3.5 mr-2" /> SUPPRESSIONS
-                            </TabsTrigger>
-                        </TabsList>
+                    <Tabs value={activeTab} onValueChange={(v) => { setActiveTab(v); clearSelection(); }} className="w-full">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                            <TabsList className="bg-muted h-12 md:h-14 p-1 rounded-xl md:rounded-2xl border border-border w-full md:w-auto shadow-sm">
+                                <TabsTrigger value="active" className="flex-1 md:flex-none rounded-lg md:rounded-xl font-black uppercase text-[8px] md:text-[10px] tracking-widest px-6 md:px-8 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">REÇUS ACTIFS</TabsTrigger>
+                                <TabsTrigger value="history" className="flex-1 md:flex-none rounded-lg md:rounded-xl font-black uppercase text-[8px] md:text-[10px] tracking-widest px-6 md:px-8 h-full data-[state=active]:bg-red-600 data-[state=active]:text-white">
+                                    <History className="h-3.5 w-3.5 mr-2" /> SUPPRESSIONS
+                                </TabsTrigger>
+                            </TabsList>
+
+                            {activeTab === 'active' && filteredOperations.length > 0 && (
+                                <div className="flex items-center gap-3">
+                                    <Button variant="ghost" size="sm" onClick={selectAllFiltered} className="text-[9px] font-black uppercase text-primary hover:bg-primary/5 h-8">
+                                        Tout Sélectionner
+                                    </Button>
+                                    <Button variant="ghost" size="sm" onClick={clearSelection} className="text-[9px] font-black uppercase text-muted-foreground h-8">
+                                        Vider
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
 
                         <TabsContent value="active" className="space-y-4 outline-none">
                             {filteredOperations.length > 0 ? filteredOperations.map((op) => (
-                                <ReceiptCard key={`${op.opType}-${op.id}`} op={op} onDelete={() => setOpToDelete(op)} />
+                                <ReceiptCard 
+                                    key={`${op.opType}-${op.id}`} 
+                                    op={op} 
+                                    onDelete={() => setOpToDelete(op)} 
+                                    isSelected={selectedIds.has(`${op.opType}-${op.id}`)}
+                                    onSelect={() => toggleSelect(`${op.opType}-${op.id}`)}
+                                />
                             )) : (
                                 <EmptyState icon={FileText} message="Aucun reçu actif trouvé" />
                             )}
@@ -294,18 +381,22 @@ export default function ReceiptsCenterPage() {
                 </div>
             </div>
 
-            {/* DELETE CONFIRMATION DIALOG */}
-            <AlertDialog open={!!opToDelete} onOpenChange={(open) => { if(!open) { setOpToDelete(null); setDeleteReason(""); } }}>
+            {/* DELETE CONFIRMATION DIALOG (SINGLE OR BULK) */}
+            <AlertDialog open={!!opToDelete || isBulkDeleting} onOpenChange={(open) => { if(!open) { setOpToDelete(null); setIsBulkDeleting(false); setDeleteReason(""); } }}>
                 <AlertDialogContent className="rounded-[40px] border-none shadow-2xl p-0 bg-card overflow-hidden max-w-lg">
                     <div className="bg-red-600 p-8 text-white">
                         <AlertDialogHeader>
                             <div className="flex items-center gap-4 mb-4">
                                 <XCircle className="h-10 w-10 text-white/50" />
-                                <AlertDialogTitle className="text-2xl font-black uppercase italic tracking-tighter text-white">Invalider ce reçu ?</AlertDialogTitle>
+                                <AlertDialogTitle className="text-2xl font-black uppercase italic tracking-tighter text-white">
+                                    {isBulkDeleting ? `Invalider ${selectedIds.size} reçus ?` : "Invalider ce reçu ?"}
+                                </AlertDialogTitle>
                             </div>
                             <AlertDialogDescription className="text-red-100 font-bold leading-relaxed">
-                                Vous allez invalider définitivement le reçu <span className="bg-white/20 px-2 py-0.5 rounded font-black">{opToDelete?.reference}</span>. 
-                                Cette action n'impacte pas l'opération financière mais rendra le document nul.
+                                {isBulkDeleting 
+                                    ? "Cette action annulera officiellement tous les justificatifs sélectionnés dans votre comptabilité." 
+                                    : `Vous allez invalider définitivement le reçu ${opToDelete?.reference}. Cette action n'impacte pas l'opération financière mais rendra le document nul.`
+                                }
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                     </div>
@@ -315,7 +406,7 @@ export default function ReceiptsCenterPage() {
                                 <AlertTriangle className="h-3.5 w-3.5" /> Motif obligatoire de suppression
                             </Label>
                             <Textarea 
-                                placeholder="Ex: Erreur de saisie, Doublon, Annulation client..."
+                                placeholder="Indiquez la raison pour l'audit financier..."
                                 className="min-h-[100px] rounded-2xl bg-muted/20 border-border focus:ring-red-500"
                                 value={deleteReason}
                                 onChange={(e) => setDeleteReason(e.target.value)}
@@ -338,10 +429,20 @@ export default function ReceiptsCenterPage() {
     );
 }
 
-function ReceiptCard({ op, onDelete }: { op: any, onDelete: () => void }) {
+function ReceiptCard({ op, onDelete, isSelected, onSelect }: { op: any, onDelete: () => void, isSelected: boolean, onSelect: () => void }) {
     return (
-        <div className="bg-card p-4 md:p-6 rounded-[32px] border border-border hover:border-primary/20 transition-all flex flex-col md:flex-row md:items-center justify-between gap-6 group hover:shadow-xl">
-            <div className="flex items-center gap-6 min-w-0">
+        <div className={cn(
+            "bg-card p-4 md:p-6 rounded-[32px] border-2 transition-all flex flex-col md:flex-row md:items-center justify-between gap-6 group hover:shadow-xl relative",
+            isSelected ? "border-primary bg-primary/5 shadow-xl" : "border-border hover:border-primary/20"
+        )}>
+            <div className="flex items-center gap-4 md:gap-6 min-w-0">
+                <div className="shrink-0 pt-0.5">
+                    <Checkbox 
+                        checked={isSelected} 
+                        onCheckedChange={onSelect}
+                        className="h-6 w-6 rounded-lg border-2"
+                    />
+                </div>
                 <div className={cn(
                     "h-14 w-14 rounded-2xl flex items-center justify-center border border-border shadow-inner group-hover:scale-110 transition-transform",
                     op.opType === 'ADV' ? "bg-orange-500/10 text-orange-500" :
