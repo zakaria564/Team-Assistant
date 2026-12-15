@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { getNextSequence } from "@/lib/sequences";
+import { Textarea } from "@/components/ui/textarea";
 
 const BONUS_PLAYER_CATEGORIES = [
     { id: 'perf', label: 'Prime de performance individuelle' },
@@ -361,7 +362,7 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
                         disabled={loading || form.beneficiaryIds.length === 0 || !form.categoryId || !form.amount} 
                         className="flex-[2] bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-2xl h-14 font-black uppercase text-[10px] tracking-widest shadow-xl active:scale-95 transition-all"
                     >
-                        {loading ? <Loader2 className="animate-spin h-5 w-5 mr-3" /> : <Trophy className="h-5 w-5 mr-3" />}
+                        {loading ? <Loader2 className="animate-spin h-5 w-5 mr-3" /> : <Gift className="h-5 w-5 mr-3" />}
                         {`Confirmer pour ${form.beneficiaryIds.length} bénéficiaire(s)`}
                     </Button>
                 </div>
