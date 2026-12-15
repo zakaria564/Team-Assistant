@@ -68,6 +68,8 @@ export default function ReceiptsCenterPage() {
     const router = useRouter();
     const { toast } = useToast();
     const [operations, setOperations] = useState<any[]>([]);
+    const [playersMap, setPlayersMap] = useState<Record<string, string>>({});
+    const [coachesMap, setCoachesMap] = useState<Record<string, string>>({});
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState("");
     const [typeFilter, setTypeFilter] = useState("all");
@@ -82,9 +84,31 @@ export default function ReceiptsCenterPage() {
     const [deleteReason, setDeleteReason] = useState("");
     const [isDeleting, setIsDeleting] = useState(false);
 
+    const sortOps = (list: any[]) => {
+        return list.sort((a: any, b: any) => {
+            const dateA = a.date?.seconds || a.createdAt?.seconds || 0;
+            const dateB = b.date?.seconds || b.createdAt?.seconds || 0;
+            return dateB - dateA;
+        });
+    };
+
     const fetchData = useCallback(() => {
         if (!user) return;
         setLoading(true);
+
+        // Fetch players to resolve names for payments
+        const unsubPlayers = onSnapshot(query(collection(db, "players"), where("userId", "==", user.uid)), (snap) => {
+            const map: Record<string, string> = {};
+            snap.docs.forEach(d => map[d.id] = `${d.data().firstName} ${d.data().name}`);
+            setPlayersMap(map);
+        });
+
+        // Fetch coaches to resolve names
+        const unsubCoaches = onSnapshot(query(collection(db, "coaches"), where("userId", "==", user.uid)), (snap) => {
+            const map: Record<string, string> = {};
+            snap.docs.forEach(d => map[d.id] = d.data().name);
+            setCoachesMap(map);
+        });
 
         const unsubAdvances = onSnapshot(
             query(collection(db, "advances"), where("userId", "==", user.uid)),
@@ -121,16 +145,14 @@ export default function ReceiptsCenterPage() {
             }
         );
 
-        return () => { unsubAdvances(); unsubBonuses(); unsubPayments(); };
+        return () => { 
+            unsubPlayers(); 
+            unsubCoaches();
+            unsubAdvances(); 
+            unsubBonuses(); 
+            unsubPayments(); 
+        };
     }, [user]);
-
-    const sortOps = (list: any[]) => {
-        return list.sort((a: any, b: any) => {
-            const dateA = a.date?.seconds || a.createdAt?.seconds || 0;
-            const dateB = b.date?.seconds || b.createdAt?.seconds || 0;
-            return dateB - dateA;
-        });
-    };
 
     useEffect(() => {
         const unsub = fetchData();
@@ -138,7 +160,15 @@ export default function ReceiptsCenterPage() {
     }, [fetchData]);
 
     const filteredOperations = useMemo(() => {
-        return operations.filter(op => {
+        return operations.map(op => {
+            // Resolve name if missing (mostly for PAY operations)
+            let resolvedName = op.beneficiaryName;
+            if (!resolvedName) {
+                if (op.playerId) resolvedName = playersMap[op.playerId];
+                else if (op.coachId) resolvedName = coachesMap[op.coachId];
+            }
+            return { ...op, resolvedBeneficiaryName: resolvedName || "Bénéficiaire Inconnu" };
+        }).filter(op => {
             const isDeleted = op.receiptMetadata?.isDeleted === true;
             const shouldShow = activeTab === "active" ? !isDeleted : isDeleted;
             
@@ -146,7 +176,7 @@ export default function ReceiptsCenterPage() {
 
             const matchesSearch = 
                 op.reference?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                op.beneficiaryName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                op.resolvedBeneficiaryName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 op.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 op.reason?.toLowerCase().includes(searchTerm.toLowerCase());
             
@@ -154,7 +184,7 @@ export default function ReceiptsCenterPage() {
             
             return matchesSearch && matchesType;
         });
-    }, [operations, searchTerm, typeFilter, activeTab]);
+    }, [operations, searchTerm, typeFilter, activeTab, playersMap, coachesMap]);
 
     // Selection Handlers
     const toggleSelect = (id: string) => {
@@ -350,7 +380,7 @@ export default function ReceiptsCenterPage() {
                                                     <Badge variant="outline" className="font-mono text-[9px] border-red-500/20 text-red-500 h-5">{op.reference || "---"}</Badge>
                                                     <span className="text-[10px] font-bold text-slate-400 uppercase">{formatAppDate(op.date || op.createdAt)}</span>
                                                 </div>
-                                                <h3 className="text-base md:text-lg font-black uppercase italic tracking-tight truncate pr-2">{op.beneficiaryName || "Inconnu"}</h3>
+                                                <h3 className="text-base md:text-lg font-black uppercase italic tracking-tight truncate pr-2">{op.resolvedBeneficiaryName}</h3>
                                                 <p className="text-[10px] text-slate-500 font-bold uppercase truncate max-w-md">{op.description || op.reason}</p>
                                             </div>
                                         </div>
@@ -455,7 +485,7 @@ function ReceiptCard({ op, onDelete, isSelected, onSelect }: { op: any, onDelete
                         <Badge variant="outline" className="font-mono text-[9px] border-primary/20 text-primary h-5">{op.reference || "RÉF-PENDING"}</Badge>
                         <span className="text-[10px] font-bold text-slate-400 uppercase">{formatAppDate(op.date || op.createdAt)}</span>
                     </div>
-                    <h3 className="text-base md:text-lg font-black uppercase italic tracking-tight truncate pr-2">{op.beneficiaryName || "Bénéficiaire Inconnu"}</h3>
+                    <h3 className="text-base md:text-lg font-black uppercase italic tracking-tight truncate pr-2">{op.resolvedBeneficiaryName}</h3>
                     <p className="text-[10px] text-slate-500 font-bold uppercase truncate max-w-md">{op.description || op.reason || "Opération financière"}</p>
                 </div>
             </div>
