@@ -68,7 +68,8 @@ const STATUSES_META: Record<string, any> = {
     'P': { label: 'Présent', color: 'bg-emerald-500/10 text-emerald-500' },
     'A': { label: 'Absent', color: 'bg-red-500/10 text-red-500' },
     'AJ': { label: 'Justifié', color: 'bg-blue-500/10 text-blue-500' },
-    'R': { label: 'Retard', color: 'bg-orange-500/10 text-orange-500' }
+    'R': { label: 'Retard', color: 'bg-orange-500/10 text-orange-500' },
+    'NR': { label: 'N/R', color: 'bg-slate-500/10 text-slate-500' }
 };
 
 const DOCUMENT_CATEGORIES = [
@@ -271,7 +272,7 @@ export default function PlayerDetailPage(props: PageProps) {
                         <TabsTrigger value="medical" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Médical</TabsTrigger>
                         <TabsTrigger value="civil" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Identité</TabsTrigger>
                         <TabsTrigger value="legal" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Tuteur</TabsTrigger>
-                    </Tabs>
+                    </TabsList>
                 </div>
 
                 <TabsContent value="sportif" className="space-y-3 md:space-y-6 outline-none">
