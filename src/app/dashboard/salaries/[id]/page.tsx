@@ -65,7 +65,7 @@ export default function SalaryDetailPage(props: PageProps) {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-10">
         <div className="lg:col-span-2 space-y-6">
-          <Card className="bg-card border border-border shadow-2xl rounded-3xl md:rounded-[40px] overflow-hidden">
+          <Card className="bg-card border-border shadow-2xl rounded-3xl md:rounded-[40px] overflow-hidden">
             <CardHeader className="p-6 md:p-8 border-b border-border">
               <CardTitle className="flex items-center gap-3 text-foreground text-base md:text-xl uppercase italic tracking-widest"><Banknote className="h-5 w-5 md:h-6 md:w-6 text-primary" /> {salary.description}</CardTitle>
               <CardDescription className="text-muted-foreground font-bold uppercase text-[9px] md:text-[10px] tracking-widest mt-1">Bénéficiaire : {salary.coachName}</CardDescription>
@@ -96,7 +96,7 @@ export default function SalaryDetailPage(props: PageProps) {
         </div>
 
         <div className="space-y-6">
-          <Card className="bg-card border border-border shadow-2xl rounded-3xl md:rounded-[40px] p-8 space-y-8">
+          <Card className="bg-card border-border shadow-2xl rounded-3xl md:rounded-[40px] p-8 space-y-8">
             <h3 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-3"><ShieldCheck className="h-5 w-5" /> Récapitulatif</h3>
             <div className="space-y-6">
               <div className="flex justify-between items-end border-b border-border pb-3">

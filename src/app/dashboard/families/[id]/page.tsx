@@ -260,7 +260,7 @@ export default function FamilyDetailPage(props: PageProps) {
                                                             <p className="text-[10px] md:text-xs font-black text-foreground">{p.totalAmount} DH</p>
                                                         </div>
                                                         <div className="text-right">
-                                                            <p className="text-[7px] md:text-[8px] font-bold text-muted-foreground uppercase">Reste</p>
+                                                            <p className="text-[7px] md:text-[9px] font-bold text-muted-foreground uppercase">Reste</p>
                                                             <p className={cn("text-[10px] md:text-xs font-black italic", p.amountRemaining > 0 ? "text-red-500" : "text-emerald-500")}>{p.amountRemaining} DH</p>
                                                         </div>
                                                         <Badge className={cn("text-[6px] md:text-[7px] font-black uppercase px-1.5 md:px-2 h-4 border-none", p.status === 'Payé' ? "bg-emerald-500/20 text-emerald-500" : "bg-red-500/10 text-red-500")}>{p.status}</Badge>

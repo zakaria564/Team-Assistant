@@ -13,7 +13,6 @@ import { isPast } from "date-fns";
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
 export default function EditEventPage(props: PageProps) {
