@@ -1,23 +1,23 @@
 
-const CACHE_NAME = 'team-manager-pro-v2';
-const OFFLINE_URL = '/offline.html';
-
+/* Team Assistant Service Worker */
+const CACHE_NAME = 'team-assistant-v1';
 const ASSETS_TO_CACHE = [
   '/',
   '/dashboard',
   '/manifest.json',
-  '/globals.css'
+  '/football-logo-192.png'
 ];
 
+// Installation : Mise en cache des ressources critiques
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       return cache.addAll(ASSETS_TO_CACHE);
-    })
+    }).then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
+// Activation : Nettoyage des anciens caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
@@ -28,25 +28,24 @@ self.addEventListener('activate', (event) => {
           }
         })
       );
-    })
+    }).then(() => self.clients.claim())
   );
 });
 
+// Stratégie de Fetch : Network First avec Fallback Cache
 self.addEventListener('fetch', (event) => {
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request).catch(() => {
-        return caches.open(CACHE_NAME).then((cache) => {
-          return cache.match(OFFLINE_URL) || cache.match('/dashboard');
-        });
-      })
-    );
-    return;
-  }
+  // On ne gère que les requêtes GET
+  if (event.request.method !== 'GET') return;
 
   event.respondWith(
-    caches.match(event.request).then((response) => {
-      return response || fetch(event.request);
-    })
+    fetch(event.request)
+      .then((response) => {
+        // Si la réponse est valide, on peut éventuellement la mettre en cache
+        return response;
+      })
+      .catch(() => {
+        // En cas d'échec réseau, on cherche dans le cache
+        return caches.match(event.request);
+      })
   );
 });

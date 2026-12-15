@@ -1,8 +1,8 @@
 
 {
   "name": "TEAM MANAGER PRO",
-  "short_name": "TEAM MANAGER",
-  "description": "Système professionnel de gestion de club de football",
+  "short_name": "TeamManager",
+  "description": "Gestion complète d’un club de football professionnelle",
   "start_url": "/dashboard",
   "display": "standalone",
   "background_color": "#090E1A",
@@ -10,28 +10,16 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "https://picsum.photos/seed/pwa1/192/192",
+      "src": "/football-logo-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "https://picsum.photos/seed/pwa2/512/512",
-      "sizes": "512x512",
+      "src": "/football-logo-192.png",
+      "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "Joueurs",
-      "url": "/dashboard/players",
-      "icons": [{ "src": "https://picsum.photos/seed/pwa3/96/96", "sizes": "96x96" }]
-    },
-    {
-      "name": "Présences",
-      "url": "/dashboard/attendance",
-      "icons": [{ "src": "https://picsum.photos/seed/pwa4/96/96", "sizes": "96x96" }]
+      "purpose": "maskable"
     }
   ]
 }
