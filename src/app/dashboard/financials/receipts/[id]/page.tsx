@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, use, useRef } from "react";
@@ -7,7 +6,7 @@ import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { Button } from "@/components/ui/button";
-import { Loader2, ArrowLeft, Download, ShieldCheck, Printer, FileDown, Trophy, Star, Wallet, CheckCircle2, User } from "lucide-react";
+import { Loader2, ArrowLeft, Download, ShieldCheck, Printer, FileDown, Trophy, Star, Wallet, CheckCircle2, User, DollarSign } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import jspdf from "jspdf";
