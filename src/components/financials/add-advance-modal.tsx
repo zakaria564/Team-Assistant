@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
@@ -117,151 +116,158 @@ export function AddAdvanceModal({ isOpen, onClose }: { isOpen: boolean; onClose:
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="rounded-[40px] border-none shadow-2xl p-0 bg-card overflow-hidden max-w-2xl">
-                <div className="bg-primary p-8 md:p-10 text-[#0B1220]">
+            <DialogContent className="rounded-[40px] border-none shadow-2xl p-0 bg-card overflow-hidden max-w-3xl flex flex-col max-h-[95vh]">
+                <div className="bg-primary p-8 md:p-10 text-[#0B1220] shrink-0">
                     <DialogHeader>
                         <DialogTitle className="text-3xl font-black uppercase italic tracking-tighter">Octroyer une Avance</DialogTitle>
                         <DialogDescription className="text-[#0B122080] font-bold">Enregistrement d'un débours financier ponctuel.</DialogDescription>
                     </DialogHeader>
                 </div>
 
-                <form onSubmit={handleSubmit} className="p-8 md:p-10 space-y-8">
-                    <div className="space-y-4">
-                        <Label className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Type de Bénéficiaire</Label>
-                        <div className="grid grid-cols-2 gap-4">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setBeneficiaryType('player');
-                                    setForm(prev => ({ ...prev, beneficiaryId: "" }));
-                                    setSearchTerm("");
-                                }}
-                                className={cn(
-                                    "h-12 rounded-2xl flex items-center justify-center gap-3 border-2 transition-all font-black uppercase text-[10px] tracking-widest",
-                                    beneficiaryType === 'player' ? "bg-primary border-primary text-black" : "bg-background border-border text-muted-foreground hover:bg-muted"
-                                )}
-                            >
-                                <Users className="h-4 w-4" /> JOUEURS
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setBeneficiaryType('coach');
-                                    setForm(prev => ({ ...prev, beneficiaryId: "" }));
-                                    setSearchTerm("");
-                                }}
-                                className={cn(
-                                    "h-12 rounded-2xl flex items-center justify-center gap-3 border-2 transition-all font-black uppercase text-[10px] tracking-widest",
-                                    beneficiaryType === 'coach' ? "bg-primary border-primary text-black" : "bg-background border-border text-muted-foreground hover:bg-muted"
-                                )}
-                            >
-                                <ClipboardList className="h-4 w-4" /> ENTRAÎNEURS
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <ScrollArea className="flex-1">
+                    <form id="advance-form" onSubmit={handleSubmit} className="p-8 md:p-10 space-y-8">
                         <div className="space-y-4">
-                            <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase text-slate-500">Sélectionner le bénéficiaire</Label>
-                                <div className="relative mb-2">
-                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                            <Label className="text-[10px] font-black uppercase text-slate-500 tracking-widest">Type de Bénéficiaire</Label>
+                            <div className="grid grid-cols-2 gap-4">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setBeneficiaryType('player');
+                                        setForm(prev => ({ ...prev, beneficiaryId: "" }));
+                                        setSearchTerm("");
+                                    }}
+                                    className={cn(
+                                        "h-12 rounded-2xl flex items-center justify-center gap-3 border-2 transition-all font-black uppercase text-[10px] tracking-widest",
+                                        beneficiaryType === 'player' ? "bg-primary border-primary text-black" : "bg-background border-border text-muted-foreground hover:bg-muted"
+                                    )}
+                                >
+                                    <Users className="h-4 w-4" /> JOUEURS
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setBeneficiaryType('coach');
+                                        setForm(prev => ({ ...prev, beneficiaryId: "" }));
+                                        setSearchTerm("");
+                                    }}
+                                    className={cn(
+                                        "h-12 rounded-2xl flex items-center justify-center gap-3 border-2 transition-all font-black uppercase text-[10px] tracking-widest",
+                                        beneficiaryType === 'coach' ? "bg-primary border-primary text-black" : "bg-background border-border text-muted-foreground hover:bg-muted"
+                                    )}
+                                >
+                                    <ClipboardList className="h-4 w-4" /> ENTRAÎNEURS
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div className="space-y-4">
+                                <div className="space-y-2">
+                                    <Label className="text-[10px] font-black uppercase text-slate-500">Sélectionner le bénéficiaire</Label>
+                                    <div className="relative mb-2">
+                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                                        <Input 
+                                            placeholder="Filtrer..." 
+                                            className="pl-9 h-10 text-xs bg-background border-border rounded-xl"
+                                            value={searchTerm}
+                                            onChange={(e) => setSearchTerm(e.target.value)}
+                                        />
+                                    </div>
+                                    <ScrollArea className="h-48 border rounded-2xl p-2 bg-muted/20">
+                                        <div className="space-y-1">
+                                            {loadingData ? (
+                                                <div className="flex items-center justify-center p-4"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
+                                            ) : filteredBeneficiaries.length > 0 ? (
+                                                filteredBeneficiaries.map(m => (
+                                                    <div 
+                                                        key={m.id} 
+                                                        onClick={() => setForm({...form, beneficiaryId: m.id})}
+                                                        className={cn(
+                                                            "p-3 rounded-xl cursor-pointer transition-all flex items-center justify-between group",
+                                                            form.beneficiaryId === m.id ? "bg-primary text-black" : "hover:bg-muted"
+                                                        )}
+                                                    >
+                                                        <div className="flex flex-col min-w-0">
+                                                            <span className="text-[11px] font-black uppercase tracking-tight truncate pr-2">{m.name}</span>
+                                                            <span className="text-[7px] font-bold opacity-60 uppercase">{m.category}</span>
+                                                        </div>
+                                                        {form.beneficiaryId === m.id && <CheckCircle2 className="h-4 w-4" />}
+                                                    </div>
+                                                ))
+                                            ) : (
+                                                <p className="text-[9px] text-center text-muted-foreground py-4">Aucun membre trouvé</p>
+                                            )}
+                                        </div>
+                                    </ScrollArea>
+                                </div>
+                            </div>
+
+                            <div className="space-y-6">
+                                <div className="space-y-2">
+                                    <Label className="text-[10px] font-black uppercase text-slate-500">Montant (DH)</Label>
                                     <Input 
-                                        placeholder="Filtrer..." 
-                                        className="pl-9 h-10 text-xs bg-background border-border rounded-xl"
-                                        value={searchTerm}
-                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                        type="number" 
+                                        required
+                                        className="h-12 bg-background border-border rounded-xl font-black text-xl"
+                                        value={form.amount}
+                                        onChange={(e) => setForm({...form, amount: e.target.value})}
                                     />
                                 </div>
-                                <ScrollArea className="h-40 border rounded-2xl p-2 bg-muted/20">
-                                    <div className="space-y-1">
-                                        {loadingData ? (
-                                            <div className="flex items-center justify-center p-4"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
-                                        ) : filteredBeneficiaries.length > 0 ? (
-                                            filteredBeneficiaries.map(m => (
-                                                <div 
-                                                    key={m.id} 
-                                                    onClick={() => setForm({...form, beneficiaryId: m.id})}
-                                                    className={cn(
-                                                        "p-3 rounded-xl cursor-pointer transition-all flex items-center justify-between group",
-                                                        form.beneficiaryId === m.id ? "bg-primary text-black" : "hover:bg-muted"
-                                                    )}
-                                                >
-                                                    <div className="flex flex-col min-w-0">
-                                                        <span className="text-[11px] font-black uppercase tracking-tight truncate pr-2">{m.name}</span>
-                                                        <span className="text-[7px] font-bold opacity-60 uppercase">{m.category}</span>
-                                                    </div>
-                                                    {form.beneficiaryId === m.id && <CheckCircle2 className="h-4 w-4" />}
-                                                </div>
-                                            ))
-                                        ) : (
-                                            <p className="text-[9px] text-center text-muted-foreground py-4">Aucun membre trouvé</p>
-                                        )}
-                                    </div>
-                                </ScrollArea>
+                                <div className="space-y-2">
+                                    <Label className="text-[10px] font-black uppercase text-slate-500">Motif de l'avance</Label>
+                                    <Input 
+                                        required
+                                        className="h-12 bg-background border-border rounded-xl font-bold"
+                                        value={form.reason}
+                                        onChange={(e) => setForm({...form, reason: e.target.value})}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-[10px] font-black uppercase text-slate-500">Date d'attribution</Label>
+                                    <Input 
+                                        type="date"
+                                        className="h-12 bg-background border-border rounded-xl font-bold"
+                                        value={form.date}
+                                        onChange={(e) => setForm({...form, date: e.target.value})}
+                                    />
+                                </div>
                             </div>
                         </div>
 
-                        <div className="space-y-6">
+                        <div className="grid grid-cols-1 md:grid-cols-1 gap-8">
                             <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase text-slate-500">Montant (DH)</Label>
-                                <Input 
-                                    type="number" 
-                                    required
-                                    className="h-12 bg-background border-border rounded-xl font-black text-xl"
-                                    value={form.amount}
-                                    onChange={(e) => setForm({...form, amount: e.target.value})}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase text-slate-500">Motif de l'avance</Label>
-                                <Input 
-                                    required
-                                    className="h-12 bg-background border-border rounded-xl font-bold"
-                                    value={form.reason}
-                                    onChange={(e) => setForm({...form, reason: e.target.value})}
-                                />
+                                <Label className="text-[10px] font-black uppercase text-slate-500">Mode de versement</Label>
+                                <Select onValueChange={(v) => setForm({...form, method: v})} value={form.method}>
+                                    <SelectTrigger className="h-12 bg-background border-border rounded-xl font-bold">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {["Espèces", "Virement", "Chèque", "Autre"].map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
                             </div>
                         </div>
-                    </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase text-slate-500">Date d'attribution</Label>
-                            <Input 
-                                type="date"
-                                className="h-12 bg-background border-border rounded-xl font-bold"
-                                value={form.date}
-                                onChange={(e) => setForm({...form, date: e.target.value})}
-                            />
+                        <div className="flex items-center gap-3 p-4 bg-muted/30 rounded-2xl border border-border">
+                            <Info className="h-5 w-5 text-primary" />
+                            <p className="text-[10px] font-bold text-slate-500 uppercase leading-relaxed">
+                                L'avance sera soumise à validation avant d'apparaître comme accordée dans le bilan financier.
+                            </p>
                         </div>
-                        <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase text-slate-500">Mode de versement</Label>
-                            <Select onValueChange={(v) => setForm({...form, method: v})} value={form.method}>
-                                <SelectTrigger className="h-12 bg-background border-border rounded-xl font-bold">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {["Espèces", "Virement", "Chèque", "Autre"].map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
+                    </form>
+                </ScrollArea>
 
-                    <div className="flex items-center gap-3 p-4 bg-muted/30 rounded-2xl border border-border">
-                        <Info className="h-5 w-5 text-primary" />
-                        <p className="text-[10px] font-bold text-slate-500 uppercase leading-relaxed">
-                            L'avance sera soumise à validation avant d'apparaître comme accordée dans le bilan financier.
-                        </p>
-                    </div>
-
-                    <div className="flex gap-4">
-                        <Button type="button" variant="ghost" onClick={onClose} className="flex-1 h-14 rounded-2xl font-black uppercase text-[10px]">Annuler</Button>
-                        <Button type="submit" disabled={loading || !form.beneficiaryId} className="flex-[2] bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-2xl h-14 font-black uppercase text-[10px] shadow-xl">
-                            {loading ? <Loader2 className="animate-spin h-5 w-5" /> : "Enregistrer la Demande"}
-                        </Button>
-                    </div>
-                </form>
+                <div className="p-8 md:p-10 bg-muted/30 border-t border-border flex gap-4 shrink-0">
+                    <Button type="button" variant="ghost" onClick={onClose} className="flex-1 h-14 rounded-2xl font-black uppercase text-[10px]">Annuler</Button>
+                    <Button 
+                        type="submit" 
+                        form="advance-form"
+                        disabled={loading || !form.beneficiaryId} 
+                        className="flex-[2] bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-2xl h-14 font-black uppercase text-[10px] shadow-xl"
+                    >
+                        {loading ? <Loader2 className="animate-spin h-5 w-5" /> : "Enregistrer la Demande"}
+                    </Button>
+                </div>
             </DialogContent>
         </Dialog>
     );
