@@ -38,46 +38,6 @@ export default function RootLayout({
                   if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
                     document.documentElement.classList.add('dark');
                   }
-                  
-                  // Versioning for Cache Busting
-                  const APP_VERSION = '1.0.5';
-                  
-                  // Register Service Worker for PWA with update detection
-                  if ('serviceWorker' in navigator) {
-                    window.addEventListener('load', function() {
-                      navigator.serviceWorker.register('/sw.js?v=' + APP_VERSION).then(function(registration) {
-                        console.log('SW registered with version:', APP_VERSION);
-                        
-                        // Check for updates every time the page is focused
-                        window.addEventListener('focus', () => {
-                          registration.update();
-                        });
-
-                        registration.onupdatefound = () => {
-                          const installingWorker = registration.installing;
-                          if (installingWorker) {
-                            installingWorker.onstatechange = () => {
-                              if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                                // New version available, force reload
-                                window.location.reload();
-                              }
-                            };
-                          }
-                        };
-                      }, function(err) {
-                        console.log('SW registration failed: ', err);
-                      });
-                    });
-
-                    // Listen for controlling service worker change
-                    let refreshing = false;
-                    navigator.serviceWorker.addEventListener('controllerchange', () => {
-                      if (!refreshing) {
-                        window.location.reload();
-                        refreshing = true;
-                      }
-                    });
-                  }
                 })();
               `,
             }}
