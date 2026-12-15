@@ -1,12 +1,13 @@
 
 {
-  "name": "Team Manager Pro",
+  "name": "Team Assistant Pro",
   "short_name": "TeamManager",
   "description": "Gestion complète d'un club de football professionnelle",
-  "start_url": "/",
+  "start_url": "/dashboard",
   "display": "standalone",
   "background_color": "#090E1A",
   "theme_color": "#B8F34B",
+  "orientation": "portrait",
   "icons": [
     {
       "src": "/football-logo-192.png",
@@ -21,5 +22,17 @@
       "purpose": "any maskable"
     }
   ],
-  "orientation": "portrait"
+  "categories": ["sports", "business"],
+  "shortcuts": [
+    {
+      "name": "Nouveau Joueur",
+      "url": "/dashboard/players/add",
+      "icons": [{ "src": "/football-logo-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Calendrier",
+      "url": "/dashboard/events",
+      "icons": [{ "src": "/football-logo-192.png", "sizes": "192x192" }]
+    }
+  ]
 }

@@ -28,6 +28,7 @@ export default function RootLayout({
         <meta name="theme-color" content="#090E1A" />
         <link rel="icon" href="/football-logo-32.png" type="image/png" sizes="any" />
         <link rel="apple-touch-icon" href="/football-logo-192.png" />
+        <link rel="manifest" href="/manifest.json" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -53,11 +54,25 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html: `
-              if ('serviceWorker' in navigator) {
+              if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
                 window.addEventListener('load', function() {
                   navigator.serviceWorker.register('/sw.js', { scope: '/' })
                     .then(function(reg) {
-                      console.log('PWA: Service Worker actif');
+                      console.log('PWA: Service Worker enregistré avec succès');
+                      
+                      // Vérifier les mises à jour
+                      reg.onupdatefound = () => {
+                        const installingWorker = reg.installing;
+                        if (installingWorker) {
+                          installingWorker.onstatechange = () => {
+                            if (installingWorker.state === 'installed') {
+                              if (navigator.serviceWorker.controller) {
+                                console.log('PWA: Nouvelle version détectée');
+                              }
+                            }
+                          };
+                        }
+                      };
                     })
                     .catch(function(err) {
                       console.warn('PWA: Erreur SW:', err);

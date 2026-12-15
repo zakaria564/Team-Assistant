@@ -1,12 +1,13 @@
 
-const CACHE_NAME = 'team-assistant-v1';
+const CACHE_NAME = 'team-assistant-pro-v3';
+const OFFLINE_URL = '/offline.html';
 
 // Fichiers à mettre en cache immédiatement
 const PRECACHE_ASSETS = [
   '/',
   '/manifest.json',
   '/football-logo-192.png',
-  '/football-logo-32.png'
+  '/football-logo-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -33,35 +34,32 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Stratégie : Network First pour les documents (HTML) et API
-  // Pour garantir que les mises à jour de code sont vues immédiatement
-  if (event.request.mode === 'navigate' || event.request.url.includes('/api/')) {
+  // Stratégie : Network First pour les pages et données, Cache Second pour les assets statiques
+  if (event.request.mode === 'navigate' || event.request.destination === 'document') {
     event.respondWith(
       fetch(event.request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          return response;
-        })
-        .catch(() => caches.match(event.request))
+        .catch(() => caches.match(event.request) || caches.match(OFFLINE_URL))
     );
     return;
   }
 
-  // Stratégie : Cache First pour les images et polices
   event.respondWith(
     caches.match(event.request).then((response) => {
       return response || fetch(event.request).then((fetchResponse) => {
-        return caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, fetchResponse.clone());
-          return fetchResponse;
-        });
+        // Optionnel : mettre en cache les nouveaux assets statiques (images, polices)
+        if (event.request.destination === 'image' || event.request.destination === 'font') {
+          const responseClone = fetchResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseClone);
+          });
+        }
+        return fetchResponse;
       });
     })
   );
 });
 
-// Écouter le message pour forcer la mise à jour
+// Écouter les messages pour forcer la mise à jour
 self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') {
     self.skipWaiting();
