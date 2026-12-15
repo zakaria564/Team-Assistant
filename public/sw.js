@@ -1,15 +1,16 @@
+/**
+ * SERVICE WORKER - TEAM MANAGER PRO
+ * Gère la mise à jour forcée et le fonctionnement hors-ligne
+ */
 
-const CACHE_NAME = 'team-assistant-pro-v3';
-const OFFLINE_URL = '/offline.html';
-
-// Fichiers à mettre en cache immédiatement
+const CACHE_NAME = 'team-manager-v2';
 const PRECACHE_ASSETS = [
   '/',
-  '/manifest.json',
-  '/football-logo-192.png',
-  '/football-logo-512.png'
+  '/dashboard',
+  '/manifest.json'
 ];
 
+// Installation : Mise en cache immédiate des fichiers de base
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
@@ -19,6 +20,7 @@ self.addEventListener('install', (event) => {
   );
 });
 
+// Activation : Nettoyage des anciens caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
@@ -29,37 +31,46 @@ self.addEventListener('activate', (event) => {
           }
         })
       );
-    }).then(() => self.clients.claim())
+    })
   );
+  return self.clients.claim();
 });
 
+// Stratégie de Fetch : Network First (Priorité Réseau)
+// On cherche toujours la version la plus récente en ligne.
 self.addEventListener('fetch', (event) => {
-  // Stratégie : Network First pour les pages et données, Cache Second pour les assets statiques
-  if (event.request.mode === 'navigate' || event.request.destination === 'document') {
-    event.respondWith(
-      fetch(event.request)
-        .catch(() => caches.match(event.request) || caches.match(OFFLINE_URL))
-    );
+  const url = new URL(event.request.url);
+
+  // Ignorer les requêtes vers Firebase Auth ou Firestore pour éviter les conflits
+  if (
+    url.origin !== self.location.origin || 
+    event.request.method !== 'GET' ||
+    url.pathname.includes('_next') ||
+    url.pathname.includes('api')
+  ) {
     return;
   }
 
   event.respondWith(
-    caches.match(event.request).then((response) => {
-      return response || fetch(event.request).then((fetchResponse) => {
-        // Optionnel : mettre en cache les nouveaux assets statiques (images, polices)
-        if (event.request.destination === 'image' || event.request.destination === 'font') {
-          const responseClone = fetchResponse.clone();
+    fetch(event.request)
+      .then((response) => {
+        // Si on a du réseau, on met à jour le cache et on renvoie la réponse
+        if (response && response.status === 200) {
+          const responseClone = response.clone();
           caches.open(CACHE_NAME).then((cache) => {
             cache.put(event.request, responseClone);
           });
         }
-        return fetchResponse;
-      });
-    })
+        return response;
+      })
+      .catch(() => {
+        // Si pas de réseau (Hors-ligne), on cherche dans le cache
+        return caches.match(event.request);
+      })
   );
 });
 
-// Écouter les messages pour forcer la mise à jour
+// Écouter les messages de mise à jour forcée
 self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') {
     self.skipWaiting();

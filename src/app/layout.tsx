@@ -1,4 +1,3 @@
-
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
@@ -56,26 +55,12 @@ export default function RootLayout({
             __html: `
               if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
                 window.addEventListener('load', function() {
-                  navigator.serviceWorker.register('/sw.js', { scope: '/' })
+                  navigator.serviceWorker.register('/sw.js')
                     .then(function(reg) {
-                      console.log('PWA: Service Worker enregistré avec succès');
-                      
-                      // Vérifier les mises à jour
-                      reg.onupdatefound = () => {
-                        const installingWorker = reg.installing;
-                        if (installingWorker) {
-                          installingWorker.onstatechange = () => {
-                            if (installingWorker.state === 'installed') {
-                              if (navigator.serviceWorker.controller) {
-                                console.log('PWA: Nouvelle version détectée');
-                              }
-                            }
-                          };
-                        }
-                      };
+                      console.log('PWA: Service Worker synchronisé');
                     })
                     .catch(function(err) {
-                      console.warn('PWA: Erreur SW:', err);
+                      console.warn('PWA: Erreur initialisation:', err);
                     });
                 });
               }
