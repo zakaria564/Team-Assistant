@@ -16,10 +16,12 @@ import { useAuthState } from "react-firebase-hooks/auth";
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
 export default function PaymentDetailPage(props: PageProps) {
   const params = use(props.params);
+  const searchParams = use(props.searchParams);
   const paymentId = params.id;
   
   const router = useRouter();

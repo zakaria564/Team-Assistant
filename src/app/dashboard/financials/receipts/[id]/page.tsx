@@ -18,10 +18,12 @@ import { Badge } from "@/components/ui/badge";
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
 export default function ReceiptPrintPage(props: PageProps) {
     const params = use(props.params);
+    const searchParams = use(props.searchParams);
     const combinedId = params.id; // Format: TYPE-ID (ex: ADV-xxxx)
     const [opType, opId] = combinedId.split('-');
     

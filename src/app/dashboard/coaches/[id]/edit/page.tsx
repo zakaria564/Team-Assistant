@@ -16,10 +16,12 @@ const toTitleCase = (str: string) => {
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
 export default function EditCoachPage(props: PageProps) {
   const params = use(props.params);
+  const searchParams = use(props.searchParams);
   const coachId = params.id;
   
   const router = useRouter();

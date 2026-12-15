@@ -61,6 +61,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
 const STATUSES_META: Record<string, any> = {
@@ -119,6 +120,7 @@ const DetailItem = ({ icon: Icon, label, value, href, variant = "default" }: { i
 
 export default function PlayerDetailPage(props: PageProps) {
   const params = use(props.params);
+  const searchParams = use(props.searchParams);
   const playerId = params.id;
   
   const router = useRouter();
@@ -269,7 +271,7 @@ export default function PlayerDetailPage(props: PageProps) {
                         <TabsTrigger value="medical" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Médical</TabsTrigger>
                         <TabsTrigger value="civil" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Identité</TabsTrigger>
                         <TabsTrigger value="legal" className="rounded-lg md:rounded-2xl font-black uppercase text-[8px] md:text-[10px] px-4 md:px-6 h-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Tuteur</TabsTrigger>
-                    </TabsList>
+                    </Tabs>
                 </div>
 
                 <TabsContent value="sportif" className="space-y-3 md:space-y-6 outline-none">

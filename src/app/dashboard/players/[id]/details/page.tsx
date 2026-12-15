@@ -38,10 +38,12 @@ const SectionTitle = ({ title, icon: Icon }: { title: string, icon?: React.Eleme
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
 export default function PlayerDetailsPdfPage(props: PageProps) {
   const params = use(props.params);
+  const searchParams = use(props.searchParams);
   const playerId = params.id;
   
   const router = useRouter();

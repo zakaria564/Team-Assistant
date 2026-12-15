@@ -30,10 +30,12 @@ const DetailItem = ({ icon: Icon, label, value, href }: { icon: any, label: stri
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
 export default function CoachDetailPage(props: PageProps) {
   const params = use(props.params);
+  const searchParams = use(props.searchParams);
   const coachId = params.id;
   
   const router = useRouter();
@@ -65,26 +67,16 @@ export default function CoachDetailPage(props: PageProps) {
 
   return (
     <div className="space-y-6 md:space-y-10 max-w-6xl mx-auto pb-10">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3 md:gap-6">
-          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl md:rounded-2xl bg-card border border-border h-10 w-10 md:h-12 md:w-12 hover:bg-muted shrink-0">
-            <ArrowLeft className="h-5 w-5 md:h-6 md:w-6 text-foreground" />
-          </Button>
-          <div className="min-w-0">
-            <h1 className="text-xl md:text-4xl font-black uppercase tracking-tight italic text-foreground leading-none truncate pr-2">Fiche Entraîneur</h1>
-            <div className="flex items-center gap-2 mt-2">
-                <div className="h-1.5 w-1.5 rounded-full bg-primary" />
-                <span className="text-[8px] md:text-[10px] font-black uppercase tracking-widest text-slate-500">Dossier technique certifié</span>
-            </div>
+      <div className="flex items-center gap-3 md:gap-6">
+        <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl md:rounded-2xl bg-card border border-border h-10 w-10 md:h-12 md:w-12 hover:bg-muted text-foreground shrink-0 shadow-sm">
+          <ArrowLeft className="h-5 w-5 md:h-6 md:w-6" />
+        </Button>
+        <div className="min-w-0">
+          <h1 className="text-xl md:text-4xl font-black uppercase tracking-tight italic text-foreground leading-none truncate pr-2">Fiche Entraîneur</h1>
+          <div className="flex items-center gap-2 mt-2">
+              <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+              <span className="text-[8px] md:text-[10px] font-black uppercase tracking-widest text-slate-500">Dossier technique certifié</span>
           </div>
-        </div>
-        <div className="flex gap-2 w-full md:w-auto">
-            <Button variant="outline" className="flex-1 md:flex-none bg-card border-border rounded-xl md:rounded-2xl h-10 md:h-14 px-4 md:px-8 font-black uppercase tracking-widest text-[8px] md:text-[10px] text-foreground" onClick={() => router.push(`/dashboard/coaches/${coach.id}/details`)}>
-                <Download className="mr-2 md:mr-3 h-3.5 w-3.5 md:h-5 md:w-5 text-primary" /> <span className="hidden sm:inline">EXPORTER</span><span className="sm:hidden">PDF</span>
-            </Button>
-            <Button className="flex-1 md:flex-none bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-xl md:rounded-2xl h-10 md:h-14 px-4 md:px-10 font-black uppercase tracking-widest text-[8px] md:text-[10px] shadow-2xl" onClick={() => router.push(`/dashboard/coaches/${coach.id}/edit`)}>
-                <Edit className="mr-2 md:mr-3 h-3.5 w-3.5 md:h-5 md:w-5" /> MODIFIER
-            </Button>
         </div>
       </div>
 
@@ -112,6 +104,15 @@ export default function CoachDetailPage(props: PageProps) {
         </Card>
         
         <div className="lg:col-span-2 space-y-6 md:space-y-8">
+          <div className="flex gap-2 w-full md:w-auto mb-6">
+              <Button variant="outline" className="flex-1 md:flex-none bg-card border-border rounded-xl md:rounded-2xl h-10 md:h-14 px-4 md:px-8 font-black uppercase tracking-widest text-[8px] md:text-[10px] text-foreground" onClick={() => router.push(`/dashboard/coaches/${coach.id}/details`)}>
+                  <Download className="mr-2 md:mr-3 h-3.5 w-3.5 md:h-5 md:w-5 text-primary" /> <span className="hidden sm:inline">EXPORTER</span><span className="sm:hidden">PDF</span>
+              </Button>
+              <Button className="flex-1 md:flex-none bg-primary hover:bg-[#A7E635] text-[#0B1220] rounded-xl md:rounded-2xl h-10 md:h-14 px-4 md:px-10 font-black uppercase tracking-widest text-[8px] md:text-[10px] shadow-2xl" onClick={() => router.push(`/dashboard/coaches/${coach.id}/edit`)}>
+                  <Edit className="mr-2 md:mr-3 h-3.5 w-3.5 md:h-5 md:w-5" /> MODIFIER
+              </Button>
+          </div>
+
           <Card className="border-none shadow-xl bg-card rounded-3xl md:rounded-[40px] overflow-hidden">
             <CardHeader className="p-6 md:p-8 border-b border-border">
                 <CardTitle className="text-sm md:text-lg flex items-center gap-3 text-foreground uppercase italic tracking-widest"><Shield className="h-4 w-4 md:h-5 md:w-5 text-primary" /> Informations Professionnelles</CardTitle>
@@ -143,49 +144,6 @@ export default function CoachDetailPage(props: PageProps) {
               </div>
             </CardContent>
           </Card>
-
-          {coach.documents && coach.documents.length > 0 && (
-            <Card className="border-none shadow-xl bg-card rounded-3xl md:rounded-[40px] overflow-hidden">
-                <CardHeader className="p-6 md:p-8 border-b border-border">
-                    <CardTitle className="text-sm md:text-lg flex items-center gap-3 text-foreground uppercase italic tracking-widest"><FileText className="h-4 w-4 md:h-5 md:w-5 text-primary" /> Documents Numérisés</CardTitle>
-                </CardHeader>
-                <CardContent className="p-4 md:p-6">
-                    <div className="space-y-1">
-                        {coach.documents.map((doc: any, i: number) => (
-                            <div key={i} className="flex items-center justify-between p-3 md:p-4 rounded-2xl hover:bg-muted/30 transition-all group">
-                                <div className="flex items-center gap-3 md:gap-4 min-w-0">
-                                    <div className="bg-primary/10 p-2 rounded-xl shrink-0">
-                                        <FileText className="h-4 w-4 md:h-5 md:w-5 text-primary" />
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className="text-[10px] md:text-xs font-black text-foreground uppercase truncate">{doc.name}</p>
-                                        {doc.validityDate && <p className="text-[8px] text-slate-500 uppercase font-bold mt-0.5">Exp: {doc.validityDate}</p>}
-                                    </div>
-                                </div>
-                                <div className="flex gap-1 shrink-0">
-                                    <Dialog>
-                                        <DialogTrigger asChild>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8 md:h-10 md:w-10 rounded-xl hover:bg-muted text-slate-400" title="Aperçu">
-                                                <Eye className="h-4 w-4 md:h-5 md:w-5" />
-                                            </Button>
-                                        </DialogTrigger>
-                                        <DialogContent className="max-w-3xl bg-card border-border">
-                                            <DialogHeader><DialogTitle className="text-foreground uppercase italic">{doc.name}</DialogTitle></DialogHeader>
-                                            <div className="mt-4 flex justify-center bg-background rounded-2xl overflow-hidden border border-border">
-                                                <img src={doc.url} alt={doc.name} className="max-w-full h-auto max-h-[75vh] object-contain" />
-                                            </div>
-                                        </DialogContent>
-                                    </Dialog>
-                                    <Button variant="ghost" size="icon" asChild className="h-8 w-8 md:h-10 md:w-10 rounded-xl hover:bg-muted text-slate-400" title="Télécharger">
-                                        <a href={doc.url} download={doc.name}><Download className="h-4 w-4 md:h-5 md:w-5" /></a>
-                                    </Button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </CardContent>
-            </Card>
-          )}
         </div>
       </div>
     </div>

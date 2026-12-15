@@ -43,6 +43,7 @@ import { cn } from "@/lib/utils";
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
 const DetailItem = ({ icon: Icon, label, value, href }: { icon: any, label: string, value?: string, href?: string }) => (
@@ -63,6 +64,7 @@ const DetailItem = ({ icon: Icon, label, value, href }: { icon: any, label: stri
 
 export default function FamilyDetailPage(props: PageProps) {
     const params = use(props.params);
+    const searchParams = use(props.searchParams);
     const familyId = params.id;
     
     const [user, loadingUser] = useAuthState(auth);
