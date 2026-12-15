@@ -14,6 +14,7 @@ import html2canvas from "html2canvas";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { formatCurrencyToWords } from "@/lib/numbers-to-words";
+import { Badge } from "@/components/ui/badge";
 
 type PageProps = {
   params: Promise<{ id: string }>;
