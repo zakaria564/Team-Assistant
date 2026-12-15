@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -10,6 +9,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Upload, Image as ImageIcon, Camera, CheckCircle2, ShieldCheck, Signature } from "lucide-react";
 import { db, auth } from "@/lib/firebase";
@@ -17,6 +17,7 @@ import { doc, getDoc, setDoc } from "firebase/firestore";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { CameraModal } from "@/components/ui/camera-modal";
 import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 
 const compressImage = (dataUrl: string, maxWidth: number = 400): Promise<string> => {
   return new Promise((resolve) => {
