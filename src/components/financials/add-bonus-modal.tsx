@@ -159,7 +159,7 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="rounded-[40px] border-none shadow-2xl p-0 bg-card overflow-hidden max-w-5xl flex flex-col h-[90vh] max-h-[95vh]">
+            <DialogContent className="rounded-[40px] border-none shadow-2xl p-0 bg-card overflow-hidden max-w-7xl flex flex-col h-[90vh] max-h-[95vh]" hideCloseButton>
                 <div className="bg-primary p-6 md:p-10 text-[#0B1220] shrink-0 border-b border-[#0B122020]">
                     <DialogHeader>
                         <div className="flex items-center gap-4 mb-2">
@@ -201,8 +201,8 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
                         </div>
 
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-                            <div className="lg:col-span-6 space-y-8">
-                                <div className="space-y-6 bg-muted/20 p-6 rounded-[32px] border border-border">
+                            <div className="lg:col-span-5 space-y-8">
+                                <div className="space-y-6 bg-muted/20 p-8 rounded-[40px] border border-border shadow-inner">
                                     <Label className="text-[10px] font-black uppercase text-slate-500 tracking-widest block mb-4">Étape 02 : Configuration financière</Label>
                                     
                                     <div className="space-y-2">
@@ -251,9 +251,9 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
 
                                     <div className="space-y-2">
                                         <Label className="text-[10px] font-black uppercase text-slate-500">Motif / Description</Label>
-                                        <Input 
+                                        <Textarea 
                                             placeholder="Commentaire sur la performance..."
-                                            className="h-12 bg-background border-border rounded-xl font-medium"
+                                            className="min-h-[100px] bg-background border-border rounded-xl font-medium"
                                             value={form.description}
                                             onChange={(e) => setForm({...form, description: e.target.value})}
                                         />
@@ -261,7 +261,7 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
                                 </div>
                             </div>
 
-                            <div className="lg:col-span-6 space-y-6">
+                            <div className="lg:col-span-7 space-y-6">
                                 <div className="space-y-4">
                                     <div className="flex justify-between items-center">
                                         <Label className="text-[10px] font-black uppercase text-slate-500 tracking-widest flex items-center gap-2">
@@ -273,12 +273,12 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
                                         )}
                                     </div>
 
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div className="relative">
                                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                                             <Input 
                                                 placeholder="Filtrer par nom..." 
-                                                className="pl-9 h-11 text-xs bg-background border-border rounded-xl font-bold"
+                                                className="pl-9 h-11 text-xs bg-background border-border rounded-xl font-bold shadow-sm"
                                                 value={searchTerm}
                                                 onChange={(e) => setSearchTerm(e.target.value)}
                                             />
@@ -303,16 +303,16 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
                                             variant="outline" 
                                             size="sm" 
                                             onClick={handleSelectAllFiltered}
-                                            className="w-full h-11 rounded-xl bg-secondary/50 border-primary/20 text-primary font-black uppercase text-[8px] tracking-widest gap-2 shadow-sm"
+                                            className="w-full h-12 rounded-xl bg-secondary/30 border-primary/20 text-primary font-black uppercase text-[8px] tracking-widest gap-2 shadow-sm hover:bg-primary hover:text-black transition-all"
                                         >
                                             <CheckSquare className="h-4 w-4" /> Sélectionner tout le groupe ({filteredBeneficiaries.length})
                                         </Button>
                                     )}
 
-                                    <ScrollArea className="h-[400px] border-2 border-border rounded-[32px] bg-muted/20 p-3 shadow-inner">
-                                        <div className="space-y-1.5">
+                                    <ScrollArea className="h-[450px] border-2 border-border rounded-[32px] bg-muted/20 p-4 shadow-inner">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                             {loadingData ? (
-                                                <div className="flex items-center justify-center p-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+                                                <div className="col-span-full flex items-center justify-center p-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
                                             ) : filteredBeneficiaries.length > 0 ? (
                                                 filteredBeneficiaries.map(m => (
                                                     <div 
@@ -343,7 +343,7 @@ export function AddBonusModal({ isOpen, onClose }: { isOpen: boolean; onClose: (
                                                     </div>
                                                 ))
                                             ) : (
-                                                <div className="text-center p-20 text-[10px] font-black uppercase text-muted-foreground italic opacity-30 tracking-widest leading-loose">Aucun résultat<br/>correspondant à la sélection</div>
+                                                <div className="col-span-full text-center p-20 text-[10px] font-black uppercase text-muted-foreground italic opacity-30 tracking-widest leading-loose">Aucun résultat<br/>correspondant à la sélection</div>
                                             )}
                                         </div>
                                     </ScrollArea>

@@ -116,7 +116,7 @@ export function AddAdvanceModal({ isOpen, onClose }: { isOpen: boolean; onClose:
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="rounded-[40px] border-none shadow-2xl p-0 bg-card overflow-hidden max-w-3xl flex flex-col h-[90vh] max-h-[95vh]">
+            <DialogContent className="rounded-[40px] border-none shadow-2xl p-0 bg-card overflow-hidden max-w-5xl flex flex-col h-[90vh] max-h-[95vh]" hideCloseButton>
                 <div className="bg-primary p-6 md:p-10 text-[#0B1220] shrink-0 border-b border-[#0B122020]">
                     <DialogHeader>
                         <div className="flex items-center gap-4 mb-2">
@@ -180,7 +180,7 @@ export function AddAdvanceModal({ isOpen, onClose }: { isOpen: boolean; onClose:
                                                 onChange={(e) => setSearchTerm(e.target.value)}
                                             />
                                         </div>
-                                        <ScrollArea className="h-64 border-2 border-border rounded-[24px] p-2 bg-muted/20 shadow-inner">
+                                        <ScrollArea className="h-80 border-2 border-border rounded-[24px] p-2 bg-muted/20 shadow-inner">
                                             <div className="space-y-1">
                                                 {loadingData ? (
                                                     <div className="flex items-center justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
