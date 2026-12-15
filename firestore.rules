@@ -23,6 +23,11 @@ service cloud.firestore {
 
     match /clubs/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
+      
+      // Permettre l'accès aux sous-collections (séquences, compteurs internes, etc.)
+      match /{allPaths=**} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
     }
     
     // Sécurité spécifique pour les finances (pas de suppression silencieuse)

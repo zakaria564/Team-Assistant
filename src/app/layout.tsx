@@ -2,6 +2,7 @@
 import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
+import { FirebaseErrorListener } from "@/components/FirebaseErrorListener";
 
 export const metadata: Metadata = {
   title: 'TEAM MANAGER PRO',
@@ -54,6 +55,7 @@ export default function RootLayout({
           />
       </head>
       <body className="font-body antialiased min-h-screen">
+        <FirebaseErrorListener />
         {children}
         <Toaster />
       </body>

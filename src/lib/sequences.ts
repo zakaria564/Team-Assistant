@@ -1,6 +1,8 @@
 
 import { db } from "./firebase";
-import { doc, runTransaction, serverTimestamp, Transaction } from "firebase/firestore";
+import { doc, serverTimestamp, Transaction } from "firebase/firestore";
+import { errorEmitter } from "@/firebase/error-emitter";
+import { FirestorePermissionError } from "@/firebase/errors";
 
 /**
  * Types d'opérations supportés par le système de numérotation
@@ -22,17 +24,30 @@ export async function getNextSequence(
     type: SequenceType
 ): Promise<string> {
     const year = new Date().getFullYear().toString();
-    const counterRef = doc(db, "clubs", userId, "internal", `sequences_${year}`);
+    const counterPath = `clubs/${userId}/internal/sequences_${year}`;
+    const counterRef = doc(db, counterPath);
     
-    const snap = await transaction.get(counterRef);
-    let count = 1;
-    
-    if (snap.exists()) {
-        const data = snap.data();
-        count = (data[type] || 0) + 1;
+    try {
+        const snap = await transaction.get(counterRef);
+        let count = 1;
+        
+        if (snap.exists()) {
+            const data = snap.data();
+            count = (data[type] || 0) + 1;
+        }
+        
+        transaction.set(counterRef, { [type]: count, lastUpdated: serverTimestamp() }, { merge: true });
+        
+        return `${type}-${year}-${count.toString().padStart(4, '0')}`;
+    } catch (err: any) {
+        if (err.code === 'permission-denied') {
+            const permissionError = new FirestorePermissionError({
+                path: counterPath,
+                operation: 'write',
+                requestResourceData: { [type]: 'increment' }
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        }
+        throw err;
     }
-    
-    transaction.set(counterRef, { [type]: count, lastUpdated: serverTimestamp() }, { merge: true });
-    
-    return `${type}-${year}-${count.toString().padStart(4, '0')}`;
 }
