@@ -21,7 +21,8 @@ import {
     CheckSquare,
     Trash2,
     DollarSign,
-    Gift
+    Gift,
+    FileCheck
 } from "lucide-react";
 import { useState, useEffect } from "react";
 
@@ -57,7 +58,8 @@ export function SidebarNav({ onLinkClick }: SidebarNavProps) {
         { href: "/dashboard/financials", label: "Avances & Primes", icon: DollarSign },
         { href: "/dashboard/payments", label: "Cotisations Joueurs", icon: CreditCard },
         { href: "/dashboard/salaries", label: "Staff Technique", icon: Banknote },
-        { href: "/dashboard/print-center", label: "Centre d'Impression", icon: Printer },
+        { href: "/dashboard/financials/receipts", label: "Centre de Reçus", icon: FileCheck },
+        { href: "/dashboard/print-center", label: "Impression Diplômes", icon: Printer },
         { href: "/dashboard/reports", label: "Rapports", icon: FileText },
       ]
     },
